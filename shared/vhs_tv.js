@@ -22,6 +22,7 @@ window.CorrVHSTV = (function () {
   let cartX = 120;          // vw offset (120 -> 0 rolling in!)
   let cartTargetX = 0;
   let cartVel = 0;
+  let rollDelay = 0;
   let wheelAngle = 0;
   let staticTimer = 0;
   let animT = 0;
@@ -157,9 +158,14 @@ window.CorrVHSTV = (function () {
 
       /* ANIMATED SPINNING WHEEL SPOKE HUBS OVER CASTER WHEELS */
       .wheel-hub {
-        position: absolute; bottom: 1.6%; width: 7.4%; aspect-ratio: 1;
+        position: absolute; bottom: 1.5%; width: 7.4%; aspect-ratio: 1;
         border-radius: 50%; z-index: 7; pointer-events: none;
-        border: 2px dashed rgba(205, 215, 230, 0.55);
+        border: 2.5px dashed rgba(226, 232, 240, 0.72);
+        box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.55);
+      }
+      .wheel-hub::after {
+        content: ""; position: absolute; left: 50%; top: 14%; bottom: 14%;
+        width: 2px; margin-left: -1px; background: rgba(226, 232, 240, 0.7);
       }
       .wheel-hub.left  { left: 6.4%; }
       .wheel-hub.right { right: 6.4%; }
@@ -499,12 +505,16 @@ window.CorrVHSTV = (function () {
     if (!open) return;
     animT += 0.016;
 
-    // 1. REAL SPRING-PHYSICS ROLLING CART ON SPINNING WHEELS!
-    const force = (cartTargetX - cartX) * 0.095;
-    cartVel = cartVel * 0.78 + force;
-    cartX += cartVel;
-    wheelAngle += cartVel * 14.5; // wheels physically rotate proportional to linear travel!
-    const rockDeg = Math.max(-2.4, Math.min(2.4, -cartVel * 0.42));
+    // 1. REAL WEIGHTED SPRING-PHYSICS ROLLING CART ON SPINNING WHEELS!
+    if (rollDelay > 0) {
+      rollDelay -= 0.016;
+    } else {
+      const force = (cartTargetX - cartX) * 0.032;
+      cartVel = cartVel * 0.80 + force;
+      cartX += cartVel;
+      wheelAngle += cartVel * 18.0; // visible spinning caster wheels proportional to floor travel!
+    }
+    const rockDeg = Math.max(-3.0, Math.min(3.0, -cartVel * 0.55));
 
     const cartEl = document.getElementById("rolling-cart");
     if (cartEl) {
@@ -558,10 +568,11 @@ window.CorrVHSTV = (function () {
     zoomed = false;
     open = true;
 
-    // Start cart off-screen RIGHT so it PHYSICALLY ROLLS IN on its wheels!
-    cartX = 95;
+    // Start cart off-screen RIGHT; let empty sunlit classroom appear for 0.28s, THEN roll in on spinning wheels!
+    cartX = 88;
     cartTargetX = 0;
     cartVel = 0;
+    rollDelay = 0.28;
 
     document.getElementById("vhs-camera").classList.remove("zoomed");
     document.getElementById("btn-vhs-zoom").textContent = "⤢ ZOOM INTO TV SCREEN";
@@ -570,8 +581,8 @@ window.CorrVHSTV = (function () {
 
     updateModeUI();
     updateTapeButtons();
-    // Wait until cart rolls into center (~0.75s), then insert VHS cassette & play real Manim MP4!
-    setTimeout(() => { if (open) triggerTapeInsertAnimation(tape); }, 720);
+    // Wait until cart finishes rolling in & settles (~1.45s), then slide VHS cassette into VCR & play real Manim MP4!
+    setTimeout(() => { if (open) triggerTapeInsertAnimation(tape); }, 1450);
 
     if (rafId) cancelAnimationFrame(rafId);
     loop();
@@ -606,6 +617,7 @@ window.CorrVHSTV = (function () {
     zoomed = false;
     document.getElementById("vhs-camera").classList.remove("zoomed");
     // Physically ROLL the AV cart back off-screen!
+    rollDelay = 0;
     cartTargetX = 115;
     if (window.CorrAudio) CorrAudio.sfxClosePanel();
     setTimeout(() => {
@@ -613,7 +625,7 @@ window.CorrVHSTV = (function () {
       if (rafId) cancelAnimationFrame(rafId);
       const st = document.getElementById("vhs-stage");
       if (st) st.classList.remove("show");
-    }, 480);
+    }, 620);
   }
 
   // Deep-link support (?vhs=area or ?vhs=hyst) so Prof. Locke can share a VHS lesson directly!
