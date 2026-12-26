@@ -1,0 +1,190 @@
+// =============================================================================
+// CORROSION OPS // Shared Authentic TrekCore + Dual-Voice Audio Engine
+// Every interaction & every mission sector has its OWN distinct clean sound!
+// Voices:
+//   - CORR-COMP (Ship / Lab Computer): Kokoro af_alloy
+//   - ANTHONY   (Lead Engineer / Mentor Hints): Anthony's Oct 18 Qwen3-TTS clone
+// =============================================================================
+
+window.CorrAudio = (function () {
+  let enabled = true;
+  let voiceOn = true;
+  let currentVoice = null;
+  let currentSfx = null;
+  let isSpeaking = false;
+  let currentSpeaker = "computer"; // "computer" | "mentor"
+  let speakingAmp = 0;
+  let warnCooldown = 0;
+  let viewFlip = false;
+
+  const isSubdir = /\/mission\d+[^/]*\//i.test(window.location.pathname);
+  const BASE = isSubdir ? ".." : ".";
+
+  const SOUNDS = {
+    wake:     `${BASE}/audition_trek/computerbeep_54.mp3`,                  // Voyager computer wake / init
+    viewA:    `${BASE}/audition_trek/computerbeep_50.mp3`,                  // Clean short display chirp A
+    viewB:    `${BASE}/audition_trek/computerbeep_51.mp3`,                  // Clean short display chirp B
+    pick:     `${BASE}/audition_trek/computerbeep_17.mp3`,                  // Crisp light selection tap
+    zone:     `${BASE}/audition_trek/computer_work_beep.mp3`,               // Station / hull zone focus shift
+    open:     `${BASE}/audition_trek/communications_start_transmission.mp3`,// Deep-space / panel open chime
+    close:    `${BASE}/audition_trek/computer_screen_off_button_push.mp3`,  // Close panel / toggle off
+    process:  `${BASE}/audition_trek/computerbeep_56.mp3`,                  // Hardware install / active process
+    scan:     `${BASE}/audition_trek/alert15.mp3`,                          // Alert D: sensor probe / CPP scan
+    confirm:  `${BASE}/audition_trek/alert13.mp3`,                          // Alert C (10/10): confirm / lock
+    deny:     `${BASE}/audition_trek/alert20.mp3`,                          // Alert E: command denied / mismatch
+    engWarn:  `${BASE}/audition_trek/alert08.mp3`,                          // Alert A: approaching out of bounds
+    medWarn:  `${BASE}/audition_trek/alert24.mp3`,                          // Alert F: milder caution
+    highWarn: `${BASE}/audition_trek/alert09.mp3`,                          // Alert B: severe / trap triggered
+    comms:    `${BASE}/audition_trek/ds9intercom.mp3`,                      // Incoming Anthony Mentor intercom
+    critical: `${BASE}/audition_trek/critical.mp3`,                         // Escalated critical failure / breach
+    done:     `${BASE}/audition_trek/done.wav`                              // Mission certified chime
+  };
+
+  // Distinct, clean, short audio signature per HQ mission beacon (Earth -> Europa!)
+  const BEACON_PALETTE = [
+    { key: "viewA",   rate: 0.94, vol: 0.44 }, // M01 Shoreline Bridge
+    { key: "viewB",   rate: 0.98, vol: 0.44 }, // M02 Chemical Exchanger
+    { key: "pick",    rate: 0.95, vol: 0.44 }, // M03 Offshore Rig
+    { key: "zone",    rate: 1.00, vol: 0.46 }, // M04 RV Nernst Submersible
+    { key: "viewA",   rate: 1.06, vol: 0.44 }, // M05 Subsea Pipeline
+    { key: "viewB",   rate: 1.10, vol: 0.45 }, // M06 Aircraft Wing Spar
+    { key: "wake",    rate: 1.04, vol: 0.44 }, // M07 Orbital Thermal Shield
+    { key: "open",    rate: 1.08, vol: 0.46 }  // M08 Europa Cryobot
+  ];
+
+  const MENTOR_CLIPS = new Set([
+    "m04_03_mismatch", "m04_04_pinhole", "m04_07_overbudget",
+    "m04_09_win", "m04_10_fail",
+    "m01_amphoteric_trap", "m01_h2_trap", "m01_win",
+    "m02_erosion_trap", "m02_win",
+    "m06_scc_trap", "m06_win",
+    "m08_h2s_trap", "m08_win",
+    "m09_backwards_trap", "m09_win",
+    "m10_he_trap", "m10_win"
+  ]);
+
+  function playCue(key, vol = 0.48, rate = 1.0, interruptPrev = false) {
+    if (!enabled) return;
+    const src = SOUNDS[key];
+    if (!src) return;
+    try {
+      if (interruptPrev && currentSfx) {
+        currentSfx.pause();
+        currentSfx.currentTime = 0;
+      }
+      const a = new Audio(src);
+      a.volume = vol;
+      if (rate !== 1.0) {
+        a.preservesPitch = false;
+        a.playbackRate = rate;
+      }
+      if (interruptPrev) currentSfx = a;
+      a.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  function init() {}
+
+  function updatePhysicsAudio(dt, tel) {
+    if (warnCooldown > 0) warnCooldown -= dt;
+    if (isSpeaking) speakingAmp = 0.35 + Math.random() * 0.65;
+    else speakingAmp *= 0.82;
+
+    if (!enabled || warnCooldown > 0 || !tel) return;
+    if (tel.pitting > 0.45) {
+      playCue("highWarn", 0.46);
+      warnCooldown = 4.2;
+    } else if (tel.pitting > 0.05 || tel.fizz > 0.55) {
+      playCue("engWarn", 0.42);
+      warnCooldown = 4.0;
+    } else if (tel.stress > 0.4) {
+      playCue("medWarn", 0.40);
+      warnCooldown = 4.5;
+    }
+  }
+
+  function speak(clipId, forceSpeaker = null) {
+    if (!enabled || !voiceOn || !clipId) return;
+    const speaker = forceSpeaker || (MENTOR_CLIPS.has(clipId) ? "mentor" : "computer");
+    currentSpeaker = speaker;
+
+    if (speaker === "mentor") {
+      playCue("comms", 0.44);
+    }
+
+    const delayMs = speaker === "mentor" ? 380 : 40;
+    try {
+      if (currentVoice) {
+        currentVoice.pause();
+        currentVoice.currentTime = 0;
+      }
+      const a = new Audio(`${BASE}/voices/${clipId}.mp3`);
+      a.volume = speaker === "mentor" ? 0.94 : 0.84;
+      a.onplay = () => { isSpeaking = true; };
+      a.onended = () => { isSpeaking = false; };
+      a.onerror = () => {
+        // Fallback to local .wav if .mp3 not yet built
+        if (!a.dataset.triedWav) {
+          a.dataset.triedWav = "1";
+          a.src = `${BASE}/voices/${clipId}.wav`;
+          a.play().catch(() => { isSpeaking = false; });
+        } else {
+          isSpeaking = false;
+        }
+      };
+      currentVoice = a;
+      setTimeout(() => {
+        if (currentVoice === a && enabled && voiceOn) {
+          a.play().catch(() => { isSpeaking = false; });
+        }
+      }, delayMs);
+    } catch (_) {
+      isSpeaking = false;
+    }
+  }
+
+  function stopVoice() {
+    if (currentVoice) {
+      currentVoice.pause();
+      currentVoice.currentTime = 0;
+    }
+    isSpeaking = false;
+  }
+
+  return {
+    init,
+    playCue,
+    updatePhysicsAudio,
+    sfxWake()             { playCue("wake", 0.48, 1.0, true); },
+    sfxBeacon(idx = 0)    {
+      const p = BEACON_PALETTE[idx % BEACON_PALETTE.length];
+      playCue(p.key, p.vol, p.rate, true);
+    },
+    sfxZone(idx = 0)      { playCue("zone", 0.46, 0.96 + (idx % 3) * 0.06, true); },
+    sfxPick(idx = 0)      { playCue("pick", 0.42, 0.96 + (idx % 4) * 0.04, true); },
+    sfxView()             { viewFlip = !viewFlip; playCue(viewFlip ? "viewA" : "viewB", 0.44, 1.0, true); },
+    sfxOpenPanel()        { playCue("open", 0.46, 1.0, true); },
+    sfxClosePanel()       { playCue("close", 0.46, 1.0, true); },
+    sfxInstall()          { playCue("process", 0.48, 1.0, false); },
+    sfxLockChime()        { playCue("confirm", 0.52, 1.0, false); },
+    sfxDeny()             { playCue("deny", 0.50, 1.0, false); },
+    sfxLCARS(good = true) { playCue(good ? "wake" : "deny", 0.46, 1.0, true); },
+    sfxKnob()             { /* silent clean drag */ },
+    sfxScan()             { playCue("scan", 0.48, 1.0, false); },
+    sfxDiveStart()        { playCue("process", 0.54, 1.05, true); },
+    sfxPinhole()          { playCue("highWarn", 0.54, 1.0, false); },
+    sfxComms()            { playCue("comms", 0.46, 1.0, false); },
+    sfxDone()             { playCue("done", 0.54, 1.0, false); },
+    sfxCritical()         { playCue("critical", 0.56, 1.0, false); },
+    speak,
+    stopVoice,
+    getSpeakingAmp()      { return speakingAmp; },
+    getSpeaker()          { return currentSpeaker; },
+    isCurrentlySpeaking() { return isSpeaking; },
+    isMentorClip(id)      { return MENTOR_CLIPS.has(id); },
+    setEnabled(v)         { enabled = v; if (!v) stopVoice(); },
+    setVoice(v)           { voiceOn = v; if (!v) stopVoice(); },
+    isEnabled()           { return enabled; },
+    isVoiceOn()           { return voiceOn; }
+  };
+})();

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 06: Aircraft Wing Spar SCC</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+  .m06-cabinet { grid-template-rows: 58px 1fr 278px; border-color: rgba(199, 138, 255, 0.7); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0c1730; }
+  #air-cv { width: 100%; height: 100%; display: block; }
+
+  .status-bar-float {
+    position: absolute; top: 12px; left: 14px;
+    background: rgba(8, 15, 36, 0.86);
+    border: 1.5px solid rgba(199, 138, 255, 0.6); border-left: 6px solid var(--lilac);
+    border-radius: 14px; padding: 7px 14px; display: flex; align-items: center; gap: 14px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 800; backdrop-filter: blur(8px);
+  }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+
+  .flight-hud {
+    position: absolute; top: 12px; right: 14px;
+    background: linear-gradient(160deg, rgba(28, 18, 52, 0.92), rgba(9, 14, 34, 0.94));
+    border: 2px solid var(--lilac); border-right: 7px solid var(--amber);
+    border-radius: 16px; padding: 9px 14px; font-family: var(--mono); font-size: 11px;
+    display: flex; flex-direction: column; gap: 4px; min-width: 245px;
+  }
+
+  .console {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(199, 138, 255, 0.16), transparent 38%),
+      radial-gradient(circle at 88% 0%, rgba(255, 170, 51, 0.14), transparent 38%),
+      linear-gradient(180deg, #172448 0%, #0b1228 100%);
+    border-top: 3px solid var(--lilac);
+    padding: 10px 12px; display: grid; grid-template-columns: 300px 1fr 455px; gap: 12px; min-height: 0;
+  }
+  .comms-bay { background: linear-gradient(180deg, rgba(13,22,46,0.95), rgba(7,13,28,0.98)); border: 1.5px solid rgba(199,138,255,0.48); border-left: 8px solid var(--lilac); border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .comms-bay.mentor-active { border-color: rgba(255,170,51,0.75); border-left-color: var(--amber); }
+  .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--lilac); }
+  .comms-bay.mentor-active .comms-hdr { color: var(--gold); }
+  #wave-cv { width: 100%; height: 42px; background: #050d1e; border: 1.5px solid rgba(199,138,255,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  .comms-msg b { color: var(--gold); }
+
+  .work-bay { background: linear-gradient(180deg, rgba(22,34,68,0.94), rgba(12,20,42,0.98)); border: 1.5px solid rgba(199,138,255,0.48); border-top: 4px solid var(--amber); border-radius: 14px; padding: 10px 13px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; border-bottom: 1.5px solid rgba(199,138,255,0.3); padding-bottom: 5px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-card { background: rgba(8,15,34,0.84); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--lilac); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card.warm { border-left-color: var(--amber); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10.5px; }
+  .btn-row { display: flex; gap: 5px; }
+
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
+  #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041118; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(199,138,255,0.32); border-radius: 8px; padding: 4px 8px; }
+  .tele-cell span { display: block; color: var(--lilac); font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11px; color: #fff; }
+
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.85); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay.hidden { display: none; }
+  .modal { width: min(690px, 92%); background: radial-gradient(circle at 80% 15%, rgba(199,138,255,0.2), transparent 45%), linear-gradient(165deg, #1b2855 0%, #0d1430 100%); border: 2.5px solid var(--lilac); border-left: 10px solid var(--amber); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 28px; color: #fff; margin: 6px 0; }
+  .modal h2 span { color: var(--gold); }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.78); border: 1.5px solid rgba(199,138,255,0.35); border-top: 4px solid var(--lilac); border-radius: 12px; padding: 10px; font-size: 11.5px; color: #dbe7fb; }
+  .pillar:nth-child(2) { border-top-color: var(--amber); }
+  .pillar:nth-child(3) { border-top-color: var(--teal); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m06-cabinet">
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html"><span>◀ HQ MAP</span><span class="lcars-elbow-sub">M06</span></a>
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">AIRCRAFT WING SPAR — <span>STRESS CORROSION CRACKING (SCC)</span></div>
+      </div>
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. SCC TRIAD</span>
+        <span class="st-chip" id="step-2">2. MICROSTRUCTURE &amp; STRESS</span>
+        <span class="st-chip" id="step-3">3. 3.2G SALT-STORM TEST</span>
+      </div>
+    </div>
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>CRACK a</span><strong id="hud-a" style="color:var(--teal);">1.2 mm</strong></div>
+      <div class="hud-pill"><span>YIELD</span><strong id="hud-ys" style="color:var(--gold);">505 MPa</strong></div>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <canvas id="air-cv" width="1280" height="460"></canvas>
+    <div class="status-bar-float">
+      <span><i class="led" id="led-micro" style="background:#ff4769;color:#ff4769;"></i>MICROSTRUCTURE</span>
+      <span><i class="led" id="led-stress" style="background:#ffaa33;color:#ffaa33;"></i>TENSILE K_I</span>
+      <span><i class="led" id="led-env" style="background:#ff7058;color:#ff7058;"></i>Cl⁻ MIST</span>
+    </div>
+    <div class="flight-hud">
+      <div style="color:var(--gold);font-weight:900;" id="fh-mode">HANGAR BENCH // METALLOGRAPHY</div>
+      <div id="fh-load">Flight Load: 1.5g · Cl⁻ Coastal Mist</div>
+      <div id="fh-k" style="color:var(--cyan);font-weight:900;">K_I: 18.0 vs K_ISCC: 11.0 MPa√m</div>
+      <div id="fh-time" style="color:var(--teal);">CRACK ARREST REQUIRED BEFORE FLIGHT</div>
+    </div>
+
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--lilac);font-weight:900;letter-spacing:0.12em;">CORROSION OPS // McCAFFERTY CH. 10 · DENNY JONES CH. 8–9</div>
+        <h2>MISSION 06: <span>AIRCRAFT WING SPAR</span></h2>
+        <p>A coastal patrol aircraft's <b>7075-T6</b> aluminum wing spar shows intergranular cracking in salt-mist flight! Watch live grain-boundary cracks branch in the metallographic microscope, break the <b>SCC Triad</b> (Microstructure × Tensile Stress × Cl⁻), and survive a 3.2g storm-gust pull-up!</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. T6 vs T73 TEMPER</strong>Peak-aged 7075-T6 forms continuous anodic MgZn₂ at grain boundaries (K_ISCC = 11!). Overaging to T73 arrests SCC at a small strength trade-off.</div>
+          <div class="pillar"><strong>2. COMPRESSIVE PEENING</strong>Shot peening injects compressive surface residual stress—cutting effective crack-tip tensile stress intensity K_I!</div>
+          <div class="pillar"><strong>3. STAGES I, II &amp; III</strong>Track log(da/dt) vs K_I live: stay below K_ISCC so cracks never race into Stage II plateau or catastrophic K_IC fracture!</div>
+        </div>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ INSPECT WING MICROSTRUCTURE</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-end">
+      <div class="modal" id="end-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="console">
+    <div class="comms-bay" id="comms-bay">
+      <div class="comms-hdr">
+        <span id="comms-speaker">CORR-COMP // AERO-LAB</span>
+        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+      </div>
+      <canvas id="wave-cv" width="270" height="42"></canvas>
+      <div class="comms-msg" id="comms-msg">Wing spar mounted in coastal salt-fog fixture. Observe continuous grain-boundary precipitates in 7075-T6 on the live microscope inset!</div>
+      <div style="display:flex;gap:6px;border-top:1px solid rgba(199,138,255,0.25);padding-top:7px;">
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('dadt')">da/dt vs K_I</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('triad')">SCC TRIAD MARGIN</button>
+      </div>
+    </div>
+
+    <div class="work-bay" id="work-bay"></div>
+
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div style="display:flex;gap:5px;">
+          <button class="s-tab active" id="st-dadt" onclick="setScope('dadt')">FRACTURE: log(da/dt) vs K_I</button>
+          <button class="s-tab" id="st-triad" onclick="setScope('triad')">SCC TRIAD AUDIT</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">K_ISCC / K_IC</span>
+      </div>
+      <canvas id="scope-cv" width="435" height="175"></canvas>
+      <div class="tele-row">
+        <div class="tele-cell"><span>K_I / K_ISCC</span><strong id="tl-k">—</strong></div>
+        <div class="tele-cell"><span>CRACK VEL. da/dt</span><strong id="tl-v">—</strong></div>
+        <div class="tele-cell"><span>SPAR STATUS</span><strong id="tl-st">—</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/audio_engine.js"></script>
+<script src="../shared/curriculum.js"></script>
+<script src="../shared/vhs_tv.js"></script>
+<script src="../shared/feedback_widget.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

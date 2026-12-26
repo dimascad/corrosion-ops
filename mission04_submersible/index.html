@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 04: RV Nernst Submersible</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+
+  .m04-cabinet {
+    grid-template-rows: 58px 1fr 278px;
+  }
+
+  /* ── CENTER: FULL-BLEED PAINTERLY SUBMERSIBLE VIEWPORT ── */
+  .viewport {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background: #041226;
+  }
+  #sub-cv { width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  .audio-meter {
+    position: absolute; top: 12px; left: 14px;
+    background: rgba(8, 16, 38, 0.84);
+    border: 1.5px solid rgba(56, 214, 255, 0.55);
+    border-left: 6px solid var(--cyan);
+    border-radius: 14px; padding: 7px 14px;
+    display: flex; align-items: center; gap: 14px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+    backdrop-filter: blur(8px); pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+
+  .stress-hud {
+    position: absolute; top: 12px; right: 14px;
+    background: linear-gradient(160deg, rgba(28, 18, 42, 0.92), rgba(10, 14, 34, 0.92));
+    border: 2px solid var(--amber);
+    border-right: 7px solid var(--coral);
+    border-radius: 16px; padding: 9px 14px;
+    font-family: var(--mono); font-size: 11.5px;
+    display: none; flex-direction: column; gap: 4px;
+    min-width: 240px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  }
+  .stress-hud.show { display: flex; }
+
+  /* ── BOTTOM SCULPTED 3-BAY COLORFUL LCARS CONSOLE ── */
+  .console {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(255, 170, 51, 0.12), transparent 36%),
+      radial-gradient(circle at 88% 0%, rgba(46, 232, 165, 0.12), transparent 38%),
+      linear-gradient(180deg, #172448 0%, #0b1228 100%);
+    border-top: 3px solid var(--amber);
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 300px 1fr 450px;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  /* BAY 1 (LEFT): DUAL-VOICE COMMS BAY (CORR-COMP CYAN / ANTHONY AMBER) */
+  .comms-bay {
+    background: linear-gradient(180deg, rgba(13, 22, 46, 0.95), rgba(7, 13, 28, 0.98));
+    border: 1.5px solid rgba(56, 214, 255, 0.45);
+    border-left: 8px solid var(--cyan);
+    border-radius: 18px 10px 18px 10px;
+    padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 20px rgba(0,0,0,0.45);
+    transition: border-color 0.25s;
+  }
+  .comms-bay.mentor-active {
+    border-color: rgba(255, 170, 51, 0.72);
+    border-left-color: var(--amber);
+  }
+  .comms-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 10px; font-weight: 900;
+    color: var(--cyan); letter-spacing: 0.06em;
+  }
+  .comms-bay.mentor-active .comms-hdr { color: var(--gold); }
+
+  #wave-cv {
+    width: 100%; height: 42px; display: block;
+    background: radial-gradient(circle at 50% 50%, #0a1f36, #040b18);
+    border: 1.5px solid rgba(56, 214, 255, 0.32);
+    border-radius: 10px;
+  }
+  .comms-msg {
+    font-size: 12px; line-height: 1.42;
+    color: #e8f1ff; flex: 1; overflow-y: auto;
+  }
+  .comms-msg b { color: var(--gold); }
+  .zone-focus-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    border-top: 1px solid rgba(110, 165, 255, 0.24); padding-top: 7px;
+  }
+  .z-tab {
+    background: linear-gradient(180deg, #1b2c54, #111d3a);
+    border: 1.5px solid rgba(110, 165, 255, 0.32);
+    border-radius: 10px;
+    padding: 5px 4px; font-family: var(--mono); font-size: 9.5px; font-weight: 900;
+    color: #b7cbed; cursor: pointer; text-align: center;
+    transition: all 0.14s;
+  }
+  .z-tab.active {
+    background: linear-gradient(135deg, var(--cyan), #0077cc);
+    border-color: #aef0ff; color: #031524;
+    box-shadow: 0 0 14px rgba(56, 214, 255, 0.45);
+  }
+  .z-tab.ok { border-color: var(--teal); color: var(--teal); }
+  .z-tab.active.ok { color: #031524; }
+
+  /* BAY 2 (CENTER): STAGE-AWARE ENGINEERING TOOLKIT */
+  .work-bay {
+    background: linear-gradient(180deg, rgba(22, 34, 68, 0.94), rgba(12, 20, 42, 0.98));
+    border: 1.5px solid rgba(199, 138, 255, 0.48);
+    border-top: 4px solid var(--lilac);
+    border-radius: 14px;
+    padding: 10px 13px;
+    display: flex; flex-direction: column; gap: 8px;
+    overflow-y: auto;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 20px rgba(0,0,0,0.45);
+  }
+  .bay-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1.5px solid rgba(199, 138, 255, 0.3); padding-bottom: 6px;
+    font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold);
+    letter-spacing: 0.06em;
+  }
+  .rxn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rxn-btn {
+    background: linear-gradient(180deg, #162447, #0e1833);
+    border: 1.5px solid rgba(110, 165, 255, 0.35); border-radius: 10px;
+    padding: 8px 10px; color: #e8f1ff; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    cursor: pointer; text-align: left; transition: 0.14s;
+  }
+  .rxn-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  .rxn-btn.picked {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(255, 170, 51, 0.28), rgba(255, 112, 88, 0.2));
+    color: #fff; box-shadow: 0 0 14px rgba(255, 170, 51, 0.32);
+  }
+  .rxn-btn.correct { border-color: var(--teal); background: rgba(46, 232, 165, 0.2); color: var(--teal); }
+  .rxn-btn.wrong { border-color: var(--danger); background: rgba(255, 71, 105, 0.22); color: #fecdd3; }
+
+  .levers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lever-card {
+    background: rgba(8, 15, 34, 0.82);
+    border: 1.5px solid rgba(110, 165, 255, 0.28);
+    border-left: 4px solid var(--amber);
+    border-radius: 11px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .lever-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #fff; }
+  .lever-top span { font-family: var(--mono); color: var(--teal); font-size: 10.5px; }
+  .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .t-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #21345e, #152242);
+    border: 1.5px solid rgba(120, 175, 255, 0.35);
+    color: #dbe8ff; border-radius: 8px; padding: 6px 6px;
+    font-family: var(--mono); font-size: 10px; font-weight: 800; cursor: pointer;
+    transition: all 0.14s;
+  }
+  .t-btn:hover { border-color: var(--cyan); color: #fff; }
+  .t-btn.on {
+    background: linear-gradient(135deg, #0099ee, #0066bb);
+    border-color: #9be7ff; color: #fff;
+    box-shadow: 0 0 14px rgba(0, 153, 238, 0.45);
+  }
+  .t-btn.trap {
+    background: linear-gradient(135deg, #ff4769, #b81d3d);
+    border-color: #ffa5b5; color: #fff;
+    box-shadow: 0 0 16px rgba(255, 71, 105, 0.55);
+  }
+
+  input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; }
+
+  .action-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+  .cta-btn {
+    background: linear-gradient(135deg, #6be4ff, #0099ee);
+    border: 1.5px solid #b5f2ff; color: #041a2b;
+    font-family: var(--display); font-size: 12.5px; font-weight: 900;
+    padding: 8px 18px; border-radius: 99px; cursor: pointer; letter-spacing: 0.05em;
+    box-shadow: 0 4px 16px rgba(0, 153, 238, 0.4);
+  }
+  .cta-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .cta-btn.amber {
+    background: linear-gradient(135deg, var(--gold), var(--amber), var(--coral));
+    border-color: #ffebb0; color: #1a0b02;
+    box-shadow: 0 4px 18px rgba(255, 170, 51, 0.45);
+  }
+
+  /* BAY 3 (RIGHT): PHOSPHOR QUANTITATIVE ELECTROCHEMISTRY CRT */
+  .scope-bay {
+    background: linear-gradient(180deg, rgba(10, 22, 42, 0.96), rgba(6, 13, 26, 0.98));
+    border: 1.5px solid rgba(46, 232, 165, 0.52);
+    border-right: 8px solid var(--teal);
+    border-radius: 10px 18px 10px 18px;
+    padding: 9px 10px;
+    display: flex; flex-direction: column; gap: 6px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 20px rgba(0,0,0,0.45);
+  }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .scope-tabs { display: flex; gap: 4px; }
+  .s-tab {
+    background: #13223e; border: 1.5px solid rgba(110, 165, 255, 0.3); color: #a7bede;
+    font-family: var(--mono); font-size: 9.5px; font-weight: 900;
+    padding: 4px 9px; border-radius: 99px; cursor: pointer;
+  }
+  .s-tab.active {
+    background: linear-gradient(135deg, var(--teal), #0f9e6e);
+    border-color: #a6ffe0; color: #032217;
+    box-shadow: 0 0 12px rgba(46, 232, 165, 0.45);
+  }
+  #scope-cv {
+    flex: 1; width: 100%; min-height: 0;
+    background: radial-gradient(circle at 50% 45%, #072219, #030e0b);
+    border: 1.5px solid rgba(46, 232, 165, 0.45);
+    border-radius: 10px; display: block;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.75);
+  }
+  .tele-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    font-family: var(--mono); font-size: 10px;
+  }
+  .tele-cell {
+    background: rgba(11, 20, 42, 0.9);
+    border: 1px solid rgba(56, 214, 255, 0.32);
+    border-radius: 8px; padding: 4px 8px;
+  }
+  .tele-cell span { display: block; color: var(--cyan); font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11.5px; color: #fff; }
+
+  /* Start / Debrief Overlay */
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(5, 10, 26, 0.84);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 30; backdrop-filter: blur(7px);
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: min(680px, 92%);
+    background:
+      radial-gradient(circle at 85% 15%, rgba(56, 214, 255, 0.16), transparent 45%),
+      linear-gradient(165deg, #1b2b55 0%, #0d1630 100%);
+    border: 2.5px solid var(--amber);
+    border-left: 10px solid var(--coral);
+    border-radius: 24px 12px 24px 12px;
+    padding: 24px 28px; text-align: center;
+    box-shadow: 0 28px 75px rgba(0, 0, 0, 0.88);
+  }
+  .modal h2 { font-family: var(--display); font-size: 28px; color: #fff; margin: 6px 0; letter-spacing: 0.04em; }
+  .modal h2 span { color: var(--gold); }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar {
+    background: rgba(7, 13, 30, 0.78);
+    border: 1.5px solid rgba(199, 138, 255, 0.35);
+    border-top: 4px solid var(--cyan);
+    border-radius: 12px; padding: 10px; font-size: 11.5px; color: #dbe7fb;
+  }
+  .pillar:nth-child(2) { border-top-color: var(--amber); }
+  .pillar:nth-child(3) { border-top-color: var(--teal); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m04-cabinet">
+
+  <!-- TOP SCULPTED COLORFUL LCARS HEADER -->
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html" title="Return to Prof. Locke Lab HQ Map">
+      <span>◀ HQ MAP</span>
+      <span class="lcars-elbow-sub">M04</span>
+    </a>
+
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">RV NERNST — <span>DEEP-SEA SUBMERSIBLE</span></div>
+      </div>
+
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. DIAGNOSE</span>
+        <span class="st-chip" id="step-2">2. ENGINEER</span>
+        <span class="st-chip" id="step-3">3. 420M DIVE</span>
+      </div>
+    </div>
+
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>BUDGET</span><strong id="hud-cost">$0 / $14k</strong></div>
+      <div class="hud-pill"><span>REF</span><strong id="hud-ref" style="cursor:pointer;color:var(--gold);" onclick="toggleRef()" title="Click to toggle SCE / SHE">SCE</strong></div>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <!-- CENTER FULL-BLEED ANIMATED SUBMERSIBLE VIEWPORT -->
+  <div class="viewport">
+    <canvas id="sub-cv" width="1280" height="460"></canvas>
+
+    <div class="audio-meter">
+      <span><i class="led" id="led-galv" style="background:#ffaa33;color:#ffaa33;"></i>GALVANIC</span>
+      <span><i class="led" id="led-pit" style="background:#2ee8a5;color:#2ee8a5;"></i>PITTING</span>
+      <span><i class="led" id="led-h2" style="background:#2ee8a5;color:#2ee8a5;"></i>H₂ / OVERPROT</span>
+      <span><i class="led" id="led-lock" style="background:#c78aff;color:#c78aff;"></i>PASSIVE LOCK</span>
+    </div>
+
+    <div class="stress-hud" id="stress-hud">
+      <div style="color:var(--gold);font-weight:900;" id="sh-depth">DEPTH: 30m (SHALLOWS)</div>
+      <div id="sh-env">Cl⁻: 19,000 ppm · T: 18°C</div>
+      <div id="sh-hull" style="color:var(--teal);font-weight:800;">MIN HULL INTEGRITY: 100%</div>
+      <div id="sh-timer" style="color:#dbe7fb;">REMAINING: 45s</div>
+    </div>
+
+    <!-- START MODAL -->
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:900;letter-spacing:0.12em;">CORROSION OPS // McCAFFERTY CH. 7–8 · DENNY JONES CH. 4, 7</div>
+        <h2>MISSION 04: <span>RV NERNST</span></h2>
+        <p>Before deploying <b>RV Nernst</b> to the 420m Hydrothermal Brine Trench, diagnose its vulnerable hull assemblies, engineer real electrochemical protection on live polarization curves, and hold the active-passive tightrope during the descent.</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. QUANTITATIVE DIAGNOSIS</strong>Identify anodic &amp; cathodic half-reactions and inspect live Evans, CPP hysteresis, and Stern-Geary LPR plots.</div>
+          <div class="pillar"><strong>2. LIVE HARDWARE FEEDBACK</strong>Every alloy, PTFE sleeve, anode, coating, or potentiostat turn shifts curves and physical corrosion live on the hull.</div>
+          <div class="pillar"><strong>3. DUAL-VOICE &amp; LCARS AUDIO</strong><b>CORR-COMP (af_alloy)</b> calls telemetry while <b>Anthony (Lead Engineer)</b> chimes in over intercom with hints when traps trigger.</div>
+        </div>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ INITIALIZE CORR-COMP &amp; INSPECT HULL</button>
+      </div>
+    </div>
+
+    <!-- END MODAL -->
+    <div class="overlay hidden" id="ov-end">
+      <div class="modal" id="end-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM 3-BAY SCULPTED ENGINEERING INSTRUMENT CONSOLE -->
+  <div class="console">
+
+    <!-- BAY 1: DUAL-VOICE LCARS COMMS -->
+    <div class="comms-bay" id="comms-bay">
+      <div class="comms-hdr">
+        <span id="comms-speaker">CORR-COMP // SHIP COMPUTER</span>
+        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+      </div>
+      <canvas id="wave-cv" width="270" height="42"></canvas>
+      <div class="comms-msg" id="comms-msg">
+        Standing by. Select a hull station on <b>RV Nernst</b> or below to inspect its electrochemical state.
+      </div>
+      <div class="zone-focus-strip">
+        <button class="z-tab active" id="zt-port" onclick="selectZone('port')">PORT INTAKE<br>Cu + Fe</button>
+        <button class="z-tab" id="zt-bow" onclick="selectZone('bow')">BOW WELD<br>304 SS</button>
+        <button class="z-tab" id="zt-stern" onclick="selectZone('stern')">STERN TANK<br>ACT-PASS</button>
+      </div>
+    </div>
+
+    <!-- BAY 2: DYNAMIC STAGE TOOLKIT -->
+    <div class="work-bay" id="work-bay"></div>
+
+    <!-- BAY 3: QUANTITATIVE ELECTROCHEMISTRY CRT (EVANS / CPP / LPR) -->
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div class="scope-tabs">
+          <button class="s-tab active" id="st-evans" onclick="setScope('evans')">EVANS (E vs log I)</button>
+          <button class="s-tab" id="st-cpp" onclick="setScope('cpp')">POLARIZATION / CPP</button>
+          <button class="s-tab" id="st-lpr" onclick="setScope('lpr')">LPR / STERN-GEARY</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);" id="scope-zone-tag">PORT INTAKE</span>
+      </div>
+      <canvas id="scope-cv" width="425" height="175"></canvas>
+      <div class="tele-row">
+        <div class="tele-cell"><span>E_corr / E_couple</span><strong id="tl-e">—</strong></div>
+        <div class="tele-cell"><span>CORR. RATE (FARADAY)</span><strong id="tl-cr">—</strong></div>
+        <div class="tele-cell"><span>LPR R_p / STATUS</span><strong id="tl-rp">—</strong></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../shared/audio_engine.js"></script>
+<script src="../shared/curriculum.js"></script>
+<script src="../shared/vhs_tv.js"></script>
+<script src="../shared/feedback_widget.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

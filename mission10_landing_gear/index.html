@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 10: Jet Landing Gear Hydrogen Embrittlement</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+  .m10-cabinet { grid-template-rows: 58px 1fr 278px; border-color: rgba(56, 214, 255, 0.72); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0b162a; }
+  #lg-cv { width: 100%; height: 100%; display: block; }
+
+  .status-bar-float {
+    position: absolute; top: 12px; left: 14px;
+    background: rgba(8, 15, 36, 0.86); border: 1.5px solid rgba(56, 214, 255, 0.6); border-left: 6px solid var(--cyan);
+    border-radius: 14px; padding: 7px 14px; display: flex; align-items: center; gap: 14px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 800; backdrop-filter: blur(8px);
+  }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+
+  .deck-hud {
+    position: absolute; top: 12px; right: 14px;
+    background: linear-gradient(160deg, rgba(22, 26, 54, 0.92), rgba(9, 14, 34, 0.94));
+    border: 2px solid var(--cyan); border-right: 7px solid var(--amber);
+    border-radius: 16px; padding: 9px 14px; font-family: var(--mono); font-size: 11px;
+    display: flex; flex-direction: column; gap: 4px; min-width: 255px;
+  }
+
+  .console {
+    background:
+      radial-gradient(circle at 12% 0%, rgba(56, 214, 255, 0.16), transparent 38%),
+      radial-gradient(circle at 88% 0%, rgba(255, 170, 51, 0.14), transparent 38%),
+      linear-gradient(180deg, #172448 0%, #0b1228 100%);
+    border-top: 3px solid var(--cyan);
+    padding: 10px 12px; display: grid; grid-template-columns: 300px 1fr 455px; gap: 12px; min-height: 0;
+  }
+  .comms-bay { background: linear-gradient(180deg, rgba(13,22,46,0.95), rgba(7,13,28,0.98)); border: 1.5px solid rgba(56,214,255,0.48); border-left: 8px solid var(--cyan); border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .comms-bay.mentor-active { border-color: rgba(255,170,51,0.75); border-left-color: var(--amber); }
+  .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--cyan); }
+  .comms-bay.mentor-active .comms-hdr { color: var(--gold); }
+  #wave-cv { width: 100%; height: 42px; background: #050d1e; border: 1.5px solid rgba(56,214,255,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  .comms-msg b { color: var(--gold); }
+
+  .work-bay { background: linear-gradient(180deg, rgba(22,34,68,0.94), rgba(12,20,42,0.98)); border: 1.5px solid rgba(199,138,255,0.48); border-top: 4px solid var(--cyan); border-radius: 14px; padding: 10px 13px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; border-bottom: 1.5px solid rgba(56,214,255,0.3); padding-bottom: 5px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-card { background: rgba(8,15,34,0.84); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--cyan); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card.warm { border-left-color: var(--amber); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10.5px; }
+  .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
+  #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041118; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(56,214,255,0.32); border-radius: 8px; padding: 4px 8px; }
+  .tele-cell span { display: block; color: var(--cyan); font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11px; color: #fff; }
+
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.85); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay.hidden { display: none; }
+  .modal { width: min(700px, 92%); background: radial-gradient(circle at 80% 15%, rgba(56,214,255,0.2), transparent 45%), linear-gradient(165deg, #1b2a55 0%, #0d1430 100%); border: 2.5px solid var(--cyan); border-left: 10px solid var(--gold); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 28px; color: #fff; margin: 6px 0; }
+  .modal h2 span { color: var(--gold); }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.78); border: 1.5px solid rgba(56,214,255,0.35); border-top: 4px solid var(--cyan); border-radius: 12px; padding: 10px; font-size: 11.5px; color: #dbe7fb; }
+  .pillar:nth-child(2) { border-top-color: var(--amber); }
+  .pillar:nth-child(3) { border-top-color: var(--lilac); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m10-cabinet">
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html"><span>◀ HQ MAP</span><span class="lcars-elbow-sub">M10</span></a>
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">JET LANDING GEAR — <span>UREA, Cl⁻ &amp; HYDROGEN EMBRITTLEMENT</span></div>
+      </div>
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. FORENSICS</span>
+        <span class="st-chip" id="step-2">2. COATING &amp; BAKE-OUT</span>
+        <span class="st-chip" id="step-3">3. CARRIER TOUCHDOWN</span>
+      </div>
+    </div>
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>H_diff</span><strong id="hud-h" style="color:var(--coral);">4.2 ppm</strong></div>
+      <div class="hud-pill"><span>K_IH</span><strong id="hud-kih" style="color:var(--gold);">16 MPa√m</strong></div>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <canvas id="lg-cv" width="1280" height="460"></canvas>
+    <div class="status-bar-float">
+      <span><i class="led" id="led-urea" style="background:#ffaa33;color:#ffaa33;"></i>UREA + Cl⁻ SCRATCH</span>
+      <span><i class="led" id="led-h" style="background:#ff4769;color:#ff4769;"></i>DIFFUSIBLE H</span>
+      <span><i class="led" id="led-drop" style="background:#38d6ff;color:#38d6ff;"></i>DROP TEST READY</span>
+    </div>
+    <div class="deck-hud">
+      <div style="color:var(--gold);font-weight:900;" id="dh-stat">CARRIER FLIGHT LINE // STRUT INSPECTION</div>
+      <div id="dh-chem">Exposure: Urine / Urea + Marine Cl⁻ Splash</div>
+      <div id="dh-k" style="color:var(--cyan);font-weight:900;">Impact K_I: 32.0 vs K_IH: 16.0 MPa√m</div>
+      <div id="dh-res" style="color:var(--teal);">TARGET: SURVIVE 5 CARRIER TRAP LANDINGS</div>
+    </div>
+
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:900;letter-spacing:0.12em;">FONTANA LAB TRIBUTE // ULTRA-HIGH-STRENGTH STEEL EAC &amp; HYDROGEN EMBRITTLEMENT</div>
+        <h2>MISSION 10: <span>JET LANDING GEAR</span></h2>
+        <p>True aerospace forensics! Repeated flight-line exposure to <b>urine / urea + marine Cl⁻</b> is cracking a naval jet's <b>300M (1950 MPa)</b> landing gear strut! Bacterial urease turns urea into ammonia, scratching the sacrificial plating and driving <b>atomic hydrogen</b> straight into prior-austenite grain boundaries!</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. GALVANIC H-CHARGING</strong>At a coating scratch, sacrificial Cd or Zn drives bare 300M steel negative—pumping atomic H into the steel lattice!</div>
+          <div class="pillar"><strong>2. LHE Zn-Ni &amp; BAKE-OUT</strong>Switch to <b>Low-Hydrogen-Embrittlement Zn-Ni (14% Ni)</b> and run a <b>190 °C 24-hr Bake-Out</b> to bake diffusible H out!</div>
+          <div class="pillar"><strong>3. AERMET 100 TOUGHNESS</strong>Compare legacy 300M steel against Co-Ni-Cr-Mo <b>AerMet 100</b> during 5 high-impact carrier-deck arrested landings!</div>
+        </div>
+        <button class="cta-glow cyan" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ INSPECT CARRIER LANDING GEAR</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="ov-end">
+      <div class="modal" id="end-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="console">
+    <div class="comms-bay" id="comms-bay">
+      <div class="comms-hdr">
+        <span id="comms-speaker">CORR-COMP // NAVAL AERO</span>
+        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+      </div>
+      <canvas id="wave-cv" width="270" height="42"></canvas>
+      <div class="comms-msg" id="comms-msg">Main strut shows urea-chloride pitting at a plating scratch. Choose steel alloy, LHE coating, post-plate bake-out, and washdown protocol, then run 5 carrier trap landings!</div>
+      <div style="display:flex;gap:6px;border-top:1px solid rgba(56,214,255,0.25);padding-top:7px;">
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('he')">K_IH vs H_diff</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('galv')">SCRATCH POTENTIAL</button>
+      </div>
+    </div>
+
+    <div class="work-bay" id="work-bay"></div>
+
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div style="display:flex;gap:5px;">
+          <button class="s-tab active" id="st-he" onclick="setScope('he')">EMBRITTLEMENT: K_IH vs C_H (ppm)</button>
+          <button class="s-tab" id="st-galv" onclick="setScope('galv')">SCRATCH GALVANIC COUPLE</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">300M / AERMET</span>
+      </div>
+      <canvas id="scope-cv" width="435" height="175"></canvas>
+      <div class="tele-row">
+        <div class="tele-cell"><span>DIFFUSIBLE H</span><strong id="tl-h">—</strong></div>
+        <div class="tele-cell"><span>K_IH THRESHOLD</span><strong id="tl-k">—</strong></div>
+        <div class="tele-cell"><span>TRAP VERDICT</span><strong id="tl-v">—</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../shared/audio_engine.js"></script>
+<script src="../shared/curriculum.js"></script>
+<script src="../shared/vhs_tv.js"></script>
+<script src="../shared/feedback_widget.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

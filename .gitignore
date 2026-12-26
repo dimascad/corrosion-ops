@@ -1,0 +1,17 @@
+.DS_Store
+voices/*.wav
+audition_voices/
+assets/chief_portrait.jpg
+audio.js
+game.js
+hull_breach_97.html
+forensics.html
+forensics.js
+forensics_audio.js
+corrosion_coast.html
+oxidize_rpg.html
+sandbox_pit.html
+waterline.html
+gridline.html
+sound_audition.html
+mission04_submersible/audio_physics.js

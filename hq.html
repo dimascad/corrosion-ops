@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOCKE CORROSION LAB // Mission Command — Earth to Europa</title>
+<link rel="stylesheet" href="shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+
+  .hq-body {
+    display: grid;
+    grid-template-columns: 1fr 410px;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── LEFT: INTERACTIVE PAINTERLY EARTH-TO-EUROPA MAP ── */
+  .map-stage {
+    position: relative;
+    overflow: hidden;
+    background: #060b1d;
+    border-right: 3px solid rgba(255, 170, 51, 0.55);
+  }
+  .map-bg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    filter: saturate(1.12) contrast(1.04);
+    transform: scale(1.01);
+  }
+  .map-vignette {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 45%, rgba(5, 9, 24, 0.55) 100%),
+      linear-gradient(180deg, rgba(6, 11, 28, 0.35) 0%, transparent 20%, transparent 78%, rgba(5, 9, 24, 0.72) 100%);
+    pointer-events: none;
+  }
+  #orbit-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  /* Glowing LCARS map legend ribbon */
+  .map-ribbon {
+    position: absolute; top: 14px; left: 16px;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(9, 16, 38, 0.84);
+    border: 1.5px solid rgba(56, 214, 255, 0.55);
+    border-left: 7px solid var(--cyan);
+    border-radius: 14px;
+    padding: 9px 15px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+  .map-ribbon strong {
+    font-family: var(--display); font-size: 13px; letter-spacing: 0.06em; color: var(--gold);
+    display: block;
+  }
+  .map-ribbon span { font-family: var(--mono); font-size: 10.5px; color: #cfe2ff; }
+
+  .map-footer-bar {
+    position: absolute; bottom: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: rgba(9, 16, 38, 0.85);
+    border: 1.5px solid rgba(199, 138, 255, 0.45);
+    border-radius: 16px;
+    padding: 9px 14px;
+    backdrop-filter: blur(8px);
+  }
+  .voice-strip { display: flex; align-items: center; gap: 10px; }
+  .voice-badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 900;
+    padding: 4px 10px; border-radius: 99px;
+    background: linear-gradient(135deg, var(--cyan), #0088ee); color: #031524;
+  }
+  .voice-badge.mentor {
+    background: linear-gradient(135deg, var(--gold), var(--coral)); color: #1a0902;
+  }
+  .voice-status { font-family: var(--mono); font-size: 11px; color: #dbeafe; }
+
+  /* Pulsing Mission Beacons positioned over Earth -> Trench -> Orbit -> Europa */
+  .beacon {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 6;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: transform 0.16s;
+  }
+  .beacon:hover { transform: translate(-50%, -50%) scale(1.1); z-index: 10; }
+  .beacon.selected { transform: translate(-50%, -50%) scale(1.14); z-index: 12; }
+
+  .beacon-orb {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px; font-weight: 900;
+    color: #07101f;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 0 22px var(--bc, #38d6ff), 0 4px 12px rgba(0,0,0,0.7);
+    position: relative;
+  }
+  .beacon.playable .beacon-orb::after {
+    content: "";
+    position: absolute; inset: -7px;
+    border-radius: 50%;
+    border: 2px solid var(--bc, #38d6ff);
+    animation: pulseRing 2.1s infinite ease-out;
+  }
+  .beacon.roadmap .beacon-orb {
+    width: 30px; height: 30px; font-size: 9.5px;
+    opacity: 0.88;
+    border-color: rgba(255,255,255,0.72);
+  }
+  .beacon.selected .beacon-orb {
+    box-shadow: 0 0 34px #ffffff, 0 0 22px var(--bc, #ffaa33);
+  }
+  @keyframes pulseRing {
+    0%   { transform: scale(0.92); opacity: 0.9; }
+    100% { transform: scale(1.55); opacity: 0; }
+  }
+
+  .beacon-tag {
+    background: rgba(7, 13, 32, 0.9);
+    border: 1.5px solid var(--bc, #38d6ff);
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-family: var(--mono); font-size: 10px; font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+  }
+  .beacon-tag .live-dot {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--teal); margin-right: 5px; box-shadow: 0 0 8px var(--teal);
+  }
+
+  /* ── RIGHT: SCULPTED COLORFUL LCARS MISSION DOSSIER ── */
+  .dossier {
+    background:
+      radial-gradient(circle at 100% 0%, rgba(199, 138, 255, 0.14), transparent 45%),
+      linear-gradient(180deg, #162347 0%, #0b1228 100%);
+    padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 11px;
+    overflow-y: auto;
+  }
+
+  .dossier-frame {
+    position: relative;
+    height: 162px;
+    border-radius: 18px 8px 18px 8px;
+    overflow: hidden;
+    border: 2.5px solid var(--amber);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    flex-shrink: 0;
+  }
+  .dossier-frame img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 0.4s ease;
+  }
+  .dossier-frame:hover img { transform: scale(1.04); }
+  .dossier-frame-badge {
+    position: absolute; top: 10px; left: 10px;
+    background: linear-gradient(135deg, var(--amber), var(--coral));
+    color: #160a02;
+    font-family: var(--mono); font-size: 10px; font-weight: 900;
+    padding: 4px 10px; border-radius: 99px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .dossier-frame-status {
+    position: absolute; bottom: 10px; right: 10px;
+    font-family: var(--mono); font-size: 10px; font-weight: 900;
+    padding: 4px 10px; border-radius: 99px;
+    background: rgba(5, 16, 28, 0.88);
+    border: 1.5px solid var(--teal); color: var(--teal);
+  }
+
+  .dossier-head h2 {
+    font-family: var(--display); font-size: 22px; font-weight: 900;
+    color: #ffffff; letter-spacing: 0.03em; line-height: 1.15;
+  }
+  .dossier-sub {
+    font-size: 12.5px; color: var(--gold); font-weight: 600; margin-top: 3px;
+  }
+  .dossier-chap {
+    font-family: var(--mono); font-size: 10.5px; color: var(--cyan);
+    margin-top: 4px;
+  }
+
+  .lcars-box {
+    background: rgba(7, 13, 30, 0.78);
+    border: 1.5px solid rgba(110, 165, 255, 0.28);
+    border-left: 6px solid var(--lilac);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .lcars-box.teal-bar { border-left-color: var(--teal); }
+  .lcars-box h3 {
+    font-family: var(--mono); font-size: 10px; font-weight: 900;
+    letter-spacing: 0.09em; color: var(--lilac); margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .lcars-box.teal-bar h3 { color: var(--teal); }
+
+  .tool-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tool-chip {
+    background: linear-gradient(135deg, rgba(56, 214, 255, 0.2), rgba(199, 138, 255, 0.18));
+    border: 1px solid rgba(56, 214, 255, 0.45);
+    color: #eaf6ff;
+    font-family: var(--mono); font-size: 10px; font-weight: 800;
+    padding: 4px 9px; border-radius: 99px;
+  }
+
+  .lo-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .lo-list li {
+    font-size: 11.5px; line-height: 1.4; color: #dbe7fb;
+    padding-left: 12px; position: relative;
+  }
+  .lo-list li::before {
+    content: "▸"; position: absolute; left: 0; color: var(--amber); font-weight: 900;
+  }
+
+  .dossier-cta {
+    margin-top: auto;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .launch-big {
+    width: 100%; padding: 13px 18px; font-size: 15px; text-align: center;
+  }
+  .launch-big.locked {
+    background: linear-gradient(135deg, #273558, #1a2440);
+    border-color: rgba(158, 180, 214, 0.35);
+    color: #9fb4d4;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* ── INSTRUCTOR MODE MODAL (PROF. LOCKE DASHBOARD) ── */
+  .inst-overlay {
+    position: absolute; inset: 58px 0 0 0;
+    background: rgba(5, 9, 24, 0.93);
+    backdrop-filter: blur(10px);
+    z-index: 40;
+    display: none;
+    padding: 20px 26px;
+    overflow-y: auto;
+  }
+  .inst-overlay.show { display: block; }
+  .inst-grid {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px;
+    max-width: 1300px; margin: 0 auto;
+  }
+  .inst-card {
+    background: linear-gradient(180deg, #16244a 0%, #0c142d 100%);
+    border: 2px solid rgba(199, 138, 255, 0.5);
+    border-radius: 18px; padding: 16px 18px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  }
+  .inst-card h3 {
+    font-family: var(--display); font-size: 16px; color: var(--gold);
+    margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .chap-row {
+    display: grid; grid-template-columns: 52px 1fr auto auto;
+    align-items: center; gap: 10px;
+    padding: 7px 10px; border-radius: 10px;
+    background: rgba(7, 13, 30, 0.72);
+    border: 1px solid rgba(110, 165, 255, 0.22);
+    margin-bottom: 6px;
+    font-family: var(--mono); font-size: 11px;
+  }
+  .misc-bar-wrap { margin-bottom: 10px; }
+  .misc-bar-top {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; color: #e2eeff; margin-bottom: 4px;
+  }
+  .misc-track {
+    height: 12px; border-radius: 99px;
+    background: rgba(6, 11, 26, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .misc-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--coral), var(--amber));
+    transition: width 0.35s ease;
+  }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet">
+  <!-- SCULPTED LCARS TOP HEADER -->
+  <header class="lcars-header">
+    <div class="lcars-elbow-left" onclick="playWelcome()">
+      <span>LOCKE LAB HQ</span>
+      <span class="lcars-elbow-sub">MSE 5951</span>
+    </div>
+
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">CORROSION OPS // <span>EARTH TO EUROPA CURRICULUM MAP</span></div>
+      </div>
+      <div class="hud-pill">
+        <span>MASTERY</span>
+        <strong id="hq-mastery">0 / 2 LIVE MISSIONS</strong>
+      </div>
+    </div>
+
+    <div class="lcars-header-right">
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')" title="Roll out 90s Classroom CRT TV VHS Explainer">📺 VHS TV</button>
+      <button class="lcars-btn cyan" onclick="playWelcome()">BRIEFING VOICE</button>
+      <button class="lcars-btn amber" id="btn-instructor" onclick="toggleInstructor()">INSTRUCTOR MODE</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <!-- MAIN MAP + HOLOGRAPHIC DOSSIER -->
+  <main class="hq-body">
+    <section class="map-stage" id="map-stage">
+      <img class="map-bg" src="assets/hq_world_map_bg.jpg" alt="Earth to Europa Corrosion Engineering Mission Map" />
+      <div class="map-vignette"></div>
+
+      <!-- Animated glowing orbital trajectories connecting chapters -->
+      <svg id="orbit-svg" viewBox="0 0 1000 760" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="arcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffaa33" stop-opacity="0.9"/>
+            <stop offset="45%" stop-color="#2ee8a5" stop-opacity="0.85"/>
+            <stop offset="75%" stop-color="#c78aff" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#38d6ff" stop-opacity="0.95"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3.2" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <path id="mission-path"
+              d="M 160 600 Q 220 510, 280 502 T 390 623 T 550 631 T 660 562 Q 520 430, 350 350 T 520 274 T 730 213"
+              fill="none" stroke="url(#arcGrad)" stroke-width="3.2"
+              stroke-dasharray="10 8" filter="url(#glow)">
+          <animate attributeName="stroke-dashoffset" from="180" to="0" dur="10s" repeatCount="indefinite" />
+        </path>
+      </svg>
+
+      <div class="map-ribbon">
+        <div>
+          <strong>McCAFFERTY &amp; DENNY JONES — FULL CORROSION CAMPAIGN</strong>
+          <span>Click any beacon to inspect Learning Outcomes &amp; launch active engineering missions.</span>
+        </div>
+      </div>
+
+      <!-- Beacons injected dynamically by JS -->
+      <div id="beacon-layer"></div>
+
+      <div class="map-footer-bar">
+        <div class="voice-strip">
+          <span class="voice-badge" id="hq-voice-badge">CORR-COMP // af_alloy</span>
+          <span class="voice-status" id="hq-voice-msg">Click <b>M01 Coastal Bridge</b> or <b>M04 RV Nernst</b> to launch live quantitative missions with dual-voice guidance.</span>
+        </div>
+        <button class="lcars-btn coral" onclick="auditionMentor()">HEAR ANTHONY MENTOR</button>
+      </div>
+    </section>
+
+    <!-- RIGHT HOLOGRAPHIC LCARS DOSSIER -->
+    <aside class="dossier" id="dossier-panel"></aside>
+  </main>
+
+  <!-- PROF. LOCKE INSTRUCTOR MODE CONSOLE -->
+  <section class="inst-overlay" id="inst-overlay">
+    <div style="max-width:1300px;margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:900;letter-spacing:0.1em;">OSU MSE 5951 // COURSE MANAGEMENT &amp; LEARNING ANALYTICS</div>
+        <h2 style="font-family:var(--display);font-size:26px;color:#fff;">Professor Locke's <span style="color:var(--gold)">Instructor Console</span></h2>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="lcars-btn cyan" id="btn-sim-class" onclick="toggleSimulatedClass()">VIEW: 42-STUDENT DEMO CLASS</button>
+        <button class="lcars-btn teal" onclick="CorrCurriculum.exportCanvasCSV(); CorrAudio.sfxLockChime();">EXPORT CARMEN / CANVAS CSV</button>
+        <button class="lcars-btn coral" onclick="toggleInstructor()">CLOSE CONSOLE</button>
+      </div>
+    </div>
+
+    <div class="inst-grid">
+      <div class="inst-card">
+        <h3>
+          <span>SYLLABUS MODULE CONTROL (McCafferty / Jones)</span>
+          <span style="font-family:var(--mono);font-size:10px;color:var(--teal);">WEEK-BY-WEEK UNLOCK</span>
+        </h3>
+        <div id="inst-chapters"></div>
+      </div>
+
+      <div class="inst-card" style="border-color:rgba(255,170,51,0.55);">
+        <h3>
+          <span>CLASS MISCONCEPTION HEATMAP</span>
+          <span id="inst-cohort-tag" style="font-family:var(--mono);font-size:10px;color:var(--amber);">LOCAL SESSION</span>
+        </h3>
+        <p style="font-size:12px;color:#c7d8f5;margin-bottom:12px;line-height:1.45;">
+          Automatically logs which electrochemical traps students trigger during gameplay so lecture time can target real bottlenecks.
+        </p>
+        <div id="inst-misconceptions"></div>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(110,165,255,0.25);">
+          <div style="font-family:var(--mono);font-size:10.5px;color:var(--lilac);font-weight:900;margin-bottom:6px;">RECENT ACTIVITY LOG</div>
+          <div id="inst-log" style="font-family:var(--mono);font-size:10.5px;color:#b7cbe8;max-height:125px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="shared/audio_engine.js"></script>
+<script src="shared/curriculum.js"></script>
+<script src="shared/vhs_tv.js"></script>
+<script src="shared/feedback_widget.js"></script>
+<script>
+(function () {
+  let selectedId = "m04";
+  let showSimClass = false;
+
+  const MISC_LABELS = {
+    "coating_pinhole_trap":      "Coating Anode Only (Pinhole Area-Ratio Trap)",
+    "amphoteric_al_dissolution": "Alkaline Dissolution of Amphoteric Aluminum",
+    "h2_overprotection":         "Cathodic Overprotection (H₂ Embrittlement)",
+    "anode_cathode_swap":        "Anode / Cathode Half-Reaction Reversal",
+    "active_nose_drift":         "Active-Passive Nose Drift (Potentiostat)",
+    "erosion_corrosion_trap":    "Velocity-Induced Erosion-Corrosion Threshold",
+    "scc_triad_failure":         "7075-T6 Intergranular SCC (K_I > K_ISCC)",
+    "europa_h2s_cracking":       "Europa Hydrothermal H₂S Sulfide Stress Cracking",
+    "cathodic_jailbar_trap":     "Wired Jail Bar Backwards (Cathodically Protected It!)",
+    "landing_gear_he":           "Jet Landing Gear Urea/Cl⁻ Hydrogen Embrittlement",
+    "over_budget":               "Over-Budget Design (> Budget Cap)"
+  };
+
+  const SIM_CLASS_COUNTS = {
+    "coating_pinhole_trap": 29,
+    "amphoteric_al_dissolution": 24,
+    "h2_overprotection": 19,
+    "anode_cathode_swap": 15,
+    "active_nose_drift": 21,
+    "erosion_corrosion_trap": 23,
+    "scc_triad_failure": 26,
+    "europa_h2s_cracking": 18,
+    "cathodic_jailbar_trap": 31,
+    "landing_gear_he": 22,
+    "over_budget": 11
+  };
+
+  function updateMasteryBadge() {
+    const st = CorrCurriculum.load();
+    const live = CorrCurriculum.MISSIONS.filter(m => m.playable);
+    const done = live.filter(m => st.completions[m.id] && st.completions[m.id].passed).length;
+    document.getElementById("hq-mastery").textContent = `${done} / ${live.length} LIVE MISSIONS`;
+  }
+
+  function renderBeacons() {
+    const layer = document.getElementById("beacon-layer");
+    const st = CorrCurriculum.load();
+    layer.innerHTML = "";
+    CorrCurriculum.MISSIONS.forEach((m, idx) => {
+      const done = st.completions[m.id] && st.completions[m.id].passed;
+      const div = document.createElement("div");
+      div.className = `beacon ${m.playable ? "playable" : "roadmap"} ${m.id === selectedId ? "selected" : ""}`;
+      div.style.left = m.mapX + "%";
+      div.style.top = m.mapY + "%";
+      div.style.setProperty("--bc", m.color);
+      div.onclick = () => {
+        selectedId = m.id;
+        CorrAudio.sfxBeacon(idx);
+        renderBeacons();
+        renderDossier();
+      };
+      div.innerHTML = `
+        <div class="beacon-orb" style="background:radial-gradient(circle at 35% 30%, #ffffff, ${m.color} 68%);">
+          ${done ? "★" : m.code}
+        </div>
+        <div class="beacon-tag">
+          ${m.playable ? '<span class="live-dot"></span>' : ''}${m.title}
+        </div>
+      `;
+      layer.appendChild(div);
+    });
+  }
+
+  function renderDossier() {
+    const m = CorrCurriculum.MISSIONS.find(x => x.id === selectedId) || CorrCurriculum.MISSIONS[0];
+    const st = CorrCurriculum.load();
+    const comp = st.completions[m.id];
+    const unlocked = st.unlocked[m.id] !== false;
+    const panel = document.getElementById("dossier-panel");
+
+    const statusBadge = comp && comp.passed
+      ? `★ MASTERED (${comp.bestScore} PTS)`
+      : m.playable
+        ? (unlocked ? "● LIVE MISSION READY" : "LOCKED BY INSTRUCTOR")
+        : "CURRICULUM ROADMAP";
+
+    panel.innerHTML = `
+      <div class="dossier-frame" style="border-color:${m.color}">
+        <img src="${m.art}" alt="${m.title}" />
+        <span class="dossier-frame-badge">${m.code} // ${m.zoneLabel}</span>
+        <span class="dossier-frame-status">${statusBadge}</span>
+      </div>
+
+      <div class="dossier-head">
+        <h2>${m.title}</h2>
+        <div class="dossier-sub">${m.subtitle}</div>
+        <div class="dossier-chap">${m.chapters}</div>
+      </div>
+
+      <div class="lcars-box">
+        <h3>QUANTITATIVE ELECTROCHEMISTRY TOOLKIT</h3>
+        <div class="tool-chips">
+          ${m.tools.map(t => `<span class="tool-chip">${t}</span>`).join("")}
+        </div>
+      </div>
+
+      <div class="lcars-box teal-bar">
+        <h3>MSE 5951 LEARNING OUTCOMES</h3>
+        <ul class="lo-list">
+          ${m.outcomes.map(o => `<li>${o}</li>`).join("")}
+        </ul>
+      </div>
+
+      <div class="dossier-cta">
+        ${m.playable && unlocked
+          ? `<button class="cta-glow launch-big" onclick="launchMission('${m.url}')">LAUNCH ${m.code}: ${m.title.toUpperCase()} ▶</button>`
+          : m.playable
+            ? `<button class="cta-glow launch-big locked">LOCKED BY INSTRUCTOR (OPEN CONSOLE TO UNLOCK)</button>`
+            : `<button class="cta-glow launch-big locked">DESIGNED IN ROADMAP — TRY M01 OR M04 NOW</button>`
+        }
+        <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:5px;">
+          <button class="tactile-btn" onclick="selectAndPreview('m01')">M01 BRIDGE</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m02')">M02 EXCHANGER</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m04')">M04 NERNST</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m06')">M06 AIRCRAFT</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m08')" style="border-color:var(--cyan);">M08 EUROPA ★</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m09')" style="border-color:var(--gold);">M09 JAILBREAK</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m10')" style="grid-column:span 3;border-color:var(--teal);">M10 JET LANDING GEAR (UREA HE — LOCKE TRIBUTE) ★</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderInstructor() {
+    const st = CorrCurriculum.load();
+    const chapWrap = document.getElementById("inst-chapters");
+    chapWrap.innerHTML = CorrCurriculum.MISSIONS.map(m => {
+      const isOpen = st.unlocked[m.id] !== false;
+      const comp = st.completions[m.id];
+      return `
+        <div class="chap-row">
+          <strong style="color:${m.color}">${m.code}</strong>
+          <div>
+            <div style="color:#fff;font-weight:800;">${m.title}</div>
+            <div style="color:var(--muted);font-size:9.5px;">${m.chapters}</div>
+          </div>
+          <span style="color:${m.playable ? 'var(--teal)' : 'var(--muted)'};font-size:10px;">
+            ${comp && comp.passed ? `PASS (${comp.bestScore})` : m.playable ? "LIVE" : "PLANNED"}
+          </span>
+          <button class="lcars-btn ${isOpen ? 'teal' : 'off'}" style="padding:4px 10px;font-size:9.5px;"
+                  onclick="toggleLock('${m.id}')">${isOpen ? "UNLOCKED" : "LOCKED"}</button>
+        </div>
+      `;
+    }).join("");
+
+    const counts = showSimClass ? SIM_CLASS_COUNTS : st.misconceptions;
+    const maxVal = showSimClass ? 42 : Math.max(5, ...Object.values(counts));
+    document.getElementById("inst-cohort-tag").textContent = showSimClass ? "SIMULATED 42-STUDENT MSE 5951 CLASS" : "YOUR LOCAL SESSION";
+
+    document.getElementById("inst-misconceptions").innerHTML = Object.keys(MISC_LABELS).map(k => {
+      const val = counts[k] || 0;
+      const pct = Math.min(100, Math.round((val / maxVal) * 100));
+      const labelRight = showSimClass ? `${val}/42 students (${Math.round(val/42*100)}%)` : `${val} triggered`;
+      return `
+        <div class="misc-bar-wrap">
+          <div class="misc-bar-top"><span>${MISC_LABELS[k]}</span><strong style="color:var(--gold)">${labelRight}</strong></div>
+          <div class="misc-track"><div class="misc-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("");
+
+    const logEl = document.getElementById("inst-log");
+    if (!st.activityLog.length) {
+      logEl.innerHTML = `<div style="color:var(--muted)">No mission events logged yet. Launch M01 or M04 to record live telemetry!</div>`;
+    } else {
+      logEl.innerHTML = st.activityLog.slice(0, 12).map(ev =>
+        `<div style="margin-bottom:4px;">[${ev.missionId.toUpperCase()}] <b style="color:${ev.type==='pass'?'var(--teal)':ev.type==='fail'?'var(--danger)':'var(--amber)'}">${ev.type.toUpperCase()}</b> ${ev.key || ('Score ' + ev.score)}</div>`
+      ).join("");
+    }
+  }
+
+  window.launchMission = function (url) {
+    CorrAudio.sfxWake();
+    setTimeout(() => { window.location.href = url; }, 220);
+  };
+
+  window.selectAndPreview = function (id) {
+    selectedId = id;
+    CorrAudio.sfxZone();
+    renderBeacons();
+    renderDossier();
+  };
+
+  window.playWelcome = function () {
+    CorrAudio.sfxOpenPanel();
+    const badge = document.getElementById("hq-voice-badge");
+    badge.className = "voice-badge";
+    badge.textContent = "CORR-COMP // af_alloy";
+    document.getElementById("hq-voice-msg").innerHTML = "<b>CORR-COMP:</b> Welcome to Professor Locke's Corrosion Engineering Laboratory. Select a mission sector on the planetary map, or open Instructor Mode for curriculum telemetry.";
+    setTimeout(() => CorrAudio.speak("hq_welcome", "computer"), 260);
+  };
+
+  window.auditionMentor = function () {
+    const badge = document.getElementById("hq-voice-badge");
+    badge.className = "voice-badge mentor";
+    badge.textContent = "ANTHONY // LEAD ENGINEER";
+    document.getElementById("hq-voice-msg").innerHTML = "<b>ANTHONY (Mentor):</b> Watch out for corrosion traps — I'll step in over intercom whenever you hit a pinhole, amphoteric aluminum, or hydrogen embrittlement trap!";
+    CorrAudio.speak("m04_09_win", "mentor");
+  };
+
+  window.toggleInstructor = function () {
+    const ov = document.getElementById("inst-overlay");
+    const opening = !ov.classList.contains("show");
+    if (opening) CorrAudio.sfxOpenPanel(); else CorrAudio.sfxClosePanel();
+    ov.classList.toggle("show");
+    if (opening) renderInstructor();
+  };
+
+  window.toggleSimulatedClass = function () {
+    showSimClass = !showSimClass;
+    CorrAudio.sfxView();
+    document.getElementById("btn-sim-class").textContent = showSimClass ? "VIEW: YOUR LOCAL SESSION" : "VIEW: 42-STUDENT DEMO CLASS";
+    renderInstructor();
+  };
+
+  window.toggleLock = function (id) {
+    const unlocked = CorrCurriculum.toggleChapterLock(id);
+    if (unlocked) CorrAudio.sfxInstall(); else CorrAudio.sfxClosePanel();
+    renderInstructor();
+    renderDossier();
+  };
+
+  window.toggleAudio = function () {
+    const next = !CorrAudio.isEnabled();
+    if (!next) CorrAudio.sfxClosePanel();
+    CorrAudio.setEnabled(next);
+    if (next) CorrAudio.sfxWake();
+    const b = document.getElementById("btn-audio");
+    b.textContent = next ? "AUDIO: ON" : "AUDIO: OFF";
+    b.classList.toggle("off", !next);
+  };
+
+  updateMasteryBadge();
+  renderBeacons();
+  renderDossier();
+})();
+</script>
+</body>
+</html>
