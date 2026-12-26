@@ -76,6 +76,15 @@
         outline: none; user-select: text;
       }
       .fb-area { min-height: 92px; resize: vertical; }
+      .fb-send-primary {
+        width: 100%; border: 1.5px solid #ffe8a3; border-radius: 99px; padding: 11px 14px;
+        background: linear-gradient(135deg, #2ee8a5 0%, #0f9e6e 100%);
+        color: #032217; font-family: "SF Mono", monospace; font-size: 12px; font-weight: 900;
+        cursor: pointer; letter-spacing: 0.05em;
+        box-shadow: 0 6px 20px rgba(46, 232, 165, 0.4);
+      }
+      .fb-send-primary:hover { filter: brightness(1.08); }
+      .fb-send-primary:disabled { opacity: 0.65; cursor: wait; }
       .fb-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
       .fb-btn {
         border: none; border-radius: 99px; padding: 9px 10px;
@@ -162,10 +171,11 @@
         <input class="fb-input" id="fb-name" placeholder="Your name (optional — e.g. Mom, Dad, Prof. Locke)" />
         <textarea class="fb-area" id="fb-text" placeholder="What felt fun, confusing, mispronounced, hard to see, or awesome on this screen?"></textarea>
 
+        <button class="fb-send-primary" id="fb-direct">🚀 SEND DIRECTLY TO ANTHONY (NO LOGIN NEEDED)</button>
         <div class="fb-actions">
-          <button class="fb-btn copy" id="fb-copy">📋 COPY FOR TEXT</button>
-          <button class="fb-btn mail" id="fb-mail">✉ SEND EMAIL</button>
+          <button class="fb-btn mail" id="fb-mail">✉ MAIL APP</button>
           <button class="fb-btn gh"   id="fb-gh">🐙 GITHUB ISSUE</button>
+          <button class="fb-btn copy" id="fb-copy">📋 COPY TEXT</button>
         </div>
         <div class="fb-toast" id="fb-toast"></div>
       </div>
@@ -198,6 +208,47 @@
         if (window.CorrAudio) CorrAudio.sfxPick(rating);
       };
     });
+
+    document.getElementById("fb-direct").onclick = async () => {
+      const p = buildPayload();
+      const toast = document.getElementById("fb-toast");
+      if (!p.msg) {
+        toast.style.color = "#ffaa33";
+        toast.textContent = "Type a quick note first so Anthony knows what to adjust!";
+        return;
+      }
+      saveLocal(p);
+      const btn = document.getElementById("fb-direct");
+      btn.disabled = true;
+      btn.textContent = "SENDING TO ANTHONY...";
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            _subject: `[Corrosion Ops Feedback] ${p.section} — ${p.part} (${p.stars})`,
+            _template: "table",
+            Section: p.section,
+            Part: p.part,
+            Rating: `${p.stars} (${p.rating}/5)`,
+            From: p.who,
+            Notes: p.msg,
+            Page: p.url
+          })
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        toast.style.color = "#2ee8a5";
+        toast.textContent = "✓ Sent straight to Anthony's email! Thank you!";
+        document.getElementById("fb-text").value = "";
+        if (window.CorrAudio) CorrAudio.sfxDone();
+      } catch (_) {
+        toast.style.color = "#ffd166";
+        toast.textContent = "Direct send unavailable offline — use Mail App or Copy Text below!";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 SEND DIRECTLY TO ANTHONY (NO LOGIN NEEDED)";
+      }
+    };
 
     document.getElementById("fb-copy").onclick = () => {
       const p = buildPayload(); saveLocal(p);

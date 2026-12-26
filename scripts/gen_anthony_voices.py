@@ -22,14 +22,14 @@ MODEL_ID = str(Path.home() / ".cache/huggingface/hub/models--mlx-community--Qwen
 
 # Expressive phrasing + slightly elevated temperature (1.03) for livelier inflection!
 MENTOR_CLIPS = {
-    "m04_03_mismatch": ("Hold on! Check the galvanic series again. The more active metal, carbon steel, oxidizes at the anode, while neutral aerated seawater drives oxygen reduction on the bronze cathode.", 0.96),
-    "m04_04_pinhole": ("Whoa—classic coating pinhole trap! Painting only the anodic steel bolts forces all the cathodic current from the bare bronze right into one tiny scratch! Coat the cathode instead, or break the couple.", 1.02),
-    "m04_07_overbudget": ("Hey, we are over budget! Try combining smarter, lower-cost engineering levers instead of overbuilding every single zone.", 0.98),
+    "m04_03_mismatch": ("Wait a sec! Check that galvanic series again! Carbon steel is more active, so IT oxidizes at the anode—while aerated seawater drives oxygen reduction right on the bronze cathode!", 1.04),
+    "m04_04_pinhole": ("Whoa—classic coating pinhole trap!! Painting ONLY the steel bolts crams all that cathodic current from the bare bronze right into one tiny scratch! Coat the cathode instead, or break the couple!", 1.06),
+    "m04_07_overbudget": ("Hey, we blew past the budget! Let's get clever—mix smarter, lower-cost fixes instead of gold-plating every single zone!", 1.04),
     "m04_09_win": ("Yes!! Nice work!! You held every single zone inside its passive window all the way down to four hundred twenty meters! Now THAT is real corrosion engineering!", 1.05),
-    "m04_10_fail": ("Hull breach! Don't sweat it—check the polarization trace to see which limit failed. Either your pitting potential dropped below the operating potential, or you drifted into the active nose.", 0.98),
-    "m01_amphoteric_trap": ("Whoa, watch out on that pour-bay diagram! Raising the P H passivates the carbon steel pilings, sure, but aluminum is amphoteric—too alkaline and its oxide film dissolves right into aluminate ions!", 1.02),
-    "m01_h2_trap": ("Careful! You are overprotecting the pilings! Driving the potential that negative triggers hydrogen evolution, which can blister coatings and embrittle high-strength fasteners.", 1.00),
-    "m01_win": ("Awesome job stabilizing the bridge!! You nailed the half reactions, checked Faraday mass loss, and kept both steel and aluminum right inside their safe pour-bay windows!", 1.05),
+    "m04_10_fail": ("Whoa, hull breach!! Don't sweat it—look at the polarization curve to see which wall gave out: either pitting potential dropped below your setpoint, or you drifted into the active nose!", 1.04),
+    "m01_amphoteric_trap": ("Whoa, watch that pour-bay chart!! Sure, raising the P H passivates the carbon steel—but aluminum is amphoteric! Go too alkaline, and its oxide film melts right into aluminate ions!", 1.05),
+    "m01_h2_trap": ("Easy on that rectifier!! Driving the potential that negative pumps out hydrogen gas—blistering coatings and embrittling your high-strength bolts!", 1.04),
+    "m01_win": ("Awesome job stabilizing the bridge!! You nailed the half reactions, checked Faraday mass loss, and kept BOTH steel and aluminum right inside their safe pour-bay windows!", 1.06),
     "m02_erosion_trap": ("Whoa—erosion corrosion! You just blew past that alloy's critical velocity! High fluid shear is literally ripping the protective copper oxide film right off the tube walls!", 1.03),
     "m02_win": ("Boom!! Exchanger dialed in! You kept reactor cooling above eighty five percent, dropped oxygen diffusion on the Toffel plot, and stayed safely under critical velocity!", 1.06),
     "m06_scc_trap": ("Watch that microscope!! In seventy seventy five T six, continuous precipitates along the grain boundaries let chloride cracks race right through! Overage to T seventy three and add shot peening!", 1.03),

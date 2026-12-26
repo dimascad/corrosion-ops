@@ -12,6 +12,9 @@
   const wctx = wCv.getContext("2d");
 
   const W = bCv.width, H = bCv.height;
+  const fx = CorrFX.create();
+  window.toggleTime = () => fx.toggleTime("btn-time");
+  window.addEventListener("keydown", e => { if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time"); });
 
   const bgImg = new Image();
   let bgReady = false;
@@ -392,9 +395,11 @@
   // ===========================================================================
   // UPDATE LOOP
   // ===========================================================================
-  function update(dt) {
+  function update(rawDt) {
+    if (fx.update(rawDt)) return;
+    const dt = fx.scaleDt(rawDt);
     S.time += dt;
-    if (S.trapCooldown > 0) S.trapCooldown -= dt;
+    if (S.trapCooldown > 0) S.trapCooldown -= rawDt;
 
     if (S.stormActive && !S.stormEnded) {
       S.stormTime += dt;
@@ -408,8 +413,11 @@
 
       document.getElementById("st-hp").textContent = `STEEL: ${Math.round(S.feHP)}% · AL: ${Math.round(S.alHP)}%`;
       document.getElementById("st-time").textContent = `REMAINING: ${Math.max(0, Math.ceil(S.stormDur - S.stormTime))}s`;
-      if (S.feHP <= 0 || S.alHP <= 0) finishMission(false);
-      else if (S.stormTime >= S.stormDur) finishMission(true);
+      if (S.feHP <= 0 || S.alHP <= 0) {
+        S.stormActive = false;
+        fx.trigger("bridge_collapse", 540, 310, () => finishMission(false));
+        return;
+      } else if (S.stormTime >= S.stormDur) finishMission(true);
     } else {
       S.stormPhDrift = 0;
       S.stormPotDrift = 0;
@@ -490,8 +498,11 @@
   // RENDERER 1: ILLUSTRATED COASTAL BRIDGE + LIVE ELECTROCHEMICAL OVERLAYS
   // ===========================================================================
   function renderBridge() {
+    const sh = fx.getShake();
+    bctx.save();
+    bctx.translate(sh.x, sh.y);
     if (bgReady) {
-      bctx.drawImage(bgImg, 0, 0, W, H);
+      bctx.drawImage(bgImg, -16, -12, W + 32, H + 24);
     } else {
       bctx.fillStyle = "#10283d"; bctx.fillRect(0, 0, W, H);
     }
@@ -567,6 +578,8 @@
     // Floating holographic callout tags on the painting!
     drawCallout(515, 295, "CARBON STEEL PILINGS", r.feOk ? `SAFE (${r.feState.toUpperCase()})` : `CORRODING: ${r.crMmYr.toFixed(2)} mm/yr`, r.feOk ? "#2ee8a5" : "#ff7058");
     drawCallout(850, 315, "ALUMINUM SENSOR CONDUIT", r.alOk ? "PASSIVE Al₂O₃ FILM" : "DISSOLVING (AlO₂⁻ / Al³⁺)!", r.alOk ? "#38d6ff" : "#ffaa33");
+    bctx.restore();
+    fx.drawOverlay(bctx, W, H);
   }
 
   function drawCallout(x, y, title, sub, col) {

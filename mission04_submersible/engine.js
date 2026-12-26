@@ -12,6 +12,9 @@
   const wctx    = waveCv.getContext("2d");
 
   const W = subCv.width, H = subCv.height;
+  const fx = CorrFX.create();
+  window.toggleTime = () => fx.toggleTime("btn-time");
+  window.addEventListener("keydown", e => { if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time"); });
   const SCE_SHIFT = -0.241; // E(SCE) = E(SHE) - 0.241
 
   // Load painterly underwater trench art
@@ -581,8 +584,12 @@
       document.getElementById("sh-hull").style.color = minHp < 35 ? "var(--danger)" : "var(--teal)";
       document.getElementById("sh-timer").textContent = `REMAINING: ${Math.max(0, Math.ceil(M.stressDuration - M.stressTime))}s`;
 
-      if (minHp <= 0) finishMission(false);
-      else if (M.stressTime >= M.stressDuration) finishMission(true);
+      if (minHp <= 0) {
+        M.stressActive = false;
+        const c = subCenter();
+        fx.trigger("sub_implosion", c.x, c.y, () => finishMission(false), 2.4);
+        return;
+      } else if (M.stressTime >= M.stressDuration) finishMission(true);
     }
 
     // Drive REAL PHYSICS AUDIO!
@@ -952,10 +959,17 @@
   renderWorkBay();
   let last = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const rawDt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    update(dt);
+    if (!fx.update(rawDt)) {
+      update(fx.scaleDt(rawDt));
+    }
+    const sh = fx.getShake();
+    sctx.save();
+    sctx.translate(sh.x, sh.y);
     renderSub();
+    sctx.restore();
+    fx.drawOverlay(sctx, W, H);
     renderScope();
     renderWaveform();
     requestAnimationFrame(loop);

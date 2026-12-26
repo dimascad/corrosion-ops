@@ -11,6 +11,7 @@
   const wCv = document.getElementById("wave-cv");
   const wctx = wCv.getContext("2d");
   const W = cv.width, H = cv.height;
+  const fx = CorrFX.create();
 
   const bgImg = new Image();
   let bgReady = false;
@@ -214,7 +215,9 @@
         L.landingIdx += 1;
         L.shockCompress = 1.0;
         if (!r.safe && L.landingIdx >= 2) {
-          finish(false);
+          L.testing = false;
+          fx.trigger("strut_snap", 640, 260, () => finish(false), 2.1);
+          return;
         } else {
           CorrAudio.sfxLockChime();
           if (L.landingIdx >= 5) finish(true);
@@ -360,8 +363,16 @@
   renderWorkBay();
   let last = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now; update(dt); renderScene(); renderScope(); renderWaveform();
+    const rawDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!fx.update(rawDt)) update(rawDt);
+    const sh = fx.getShake();
+    ctx.save(); ctx.translate(sh.x, sh.y);
+    renderScene();
+    ctx.restore();
+    fx.drawOverlay(ctx, W, H);
+    renderScope();
+    renderWaveform();
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

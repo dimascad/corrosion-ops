@@ -11,6 +11,9 @@
   const wCv = document.getElementById("wave-cv");
   const wctx = wCv.getContext("2d");
   const W = cv.width, H = cv.height;
+  const fx = CorrFX.create();
+  window.toggleTime = () => fx.toggleTime("btn-time");
+  window.addEventListener("keydown", e => { if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time"); });
 
   const bgImg = new Image();
   let bgReady = false;
@@ -243,7 +246,9 @@
     }
   }
 
-  function update(dt) {
+  function update(rawDt) {
+    if (fx.update(rawDt)) return;
+    const dt = fx.scaleDt(rawDt);
     X.time += dt;
     const r = evaluate();
 
@@ -251,8 +256,11 @@
       X.surgeTime += dt;
       if (!r.crOk) X.wallHP = Math.max(0, X.wallHP - dt * (3.5 + r.crMmYr * 4));
       if (!r.dutyOk) X.wallHP = Math.max(0, X.wallHP - dt * 5.0);
-      if (X.wallHP <= 0) finish(false);
-      else if (X.surgeTime >= X.surgeDur) finish(true);
+      if (X.wallHP <= 0) {
+        X.surgeActive = false;
+        fx.trigger("exchanger_blowout", 620, 235, () => finish(false));
+        return;
+      } else if (X.surgeTime >= X.surgeDur) finish(true);
     }
 
     document.getElementById("hud-q").textContent = `${r.dutyPct}%`;
@@ -280,7 +288,10 @@
   }
 
   function renderScene() {
-    if (bgReady) ctx.drawImage(bgImg, 0, 0, W, H);
+    const sh = fx.getShake();
+    ctx.save();
+    ctx.translate(sh.x, sh.y);
+    if (bgReady) ctx.drawImage(bgImg, -16, -12, W + 32, H + 24);
     else { ctx.fillStyle = "#161a32"; ctx.fillRect(0, 0, W, H); }
     const r = evaluate();
 
@@ -300,6 +311,8 @@
     ctx.fillText(`${r.tb.name.toUpperCase()} BUNDLE · DUTY ${r.dutyPct}% · ${r.crMmYr.toFixed(2)} mm/yr`, 640, 383);
     ctx.fillStyle = r.eroding ? "#ff4769" : r.safe ? "#2ee8a5" : "#ffaa33";
     ctx.fillText(r.eroding ? "⚠ SHEAR STRIPPING Cu₂O FILM (EROSION-CORROSION)!" : r.safe ? "✓ OPTIMAL KINETICS & THERMAL DUTY LOCKED" : `CONTROL: ${r.ctrlMode}`, 640, 400);
+    ctx.restore();
+    fx.drawOverlay(ctx, W, H);
   }
 
   function renderScope() {

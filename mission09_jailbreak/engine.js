@@ -11,6 +11,7 @@
   const wCv = document.getElementById("wave-cv");
   const wctx = wCv.getContext("2d");
   const W = cv.width, H = cv.height;
+  const fx = CorrFX.create();
 
   const bgImg = new Image();
   let bgReady = false;
@@ -209,7 +210,7 @@
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">BREAKOUT COMPLETE // FARADAY'S LAW MASTERED</div>
         <h2>FREEDOM BY <span>FARADAY!</span></h2>
         <p>The 12.0 mm steel bar snapped cleanly in <b>${J.simHours.toFixed(1)} hours</b>—with <b>${(8.0 - J.simHours).toFixed(1)} hours</b> to spare before 6:00 AM guard inspection (Score: <b>${score}</b>)!</p>
-        <p style="font-size:12px;color:var(--teal);"><b>Concepts Proven:</b> Anodic Impressed Polarity · Electrolyte Conductivity &amp; IR Drop · Reverse Area-Ratio Current Concentration ($i = I/A$).</p>
+        <p style="font-size:12px;color:var(--teal);"><b>Concepts Proven:</b> Anodic Impressed Polarity · Electrolyte Conductivity &amp; IR Drop · Reverse Area-Ratio Current Concentration (<i>i = I / A</i>).</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="window.location.href='../mission10_landing_gear/index.html'">NEXT: M10 JET LANDING GEAR ▶</button>
           <button class="cta-glow cyan" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>
@@ -238,7 +239,11 @@
       J.simHours = Math.min(8.0, J.simHours + hrsStep);
       J.barRemaining = Math.max(0, J.barRemaining - r.rateMmHr * hrsStep);
       if (J.barRemaining <= 0.05) finish(true);
-      else if (J.simHours >= 8.0) finish(false);
+      else if (J.simHours >= 8.0) {
+        J.running = false;
+        fx.trigger("jail_spotlight", W / 2, H / 2, () => finish(false), 2.1);
+        return;
+      }
     }
 
     document.getElementById("hud-bar").textContent = `${J.barRemaining.toFixed(1)} mm`;
@@ -376,8 +381,13 @@
   renderWorkBay();
   let last = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now; update(dt); renderScene(); renderScope(); renderWaveform();
+    const rawDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!fx.update(rawDt)) update(rawDt);
+    renderScene();
+    fx.drawOverlay(ctx, W, H);
+    renderScope();
+    renderWaveform();
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
