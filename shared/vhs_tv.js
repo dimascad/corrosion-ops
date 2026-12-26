@@ -1,149 +1,256 @@
 // =============================================================================
-// CORROSION OPS // Late-90s Classroom Rolling CRT TV + VHS Explainer Cart!
-// Rolls into frame on squeaky wheels, inserts VHS cassette, and runs live
-// interactive Manim-style electrochemistry explainers:
-//   Tape 1: Area Ratio & Log Properties (log I = log i + log A)
-//   Tape 2: Positive vs. Negative CPP Hysteresis (E_pit vs. E_rp)
-//   Tape 3: Mixed-Potential Theory & Log-Shift Laws
+// CORROSION OPS // Real 1990s Classroom Rolling CRT TV + Manim VHS Experience!
+// - Warm painterly 1990s classroom with drifting sunbeam dust motes
+// - Real illustrated steel AV cart physically rolling across linoleum floor
+//   on spinning caster wheels with suspension settle rock
+// - Real animated VHS cassette sliding into the VCR slot + CRT static flicker
+// - Plays REAL Manim-rendered MP4 videos (Anthony Qwen3-TTS narration!) right
+//   inside the curved CRT glass, with smooth camera zoom-in & interactive lab!
 // =============================================================================
 
 window.CorrVHSTV = (function () {
+  const isSubdir = /\/mission\d+[^/]*\//i.test(window.location.pathname);
+  const BASE = isSubdir ? ".." : ".";
+
   let mounted = false;
   let open = false;
-  let tape = "area"; // "area" | "hyst" | "mixed"
-  let animT = 0;
+  let mode = "video";       // "video" (Real Manim MP4) | "lab" (Hands-on Interactive)
+  let tape = "area";        // "area" | "hyst"
+  let zoomed = false;
   let rafId = null;
+  let dustMotes = [];
+  let cartX = 120;          // vw offset (120 -> 0 rolling in!)
+  let cartTargetX = 0;
+  let cartVel = 0;
+  let wheelAngle = 0;
+  let staticTimer = 0;
+  let animT = 0;
 
-  // Interactive Tape State
-  const T = {
-    areaRatio: 10,     // 1 to 100 (Cathode Area / Anode Area!)
-    hystMode: "pos",   // "pos" (Positive / Danger) | "neg" (Negative / Safe)
-    hystSweep: 0,
-    o2Level: 1.0,      // 0.1 to 2.0 (shifts vertical i_L!)
-    clMult: 1.0        // 0.2 to 5.0 (shifts E_pit linearly with log[Cl-]!)
+  // Interactive Lab state (when user flips from Manim VHS to Hands-On Lab)
+  const L = {
+    areaRatio: 10,
+    hystMode: "pos",
+    hystQuizGuess: null
   };
 
+  const TAPES = {
+    area: {
+      code: "TAPE 01",
+      label: "AREA RATIO & LOG SHIFT",
+      sub: "log I = log i + log A",
+      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4`,
+      color: "#ffaa33"
+    },
+    hyst: {
+      code: "TAPE 02",
+      label: "CPP HYSTERESIS (+ vs −)",
+      sub: "E_pit vs E_rp Self-Healing",
+      mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4`,
+      color: "#38d6ff"
+    }
+  };
+
+  for (let i = 0; i < 34; i++) {
+    dustMotes.push({
+      x: Math.random() * 100, y: Math.random() * 100,
+      r: 1 + Math.random() * 2.2, vx: 0.4 + Math.random() * 0.7, vy: 0.2 + Math.random() * 0.4,
+      a: 0.15 + Math.random() * 0.4
+    });
+  }
+
   function injectStyles() {
-    if (document.getElementById("vhs-tv-css")) return;
+    if (document.getElementById("vhs-classroom-css")) return;
     const st = document.createElement("style");
-    st.id = "vhs-tv-css";
+    st.id = "vhs-classroom-css";
     st.textContent = `
-      .vhs-backdrop {
-        position: fixed; inset: 0; background: rgba(4, 8, 22, 0.78);
-        backdrop-filter: blur(6px); z-index: 9000;
-        display: flex; align-items: center; justify-content: center;
-        opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
-      }
-      .vhs-backdrop.show { opacity: 1; pointer-events: auto; }
-
-      /* 1998 ROLLING CLASSROOM AV CART */
-      .av-cart {
-        width: min(860px, 94vw);
-        transform: translateX(115vw) rotate(2deg);
-        transition: transform 0.62s cubic-bezier(0.22, 1.15, 0.36, 1);
-        display: flex; flex-direction: column; align-items: center;
-      }
-      .vhs-backdrop.show .av-cart { transform: translateX(0) rotate(0deg); }
-
-      /* CHUNKY 90s GRAY CRT TELEVISION CHASSIS */
-      .crt-shell {
-        width: 100%;
-        background: linear-gradient(175deg, #4b5563 0%, #2d3440 48%, #1e232c 100%);
-        border: 3px solid #6b7280;
-        border-radius: 26px 26px 14px 14px;
-        padding: 18px 20px 14px;
-        box-shadow: 0 30px 70px rgba(0,0,0,0.85), inset 0 2px 0 rgba(255,255,255,0.22);
-        position: relative;
-      }
-      .crt-bezel {
-        background: #0c1017;
-        border: 5px solid #181c24;
-        border-radius: 20px;
-        padding: 10px;
-        box-shadow: inset 0 0 28px rgba(0,0,0,0.95);
-        position: relative;
+      .vhs-stage {
+        position: fixed; inset: 0; z-index: 9200;
+        background: #120d08;
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.32s ease;
         overflow: hidden;
+        font-family: "Avenir Next", -apple-system, sans-serif;
       }
-      .crt-scanlines {
-        position: absolute; inset: 0; pointer-events: none;
-        background: repeating-linear-gradient(
-          0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px,
-          transparent 1px, transparent 3px
-        );
-        z-index: 4;
+      .vhs-stage.show { opacity: 1; pointer-events: auto; }
+
+      /* CAMERA LAYER (zooms smoothly into CRT screen when user clicks ZOOM!) */
+      .vhs-camera {
+        position: absolute; inset: 0;
+        transform-origin: 50% 24%;
+        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      .vhs-osd {
-        position: absolute; top: 16px; left: 22px; z-index: 5;
+      .vhs-camera.zoomed {
+        transform: scale(2.15) translateY(5.5%);
+      }
+
+      /* WARM PAINTERLY 1990s CLASSROOM BACKDROP */
+      .classroom-bg {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%; object-fit: cover;
+        filter: saturate(1.06) contrast(1.02);
+      }
+      #dust-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 2;
+      }
+
+      /* ROLLING 90s AV CART CONTAINER */
+      .rolling-cart {
+        position: absolute;
+        bottom: 9.8%; left: 50%;
+        height: min(76vh, 665px);
+        aspect-ratio: 532 / 864;
+        z-index: 5;
+        will-change: transform;
+        transform-origin: 50% 96%;
+      }
+      .cart-floor-shadow {
+        position: absolute;
+        bottom: -2.2%; left: 4%; width: 92%; height: 5.5%;
+        background: radial-gradient(ellipse at 50% 50%, rgba(28, 18, 8, 0.62) 0%, rgba(28, 18, 8, 0) 74%);
+        z-index: 0; pointer-events: none;
+      }
+
+      /* REAL VIDEO & INTERACTIVE LAB SITTING EXACTLY BEHIND TRANSPARENT CRT GLASS HOLE! */
+      /* Measured pixel-exact cutout: left=21.24% top=3.36% width=57.52% height=27.08% */
+      .crt-window {
+        position: absolute;
+        left: 20.6%; top: 3.0%; width: 58.8%; height: 27.8%;
+        background: #060b14;
+        border-radius: 9% / 14%;
+        overflow: hidden;
+        z-index: 2;
+      }
+      #vhs-video {
+        width: 100%; height: 100%; object-fit: contain; display: block;
+        background: #070d19;
+      }
+      #vhs-lab-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        display: none; background: #070d19;
+      }
+      #vhs-static-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 4; opacity: 0; transition: opacity 0.15s;
+      }
+      .crt-glass-fx {
+        position: absolute; inset: 0; pointer-events: none; z-index: 5;
+        background:
+          radial-gradient(ellipse at 28% 22%, rgba(255,255,255,0.14), transparent 52%),
+          repeating-linear-gradient(0deg, rgba(0,0,0,0.11) 0px, rgba(0,0,0,0.11) 1px, transparent 1px, transparent 3px);
+        box-shadow: inset 0 0 18px rgba(0,0,0,0.75);
+      }
+      .crt-osd {
+        position: absolute; top: 6%; left: 6%; z-index: 6;
         font-family: "SF Mono", "Courier New", monospace;
-        font-size: 13px; font-weight: 900; color: #4ade80;
-        text-shadow: 0 0 8px rgba(74,222,128,0.8);
+        font-size: clamp(8px, 1.15vh, 12px); font-weight: 900;
+        color: #4ade80; text-shadow: 0 0 6px rgba(74,222,128,0.85);
         pointer-events: none;
       }
-      #vhs-cv {
-        width: 100%; height: 390px; display: block;
-        border-radius: 12px; background: #070d19;
+
+      /* TRANSPARENT PAINTED AV CART OVERLAY (BEZEL + SHELVES + VCR + TAPES + WHEELS!) */
+      .cart-art {
+        position: relative; width: 100%; height: 100%;
+        display: block; z-index: 6; pointer-events: none;
+        filter: drop-shadow(0 14px 22px rgba(20, 12, 5, 0.42));
       }
 
-      /* TV BRAND & POWER STRIP */
-      .crt-chin {
-        display: flex; justify-content: space-between; align-items: center;
-        margin-top: 10px; padding: 0 6px;
-        font-family: "SF Mono", monospace; font-size: 11px; color: #d1d5db;
+      /* ANIMATED SPINNING WHEEL SPOKE HUBS OVER CASTER WHEELS */
+      .wheel-hub {
+        position: absolute; bottom: 1.6%; width: 7.4%; aspect-ratio: 1;
+        border-radius: 50%; z-index: 7; pointer-events: none;
+        border: 2px dashed rgba(205, 215, 230, 0.55);
       }
-      .crt-brand {
-        font-weight: 900; letter-spacing: 0.16em; color: #f3f4f6;
-        background: #1f2937; padding: 3px 10px; border-radius: 4px;
-        border: 1px solid #4b5563;
+      .wheel-hub.left  { left: 6.4%; }
+      .wheel-hub.right { right: 6.4%; }
+
+      /* REAL ANIMATED VHS CASSETTE INSERTION INTO VCR SLOT! */
+      .vhs-cassette {
+        position: absolute;
+        left: 33%; top: 72%; width: 34%; height: 7.2%;
+        background: linear-gradient(180deg, #27272a 0%, #09090b 100%);
+        border: 2px solid #52525b; border-radius: 5px;
+        z-index: 9; pointer-events: none; opacity: 0;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        box-shadow: 0 10px 24px rgba(0,0,0,0.7);
       }
-      .crt-led {
-        display: inline-block; width: 9px; height: 9px; border-radius: 50%;
-        background: #22c55e; box-shadow: 0 0 10px #22c55e; margin-right: 6px;
+      .vhs-cassette-label {
+        background: #fef3c7; color: #18181b;
+        font-family: "SF Mono", monospace; font-size: 9px; font-weight: 900;
+        padding: 2px 8px; border-radius: 2px; border-left: 5px solid #ee7733;
+      }
+      @keyframes vhsInsertAnim {
+        0%   { opacity: 0; transform: translate(55%, 80%) scale(1.16) rotate(7deg); }
+        24%  { opacity: 1; transform: translate(0, 10%) scale(1.08) rotate(0deg); }
+        62%  { opacity: 1; transform: translate(0, -238%) scale(0.90); }
+        90%  { opacity: 0.95; transform: translate(0, -252%) scale(0.70, 0.42); }
+        100% { opacity: 0; transform: translate(0, -256%) scale(0.50, 0.14); }
+      }
+      .vhs-cassette.inserting {
+        animation: vhsInsertAnim 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
 
-      /* VCR DECK & ROLLING CART SHELF */
-      .vcr-shelf {
-        width: 96%;
-        background: linear-gradient(180deg, #1f242d 0%, #11141a 100%);
-        border: 2.5px solid #4b5563; border-top: 4px solid #090b0f;
-        border-radius: 0 0 14px 14px;
-        padding: 12px 16px;
-        display: flex; flex-direction: column; gap: 10px;
-        box-shadow: 0 18px 36px rgba(0,0,0,0.75);
+      /* FLOATING NOSTALGIC CLASSROOM REMOTE / CONTROL DECK (STAYS UNZOOMED!) */
+      .vhs-hud-top {
+        position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+        display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        pointer-events: none;
       }
-      .vcr-row {
-        display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      .vhs-hud-top > * { pointer-events: auto; }
+      .vhs-badge {
+        background: rgba(18, 22, 34, 0.88);
+        border: 2px solid #ffaa33; border-left: 7px solid #ee7733;
+        border-radius: 14px; padding: 8px 14px; color: #fff;
+        backdrop-filter: blur(8px); box-shadow: 0 10px 26px rgba(0,0,0,0.5);
       }
-      .vhs-slot {
-        background: #06080c; border: 2px solid #374151; border-radius: 6px;
-        padding: 5px 12px; font-family: "SF Mono", monospace; font-size: 10.5px;
-        color: #fbbf24; font-weight: 900; display: flex; align-items: center; gap: 8px;
+      .vhs-badge strong { display: block; font-size: 13.5px; color: #ffd166; letter-spacing: 0.04em; }
+      .vhs-badge span { font-family: "SF Mono", monospace; font-size: 10px; color: #cbd5e1; }
+
+      .vhs-dock {
+        position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+        z-index: 20;
+        background: rgba(14, 20, 38, 0.92);
+        border: 2px solid rgba(255, 170, 51, 0.72);
+        border-radius: 18px; padding: 8px 14px;
+        display: flex; flex-direction: column; gap: 7px;
+        width: min(890px, 95vw);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 18px 46px rgba(0,0,0,0.72);
       }
-      .tape-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-      .tape-btn {
-        background: linear-gradient(180deg, #334155, #1e293b);
-        border: 1.5px solid #64748b; color: #f1f5f9;
-        border-radius: 8px; padding: 6px 11px;
-        font-family: "SF Mono", monospace; font-size: 10.5px; font-weight: 900;
-        cursor: pointer; transition: all 0.14s;
+      .vhs-dock-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       }
-      .tape-btn.active {
-        background: linear-gradient(135deg, #ffaa33, #ee7733);
-        border-color: #ffe8a3; color: #160a02;
+      .v-btn {
+        border: 1.5px solid rgba(148,163,184,0.45);
+        background: linear-gradient(180deg, #273558, #17213a);
+        color: #f1f5f9; border-radius: 99px;
+        padding: 6px 13px; font-family: "SF Mono", monospace;
+        font-size: 10.5px; font-weight: 900; cursor: pointer; transition: all 0.14s;
+      }
+      .v-btn:hover { border-color: #38d6ff; transform: translateY(-1px); }
+      .v-btn.active {
+        background: linear-gradient(135deg, #ffd166, #ee7733);
+        border-color: #fff0c2; color: #160902;
         box-shadow: 0 0 14px rgba(255,170,51,0.5);
       }
-      .vhs-controls {
-        display: flex; align-items: center; justify-content: space-between; gap: 14px;
-        background: rgba(8, 13, 28, 0.72); border: 1px solid rgba(148,163,184,0.28);
-        border-radius: 10px; padding: 8px 12px;
-        font-family: "SF Mono", monospace; font-size: 11px; color: #e2e8f0;
+      .v-btn.cyan {
+        background: linear-gradient(135deg, #7be6ff, #0099ee);
+        border-color: #c2f4ff; color: #031524;
       }
-      .cart-wheels {
-        width: 84%; display: flex; justify-content: space-between; padding: 0 28px;
+      .v-btn.teal {
+        background: linear-gradient(135deg, #6ef7c7, #0f9e6e);
+        border-color: #b5ffe4; color: #032217;
       }
-      .wheel {
-        width: 28px; height: 14px; background: #111827;
-        border: 2px solid #6b7280; border-top: none; border-radius: 0 0 14px 14px;
+      .v-btn.red {
+        background: linear-gradient(135deg, #ff7058, #b91c1c);
+        border-color: #fecaca; color: #fff;
       }
+      .vhs-lab-bar {
+        display: none; align-items: center; justify-content: space-between; gap: 12px;
+        padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.28);
+        font-family: "SF Mono", monospace; font-size: 10.5px; color: #e2e8f0;
+      }
+      .vhs-lab-bar.show { display: flex; }
     `;
     document.head.appendChild(st);
   }
@@ -152,345 +259,392 @@ window.CorrVHSTV = (function () {
     if (mounted) return;
     mounted = true;
     injectStyles();
-    const wrap = document.createElement("div");
-    wrap.id = "vhs-backdrop";
-    wrap.className = "vhs-backdrop";
-    wrap.innerHTML = `
-      <div class="av-cart">
-        <div class="crt-shell">
-          <div class="crt-bezel">
-            <div class="vhs-osd" id="vhs-osd">▶ PLAY  SP  00:14  LOCKE-LAB VHS</div>
-            <canvas id="vhs-cv" width="800" height="390"></canvas>
-            <div class="crt-scanlines"></div>
+    const el = document.createElement("div");
+    el.id = "vhs-stage";
+    el.className = "vhs-stage";
+    el.innerHTML = `
+      <div class="vhs-camera" id="vhs-camera">
+        <img class="classroom-bg" src="${BASE}/assets/classroom_90s_bg.jpg" alt="1990s Sunlit Classroom" />
+        <canvas id="dust-cv" width="1280" height="720"></canvas>
+
+        <!-- REAL ROLLING 90s AV CART -->
+        <div class="rolling-cart" id="rolling-cart">
+          <div class="cart-floor-shadow"></div>
+
+          <!-- REAL MANIM MP4 + INTERACTIVE LAB RIGHT BEHIND CURVED CRT GLASS -->
+          <div class="crt-window">
+            <video id="vhs-video" playsinline controls></video>
+            <canvas id="vhs-lab-cv" width="760" height="440"></canvas>
+            <canvas id="vhs-static-cv" width="320" height="180"></canvas>
+            <div class="crt-osd" id="crt-osd">▶ PLAY  SP  TAPE 01</div>
+            <div class="crt-glass-fx"></div>
           </div>
-          <div class="crt-chin">
-            <span class="crt-brand">TRINITRON · MSE-5951 AV CART</span>
-            <span><i class="crt-led"></i>CH 03 · INTERACTIVE MANIM-STYLE EQUATION EXPLAINER</span>
-            <button class="tape-btn" style="background:#991b1b;border-color:#fca5a5;" onclick="CorrVHSTV.close()">⏏ EJECT &amp; ROLL OUT</button>
+
+          <!-- TRANSPARENT PAINTERLY CRT + AV CART + VCR + VHS STACK + WHEELS -->
+          <img class="cart-art" src="${BASE}/assets/av_cart_crt.png" alt="1990s Rolling AV Cart and CRT TV" />
+
+          <!-- SPINNING CASTER WHEEL HUBS -->
+          <div class="wheel-hub left" id="wh-left"></div>
+          <div class="wheel-hub right" id="wh-right"></div>
+
+          <!-- ANIMATED VHS CASSETTE THAT SLIDES INTO THE VCR SLOT -->
+          <div class="vhs-cassette" id="vhs-cassette">
+            <span class="vhs-cassette-label" id="vhs-cass-lbl">MSE 5951 · TAPE 01</span>
           </div>
         </div>
-        <div class="vcr-shelf">
-          <div class="vcr-row">
-            <div class="vhs-slot">📼 VHS DECK · INSERT TAPE:</div>
-            <div class="tape-btns">
-              <button class="tape-btn active" id="tb-area" onclick="CorrVHSTV.setTape('area')">TAPE 1: AREA RATIO (log I = log i + log A)</button>
-              <button class="tape-btn" id="tb-hyst" onclick="CorrVHSTV.setTape('hyst')">TAPE 2: CPP HYSTERESIS (+ vs −)</button>
-              <button class="tape-btn" id="tb-mixed" onclick="CorrVHSTV.setTape('mixed')">TAPE 3: MIXED POTENTIAL &amp; LOG SHIFTS</button>
-            </div>
-          </div>
-          <div class="vhs-controls" id="vhs-controls"></div>
+      </div>
+
+      <!-- FLOATING TOP BAR -->
+      <div class="vhs-hud-top">
+        <div class="vhs-badge">
+          <strong>📺 LOCKE LAB 1998 AV CART — REAL MANIM VHS + INTERACTIVE TV</strong>
+          <span id="vhs-now-playing">Loaded: TAPE 01 — Why Area Ratio Shifts Evans Curves (log I = log i + log A)</span>
         </div>
-        <div class="cart-wheels"><div class="wheel"></div><div class="wheel"></div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="v-btn cyan" id="btn-vhs-zoom" onclick="CorrVHSTV.toggleZoom()">⤢ ZOOM INTO TV SCREEN</button>
+          <button class="v-btn red" onclick="CorrVHSTV.close()">⏏ ROLL CART OUT</button>
+        </div>
+      </div>
+
+      <!-- FLOATING BOTTOM VHS REMOTE & INTERACTIVE LEARNING BAR -->
+      <div class="vhs-dock">
+        <div class="vhs-dock-row">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="v-btn active" id="vt-area" onclick="CorrVHSTV.insertTape('area')">📼 TAPE 1: AREA RATIO (log I = log i + log A)</button>
+            <button class="v-btn" id="vt-hyst" onclick="CorrVHSTV.insertTape('hyst')">📼 TAPE 2: CPP HYSTERESIS (+ vs −)</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="v-btn teal" id="vm-video" onclick="CorrVHSTV.setMode('video')">▶ MANIM VIDEO</button>
+            <button class="v-btn" id="vm-lab" onclick="CorrVHSTV.setMode('lab')">🧪 TRY IT LIVE</button>
+          </div>
+        </div>
+        <div class="vhs-lab-bar" id="vhs-lab-bar"></div>
       </div>
     `;
-    document.body.appendChild(wrap);
-    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
-    renderControls();
+    document.body.appendChild(el);
   }
 
-  function renderControls() {
-    const el = document.getElementById("vhs-controls");
-    if (!el) return;
+  function renderLabControls() {
+    const bar = document.getElementById("vhs-lab-bar");
+    if (!bar) return;
+    bar.classList.toggle("show", mode === "lab");
+    if (mode !== "lab") return;
+
     if (tape === "area") {
-      el.innerHTML = `
+      bar.innerHTML = `
         <div style="flex:1;">
-          <span>Cathode / Anode Area Ratio (<b>A_c / A_a</b>): <strong id="vhs-ar-lbl" style="color:#ffd166;">${T.areaRatio}:1 (+${Math.log10(T.areaRatio).toFixed(2)} decades!)</strong></span>
-          <input type="range" min="1" max="100" step="1" value="${T.areaRatio}" style="width:100%;margin-top:4px;accent-color:#ffaa33;"
-                 oninput="CorrVHSTV._set('areaRatio', +this.value)" />
+          <span>Drag Cathode/Anode Area Ratio (<b>A_c / A_a</b>): <strong style="color:#ffd166;">${L.areaRatio}:1 (+${Math.log10(L.areaRatio).toFixed(2)} decades!)</strong></span>
+          <input type="range" min="1" max="100" step="1" value="${L.areaRatio}" style="width:100%;accent-color:#ffaa33;"
+                 oninput="CorrVHSTV._labSet('areaRatio', +this.value)" />
         </div>
-        <div style="max-width:300px;font-size:10.5px;color:#93c5fd;">
-          Notice why the curve slides RIGHT: <b>log(i · A) = log(i) + log(A)</b>! A 10× cathode adds exactly <b>+1.0 decade</b> on the log I axis!
-        </div>
-      `;
-    } else if (tape === "hyst") {
-      el.innerHTML = `
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button class="tape-btn ${T.hystMode==='pos'?'active':''}" onclick="CorrVHSTV._set('hystMode','pos')">POSITIVE HYSTERESIS (304 SS — PITS GROW!)</button>
-          <button class="tape-btn ${T.hystMode==='neg'?'active':''}" onclick="CorrVHSTV._set('hystMode','neg')">NEGATIVE / TIGHT HYSTERESIS (Alloy 625 — HEALS!)</button>
-          <button class="tape-btn" onclick="CorrVHSTV._resweep()">↻ RE-SWEEP</button>
+        <div style="max-width:255px;color:#7be6ff;font-size:10px;">
+          log(I_c) = log(i_c) + log(${L.areaRatio}) → curve slides right by <b>+${Math.log10(L.areaRatio).toFixed(2)}</b> decades!
         </div>
       `;
     } else {
-      el.innerHTML = `
-        <div style="flex:1;">
-          <span>O₂ Diffusion (i_L): <strong style="color:#38d6ff;">${T.o2Level.toFixed(1)}×</strong></span>
-          <input type="range" min="0.1" max="2.5" step="0.1" value="${T.o2Level}" style="width:100%;accent-color:#38d6ff;" oninput="CorrVHSTV._set('o2Level', +this.value)" />
-        </div>
-        <div style="flex:1;">
-          <span>Chloride [Cl⁻]: <strong style="color:#ff7058;">${T.clMult.toFixed(1)}×</strong></span>
-          <input type="range" min="0.2" max="5.0" step="0.2" value="${T.clMult}" style="width:100%;accent-color:#ff7058;" oninput="CorrVHSTV._set('clMult', +this.value)" />
+      bar.innerHTML = `
+        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
+          <span>Test Loop:</span>
+          <button class="v-btn ${L.hystMode==='pos'?'active':''}" onclick="CorrVHSTV._labSet('hystMode','pos')">304L (Positive — Pits Grow!)</button>
+          <button class="v-btn ${L.hystMode==='neg'?'active':''}" onclick="CorrVHSTV._labSet('hystMode','neg')">Alloy 625 (Negative — Self-Heals!)</button>
+          <span style="color:#6ef7c7;font-size:10px;">${L.hystMode==='pos' ? 'Reverse scan RIGHT of forward → E_rp < E_corr!' : 'Reverse scan LEFT of forward → E_rp >> E_corr!'}</span>
         </div>
       `;
     }
   }
 
-  function drawTV() {
-    if (!open) return;
-    animT += 0.016;
-    const cv = document.getElementById("vhs-cv");
+  function triggerTapeInsertAnimation(tapeId) {
+    const cass = document.getElementById("vhs-cassette");
+    const lbl = document.getElementById("vhs-cass-lbl");
+    const info = TAPES[tapeId] || TAPES.area;
+    if (lbl) lbl.textContent = `MSE 5951 · ${info.code}`;
+    if (cass) {
+      cass.classList.remove("inserting");
+      void cass.offsetWidth; // restart CSS keyframe!
+      cass.classList.add("inserting");
+    }
+    if (window.CorrAudio) CorrAudio.sfxInstall();
+
+    // Brief authentic CRT snow static right as VHS clicks in!
+    setTimeout(() => {
+      staticTimer = 0.55;
+      if (window.CorrAudio) CorrAudio.sfxScan();
+      const vid = document.getElementById("vhs-video");
+      if (vid) {
+        vid.src = info.mp4;
+        vid.currentTime = 0;
+        if (mode === "video") vid.play().catch(() => {});
+      }
+      const osd = document.getElementById("crt-osd");
+      if (osd) osd.textContent = `▶ PLAY  SP  ${info.code}`;
+      const np = document.getElementById("vhs-now-playing");
+      if (np) np.textContent = `Loaded: ${info.code} — ${info.label} (${info.sub})`;
+    }, 680);
+  }
+
+  function drawInteractiveLab() {
+    const cv = document.getElementById("vhs-lab-cv");
+    if (!cv || mode !== "lab") return;
     const ctx = cv.getContext("2d");
     const W = cv.width, H = cv.height;
+    ctx.fillStyle = "#070d19"; ctx.fillRect(0, 0, W, H);
 
-    ctx.fillStyle = "#080f1d";
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle Manim-style dark blueprint grid
-    ctx.strokeStyle = "rgba(56, 214, 255, 0.07)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-    const osd = document.getElementById("vhs-osd");
-    const secs = String(Math.floor(animT) % 60).padStart(2, "0");
-    if (osd) osd.textContent = `▶ PLAY  SP  00:${secs}  TAPE: ${tape.toUpperCase()}`;
+    // Subtle grid
+    ctx.strokeStyle = "rgba(56,214,255,0.08)";
+    for (let x = 0; x < W; x += 38) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 38) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
     if (tape === "area") {
-      // LEFT HALF: Physical Anode + Growing Cathode Plate + Live Manim Equations!
-      const shiftDec = Math.log10(T.areaRatio);
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Avenir Next, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText("WHY AREA RATIO SHIFTS EVANS CURVES HORIZONTALLY", 24, 54);
+      const shift = Math.log10(Math.max(1, L.areaRatio));
+      ctx.fillStyle = "#ffd166"; ctx.font = "bold 20px Avenir Next, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(`INTERACTIVE LAB: A_c / A_a = ${L.areaRatio}:1  (Δ log I = +${shift.toFixed(2)} dec)`, 24, 44);
 
-      // Step-by-step Manim-style algebra box!
-      ctx.fillStyle = "rgba(14, 26, 52, 0.9)";
-      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(24, 68, 355, 138, 12); ctx.fill(); ctx.stroke();
+      // Growing physical plates on left
+      ctx.fillStyle = "#ee7733"; ctx.fillRect(34, 150, 44, 145);
+      const cw = 44 + shift * 105;
+      ctx.fillStyle = "#0077bb"; ctx.fillRect(104, 150, cw, 145);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px SF Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText("Fe (1)", 56, 138);
+      ctx.fillText(`Bronze (${L.areaRatio}×)`, 104 + cw / 2, 138);
 
-      ctx.font = "bold 15px SF Mono, monospace";
-      ctx.fillStyle = "#ffffff";   ctx.fillText("1. Total Current:  I = i · Area", 40, 96);
-      ctx.fillStyle = "#38d6ff";   ctx.fillText("2. Take log₁₀:     log(I) = log(i) + log(A)", 40, 124);
-      ctx.fillStyle = "#ffd166";   ctx.fillText(`3. Multiply A_c by ${T.areaRatio}×:`, 40, 152);
-      ctx.fillStyle = "#2ee8a5";   ctx.fillText(`   Δ(log I_c) = +log₁₀(${T.areaRatio}) = +${shiftDec.toFixed(2)} dec!`, 40, 180);
+      ctx.textAlign = "left"; ctx.fillStyle = "#2ee8a5"; ctx.font = "bold 16px SF Mono, monospace";
+      ctx.fillText(`log(I_c) = log(i_c) + ${shift.toFixed(2)}`, 28, 345);
+      ctx.fillStyle = "#ff7058";
+      ctx.fillText(`Bolt Rate Boost: ~${Math.pow(10, shift * 0.57).toFixed(1)}×`, 28, 378);
 
-      // Physical plate visual (small orange Anode bolt + growing blue Cathode flange!)
-      const cathW = 44 + Math.min(220, Math.sqrt(T.areaRatio) * 22);
-      ctx.fillStyle = "#ee7733"; ctx.fillRect(46, 250, 32, 85);
-      ctx.fillStyle = "#0099ee"; ctx.fillRect(102, 250, cathW, 85);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 11px SF Mono, monospace"; ctx.textAlign = "center";
-      ctx.fillText("ANODE", 62, 240); ctx.fillText("A_a=1", 62, 352);
-      ctx.fillText(`CATHODE (A_c = ${T.areaRatio})`, 102 + cathW / 2, 240);
-      ctx.fillStyle = "#ff7058"; ctx.font = "bold 13px SF Mono, monospace"; ctx.textAlign = "left";
-      ctx.fillText(`Result: Anode rate i_a = I_couple / A_a jumps ${Math.pow(10, shiftDec * 0.65).toFixed(1)}×!`, 24, 375);
-
-      // RIGHT HALF: Live E vs log(I) Evans Diagram showing exact horizontal slide!
-      const gx = 425, gy = 68, gw = 345, gh = 278;
-      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5;
+      // Right live Evans plot (exact same equations as Manim Tape 01!)
+      const gx = 395, gy = 78, gw = 335, gh = 285;
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
+      const ix = d => gx + ((d + 6) / 5) * gw;
+      const ey = e => gy + ((0.4 - e) / 1.2) * gh;
+      const anodicFn = x => -0.60 + 0.14 * (x + 5.5);
+      const cathodicFn = (x, s) => -0.10 - 0.16 * ((x - s) + 5.5);
 
-      const ix = dec => gx + ((dec + 6) / 5) * gw; // log I: -6 to -1
-      const ey = e => gy + ((0.6 - e) / 1.4) * gh; // E: -0.8 to +0.6
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 12px SF Mono, monospace";
+      ctx.textAlign = "right"; ctx.fillText("E (V)", gx - 6, gy + 10);
+      ctx.textAlign = "center"; ctx.fillText("log₁₀(I [A])", gx + gw / 2, gy + gh + 26);
 
-      // Decade vertical guides
-      ctx.font = "10px SF Mono, monospace"; ctx.textAlign = "center";
-      for (let d = -6; d <= -1; d++) {
-        ctx.strokeStyle = "rgba(148,163,184,0.18)";
-        ctx.beginPath(); ctx.moveTo(ix(d), gy); ctx.lineTo(ix(d), gy + gh); ctx.stroke();
-        ctx.fillStyle = "#94a3b8"; ctx.fillText(`10^${d}`, ix(d), gy + gh + 16);
-      }
-      ctx.fillStyle = "#cbd5e1"; ctx.fillText("log₁₀(Total Current I, Amps)", gx + gw / 2, gy + gh + 34);
+      // Anodic Fe line
+      ctx.strokeStyle = "#ee7733"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(ix(-5.7), ey(anodicFn(-5.7))); ctx.lineTo(ix(-1.2), ey(anodicFn(-1.2))); ctx.stroke();
 
-      // Anodic line (Orange, fixed A_a = 1): E = -0.55 + 0.12*(logI + 5.5)
-      ctx.strokeStyle = "#ee7733"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(ix(-5.8), ey(-0.58)); ctx.lineTo(ix(-1.5), ey(-0.06)); ctx.stroke();
-
-      // Original 1:1 Cathodic line (faint dashed blue)
-      ctx.strokeStyle = "rgba(56,214,255,0.35)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(ix(-5.8), ey(0.35)); ctx.lineTo(ix(-2.2), ey(-0.25)); ctx.stroke();
+      // Original 1:1 cathodic (dashed)
+      ctx.strokeStyle = "rgba(56,214,255,0.4)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(ix(-5.7), ey(cathodicFn(-5.7, 0))); ctx.lineTo(ix(-2.7), ey(cathodicFn(-2.7, 0))); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Shifted Cathodic line (bright blue, shifted RIGHT by +log10(AreaRatio)!)
-      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 3.2;
+      // Shifted live cathodic line!
+      const xLo = Math.max(-5.7, -5.7 + shift), xHi = Math.min(-1.15, -2.7 + shift);
+      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.moveTo(ix(-5.8 + shiftDec), ey(0.35));
-      ctx.lineTo(ix(Math.min(-1.0, -2.2 + shiftDec)), ey(0.35 - ((Math.min(-1.0, -2.2 + shiftDec) - (-5.8 + shiftDec)) / 3.6) * 0.6));
+      ctx.moveTo(ix(xLo), ey(cathodicFn(xLo, shift)));
+      ctx.lineTo(ix(xHi), ey(cathodicFn(xHi, shift)));
       ctx.stroke();
 
-      // Horizontal shift arrow!
-      if (shiftDec > 0.15) {
-        const ay = ey(0.18);
-        ctx.strokeStyle = "#2ee8a5"; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(ix(-4.8), ay); ctx.lineTo(ix(-4.8 + shiftDec), ay); ctx.stroke();
-        ctx.fillStyle = "#2ee8a5"; ctx.font = "bold 11px SF Mono, monospace";
-        ctx.fillText(`+${shiftDec.toFixed(2)} dec`, ix(-4.8 + shiftDec / 2), ay - 7);
-      }
-
-      // Intersection dot (E_couple, I_couple)
-      const logIcp = -4.2 + shiftDec * 0.62;
-      const eCp = -0.55 + 0.12 * (logIcp + 5.5);
-      ctx.fillStyle = "#ffd166";
-      ctx.beginPath(); ctx.arc(ix(logIcp), ey(eCp), 7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 11px SF Mono, monospace"; ctx.textAlign = "left";
-      ctx.fillText(`E_couple = ${eCp.toFixed(2)}V`, ix(logIcp) + 10, ey(eCp) + 4);
-    } else if (tape === "hyst") {
-      // TAPE 2: POSITIVE vs NEGATIVE CPP HYSTERESIS!
-      T.hystSweep = Math.min(1, T.hystSweep + 0.008);
-      const isPos = T.hystMode === "pos";
-
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Avenir Next, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText(isPos ? "POSITIVE HYSTERESIS: CLOCKWISE LOOP — PITS KEEP GROWING!" : "NEGATIVE / TIGHT HYSTERESIS: COUNTER-CLOCKWISE — SELF-HEALING!", 24, 54);
-
-      const gx = 70, gy = 78, gw = 380, gh = 265;
-      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
-
-      // Forward curve (Cyan)
-      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(gx + 85, gy + 240);
-      ctx.lineTo(gx + 85, gy + 100); // passive vertical
-      ctx.lineTo(gx + 290, gy + 45); // breakdown above E_pit!
-      ctx.stroke();
-
-      // Animated Reverse Loop (Orange if Positive, Emerald if Negative!)
-      ctx.strokeStyle = isPos ? "#ff4769" : "#2ee8a5";
-      ctx.lineWidth = 3.2;
-      ctx.setLineDash([7, 5]);
-      ctx.beginPath();
-      if (isPos) {
-        // Reverse scan stays at HIGH current (right of forward curve!) -> closes at low E_rp!
-        ctx.moveTo(gx + 290, gy + 45);
-        ctx.quadraticCurveTo(gx + 265, gy + 185, gx + 85, gy + 215);
-      } else {
-        // Reverse scan drops LEFT of forward curve -> repassivates immediately!
-        ctx.moveTo(gx + 290, gy + 45);
-        ctx.quadraticCurveTo(gx + 135, gy + 70, gx + 85, gy + 102);
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // E_corr reference dashed line
-      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.moveTo(gx, gy + 175); ctx.lineTo(gx + gw, gy + 175); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 11px SF Mono, monospace";
-      ctx.fillText("E_corr", gx + gw - 55, gy + 168);
-
-      // Right-hand Manim explanation card
-      ctx.fillStyle = "rgba(14, 26, 52, 0.92)";
-      ctx.strokeStyle = isPos ? "#ff4769" : "#2ee8a5"; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(475, 86, 300, 240, 14); ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = "#fff"; ctx.font = "bold 13px SF Mono, monospace";
-      ctx.fillText(isPos ? "HOW TO SPOT POSITIVE:" : "HOW TO SPOT NEGATIVE:", 495, 118);
-      ctx.font = "12px Avenir Next, sans-serif"; ctx.fillStyle = "#dbeafe";
-      if (isPos) {
-        ctx.fillText("• Reverse scan lies to the RIGHT", 495, 148);
-        ctx.fillText("  (higher current than forward scan!).", 495, 168);
-        ctx.fillText("• E_rp drops BELOW E_corr.", 495, 200);
-        ctx.fillStyle = "#ff9eb0";
-        ctx.fillText("• WHY? Acidic Cl⁻ trapped inside", 495, 234);
-        ctx.fillText("  the pit blocks passive Cr₂O₃ healing!", 495, 254);
-        ctx.fillText("  → Once nucleated, pits NEVER stop!", 495, 286);
-      } else {
-        ctx.fillText("• Reverse scan drops to the LEFT", 495, 148);
-        ctx.fillText("  (lower current than forward scan!).", 495, 168);
-        ctx.fillText("• E_rp stays well ABOVE E_corr.", 495, 200);
-        ctx.fillStyle = "#6ef7c7";
-        ctx.fillText("• WHY? Mo-rich passive oxide", 495, 234);
-        ctx.fillText("  re-forms faster than Cl⁻ attacks!", 495, 254);
-        ctx.fillText("  → Alloy is immune to stable pitting!", 495, 286);
-      }
+      // Exact intersection dot!
+      const xc = -5.5 + (0.50 + 0.16 * shift) / 0.30;
+      const yc = anodicFn(xc);
+      ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(ix(xc), ey(yc), 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = "#ffd166"; ctx.font = "bold 13px SF Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText(`E_couple = ${yc >= 0 ? "+" : ""}${yc.toFixed(2)}V`, ix(xc), ey(yc) + 24);
     } else {
-      // TAPE 3: MIXED POTENTIAL & LOG-SHIFT LAWS
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Avenir Next, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText("LOGARITHM LAWS ON POLARIZATION CURVES (O₂ DIFFUSION & Cl⁻)", 24, 54);
+      const pos = L.hystMode === "pos";
+      ctx.fillStyle = pos ? "#ff4769" : "#2ee8a5";
+      ctx.font = "bold 22px Avenir Next, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(pos ? "POSITIVE HYSTERESIS: PITS KEEP GROWING!" : "NEGATIVE HYSTERESIS: SELF-HEALING PASSIVE FILM!", 26, 46);
 
-      const ePit = 0.65 - 0.16 * Math.log10(T.clMult);
-      const iLimX = 510 + Math.log10(T.o2Level) * 75;
-
-      ctx.fillStyle = "rgba(14, 26, 52, 0.9)";
-      ctx.strokeStyle = "#c78aff"; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.roundRect(24, 78, 360, 265, 14); ctx.fill(); ctx.stroke();
-
-      ctx.font = "bold 13px SF Mono, monospace";
-      ctx.fillStyle = "#38d6ff"; ctx.fillText("1. O₂ Mass Transport (i_L):", 42, 112);
-      ctx.fillStyle = "#e2e8f0"; ctx.font = "12px SF Mono, monospace";
-      ctx.fillText(`   i_L ∝ [O₂] · v^0.5  (${T.o2Level.toFixed(1)}×)`, 42, 134);
-      ctx.fillText("   Shifts vertical cathodic wall!", 42, 154);
-
-      ctx.font = "bold 13px SF Mono, monospace";
-      ctx.fillStyle = "#ff7058"; ctx.fillText("2. Chloride Pitting Law:", 42, 198);
-      ctx.fillStyle = "#e2e8f0"; ctx.font = "12px SF Mono, monospace";
-      ctx.fillText("   E_pit = A − B · log₁₀[Cl⁻]", 42, 220);
-      ctx.fillStyle = "#ffd166";
-      ctx.fillText(`   Current E_pit = +${ePit.toFixed(2)} V SHE`, 42, 244);
-
-      ctx.fillStyle = "#2ee8a5"; ctx.font = "bold 12px SF Mono, monospace";
-      ctx.fillText("Every 10× rise in [Cl⁻] drops E_pit", 42, 286);
-      ctx.fillText("linearly by ~160 mV!", 42, 306);
-
-      // Right diagram
-      const gx = 415, gy = 78, gw = 355, gh = 265;
-      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5;
+      const gx = 78, gy = 78, gw = 615, gh = 290;
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
 
-      const py = e => gy + ((1.0 - e) / 1.5) * gh;
-      // Anodic passive curve + shifting E_pit knee!
-      ctx.strokeStyle = "#ee7733"; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(gx + 55, gy + gh - 20);
-      ctx.lineTo(gx + 55, py(ePit));
-      ctx.lineTo(gx + 310, py(ePit + 0.2));
-      ctx.stroke();
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 13px SF Mono, monospace";
+      ctx.textAlign = "right"; ctx.fillText("E (V)", gx - 8, gy + 12);
+      ctx.textAlign = "center"; ctx.fillText("log₁₀(i [A/cm²])", gx + gw / 2, gy + gh + 28);
 
-      // Cathodic vertical i_L wall shifting with O2!
-      const cx = Math.max(gx + 35, Math.min(gx + gw - 30, iLimX));
-      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(gx + 30, py(0.85));
-      ctx.lineTo(cx, py(0.35));
-      ctx.lineTo(cx, gy + gh - 10);
-      ctx.stroke();
+      // E_corr line
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(gx, gy + 195); ctx.lineTo(gx + gw, gy + 195); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#ffd166"; ctx.font = "bold 15px SF Mono, monospace"; ctx.textAlign = "left";
+      ctx.fillText("E_corr", gx + gw - 74, gy + 186);
 
-      ctx.fillStyle = "#ff7058"; ctx.font = "bold 11px SF Mono, monospace";
-      ctx.fillText(`E_pit = +${ePit.toFixed(2)}V`, gx + 140, py(ePit) - 8);
-      ctx.fillStyle = "#38d6ff";
-      ctx.fillText(`i_L (${T.o2Level.toFixed(1)}×)`, cx + 6, gy + gh - 24);
+      // Forward curve
+      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(gx + 130, gy + 195); ctx.lineTo(gx + 130, gy + 110); ctx.lineTo(gx + 465, gy + 45); ctx.stroke();
+
+      // Reverse loop
+      ctx.strokeStyle = pos ? "#ff4769" : "#2ee8a5"; ctx.lineWidth = 5; ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      if (pos) { ctx.moveTo(gx + 465, gy + 45); ctx.quadraticCurveTo(gx + 430, gy + 220, gx + 130, gy + 245); }
+      else     { ctx.moveTo(gx + 465, gy + 45); ctx.quadraticCurveTo(gx + 220, gy + 66, gx + 130, gy + 126); }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      // E_pit dot & label
+      ctx.fillStyle = "#ee7733"; ctx.beginPath(); ctx.arc(gx + 130, gy + 110, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ee7733"; ctx.font = "bold 15px SF Mono, monospace"; ctx.textAlign = "right";
+      ctx.fillText("E_pit", gx + 116, gy + 106);
+
+      // E_rp dot & label
+      const erpY = pos ? gy + 245 : gy + 126;
+      ctx.fillStyle = pos ? "#ff4769" : "#2ee8a5";
+      ctx.beginPath(); ctx.arc(gx + 130, erpY, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.textAlign = "left";
+      ctx.fillText(pos ? "E_rp < E_corr (PITS GROW!)" : "E_rp >> E_corr (SELF-HEALS!)", gx + 148, erpY + 5);
+    }
+  }
+
+  function loop() {
+    if (!open) return;
+    animT += 0.016;
+
+    // 1. REAL SPRING-PHYSICS ROLLING CART ON SPINNING WHEELS!
+    const force = (cartTargetX - cartX) * 0.095;
+    cartVel = cartVel * 0.78 + force;
+    cartX += cartVel;
+    wheelAngle += cartVel * 14.5; // wheels physically rotate proportional to linear travel!
+    const rockDeg = Math.max(-2.4, Math.min(2.4, -cartVel * 0.42));
+
+    const cartEl = document.getElementById("rolling-cart");
+    if (cartEl) {
+      cartEl.style.transform = `translateX(calc(-50% + ${cartX.toFixed(2)}vw)) rotate(${rockDeg.toFixed(2)}deg)`;
+    }
+    const wl = document.getElementById("wh-left"), wr = document.getElementById("wh-right");
+    if (wl) wl.style.transform = `rotate(${wheelAngle.toFixed(1)}deg)`;
+    if (wr) wr.style.transform = `rotate(${wheelAngle.toFixed(1)}deg)`;
+
+    // 2. Floating golden classroom dust motes in afternoon sunbeams!
+    const dcv = document.getElementById("dust-cv");
+    if (dcv) {
+      const dctx = dcv.getContext("2d");
+      dctx.clearRect(0, 0, dcv.width, dcv.height);
+      dustMotes.forEach(m => {
+        m.x = (m.x + m.vx * 0.06) % 100;
+        m.y = (m.y + m.vy * 0.04) % 100;
+        dctx.fillStyle = `rgba(255, 240, 195, ${m.a})`;
+        dctx.beginPath();
+        dctx.arc(m.x / 100 * dcv.width, m.y / 100 * dcv.height, m.r, 0, Math.PI * 2);
+        dctx.fill();
+      });
     }
 
-    rafId = requestAnimationFrame(drawTV);
+    // 3. CRT Snow Static flicker on VHS tape insert!
+    const scv = document.getElementById("vhs-static-cv");
+    if (scv) {
+      if (staticTimer > 0) {
+        staticTimer -= 0.016;
+        scv.style.opacity = Math.min(1, staticTimer * 2.2).toFixed(2);
+        const sctx = scv.getContext("2d");
+        const img = sctx.createImageData(scv.width, scv.height);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.random() * 255;
+          img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v; img.data[i + 3] = 235;
+        }
+        sctx.putImageData(img, 0, 0);
+      } else {
+        scv.style.opacity = "0";
+      }
+    }
+
+    drawInteractiveLab();
+    rafId = requestAnimationFrame(loop);
   }
 
   function openTV(initialTape = "area") {
     mount();
-    tape = initialTape;
-    T.hystSweep = 0;
+    tape = TAPES[initialTape] ? initialTape : "area";
+    mode = "video";
+    zoomed = false;
     open = true;
-    ["area", "hyst", "mixed"].forEach(k => {
-      const b = document.getElementById("tb-" + k);
+
+    // Start cart off-screen RIGHT so it PHYSICALLY ROLLS IN on its wheels!
+    cartX = 95;
+    cartTargetX = 0;
+    cartVel = 0;
+
+    document.getElementById("vhs-camera").classList.remove("zoomed");
+    document.getElementById("btn-vhs-zoom").textContent = "⤢ ZOOM INTO TV SCREEN";
+    document.getElementById("vhs-stage").classList.add("show");
+    if (window.CorrAudio) CorrAudio.stopVoice();
+
+    updateModeUI();
+    updateTapeButtons();
+    // Wait until cart rolls into center (~0.75s), then insert VHS cassette & play real Manim MP4!
+    setTimeout(() => { if (open) triggerTapeInsertAnimation(tape); }, 720);
+
+    if (rafId) cancelAnimationFrame(rafId);
+    loop();
+  }
+
+  function updateTapeButtons() {
+    ["area", "hyst"].forEach(k => {
+      const b = document.getElementById("vt-" + k);
       if (b) b.classList.toggle("active", k === tape);
     });
-    renderControls();
-    if (window.CorrAudio) CorrAudio.sfxOpenPanel();
-    document.getElementById("vhs-backdrop").classList.add("show");
-    if (rafId) cancelAnimationFrame(rafId);
-    drawTV();
+  }
+
+  function updateModeUI() {
+    const vid = document.getElementById("vhs-video");
+    const lab = document.getElementById("vhs-lab-cv");
+    const osd = document.getElementById("crt-osd");
+    if (vid && lab) {
+      vid.style.display = mode === "video" ? "block" : "none";
+      lab.style.display = mode === "lab" ? "block" : "none";
+      if (mode === "lab") vid.pause();
+      else vid.play().catch(() => {});
+    }
+    if (osd) osd.textContent = mode === "video" ? `▶ PLAY  SP  ${TAPES[tape].code}` : `🧪 LIVE LAB  ${TAPES[tape].code}`;
+    document.getElementById("vm-video").className = `v-btn ${mode === "video" ? "teal" : ""}`;
+    document.getElementById("vm-lab").className = `v-btn ${mode === "lab" ? "active" : ""}`;
+    renderLabControls();
   }
 
   function close() {
-    open = false;
-    if (rafId) cancelAnimationFrame(rafId);
+    const vid = document.getElementById("vhs-video");
+    if (vid) vid.pause();
+    zoomed = false;
+    document.getElementById("vhs-camera").classList.remove("zoomed");
+    // Physically ROLL the AV cart back off-screen!
+    cartTargetX = 115;
     if (window.CorrAudio) CorrAudio.sfxClosePanel();
-    const el = document.getElementById("vhs-backdrop");
-    if (el) el.classList.remove("show");
+    setTimeout(() => {
+      open = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      const st = document.getElementById("vhs-stage");
+      if (st) st.classList.remove("show");
+    }, 480);
   }
+
+  // Deep-link support (?vhs=area or ?vhs=hyst) so Prof. Locke can share a VHS lesson directly!
+  window.addEventListener("DOMContentLoaded", () => {
+    const q = new URLSearchParams(window.location.search).get("vhs");
+    if (q && TAPES[q]) setTimeout(() => openTV(q), 120);
+  });
 
   return {
     open: openTV,
     close,
-    setTape(t) {
-      tape = t; T.hystSweep = 0;
-      if (window.CorrAudio) CorrAudio.sfxInstall();
-      ["area", "hyst", "mixed"].forEach(k => {
-        const b = document.getElementById("tb-" + k);
-        if (b) b.classList.toggle("active", k === t);
-      });
-      renderControls();
+    insertTape(t) {
+      tape = TAPES[t] ? t : "area";
+      updateTapeButtons();
+      renderLabControls();
+      triggerTapeInsertAnimation(tape);
     },
-    _set(k, v) {
-      T[k] = v;
-      renderControls();
+    setMode(m) {
+      mode = m;
+      if (window.CorrAudio) CorrAudio.sfxView();
+      updateModeUI();
     },
-    _resweep() { T.hystSweep = 0; if (window.CorrAudio) CorrAudio.sfxScan(); }
+    toggleZoom() {
+      zoomed = !zoomed;
+      document.getElementById("vhs-camera").classList.toggle("zoomed", zoomed);
+      document.getElementById("btn-vhs-zoom").textContent = zoomed ? "⤡ FULL CLASSROOM VIEW" : "⤢ ZOOM INTO TV SCREEN";
+      if (window.CorrAudio) CorrAudio.sfxView();
+    },
+    _labSet(k, v) {
+      L[k] = v;
+      renderLabControls();
+    }
   };
 })();
