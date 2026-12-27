@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 11: RMS Titanic Rusticles (MIC)</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+  sub, sup { font-size: 0.72em; line-height: 0; }
+  .m11-cabinet { grid-template-rows: 58px 1fr 282px; border-color: rgba(238, 119, 51, 0.78); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #04101c; }
+  #tit-cv { width: 100%; height: 100%; display: block; cursor: crosshair; user-select: none; touch-action: none; }
+  .stage-stepper .st-chip { white-space: nowrap; padding: 3px 7px; font-size: 9.5px; }
+  .mission-title-text { white-space: nowrap; flex-shrink: 0; font-size: 13px !important; }
+  .lcars-header-right { gap: 4px; }
+  .hud-pill { padding: 3px 7px; font-size: 10px; }
+  .status-bar-float { position: absolute; top: 10px; left: 12px; background: rgba(10,14,30,0.88); border: 1.5px solid rgba(238,119,51,0.65); border-left: 6px solid #ee7733; border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 10px; font-weight: 800; pointer-events: none; }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+  .hud-box { position: absolute; top: 10px; right: 12px; background: linear-gradient(160deg, rgba(40,20,16,0.92), rgba(8,14,28,0.94)); border: 2px solid #ee7733; border-right: 7px solid var(--teal); border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 10.5px; display: flex; flex-direction: column; gap: 3px; min-width: 245px; pointer-events: none; }
+  .console { background: linear-gradient(180deg, #16203d 0%, #091022 100%); border-top: 3px solid #ee7733; padding: 10px 12px; display: grid; grid-template-columns: 295px 1fr 460px; gap: 12px; min-height: 0; }
+  .comms-bay { background: linear-gradient(180deg, rgba(16,22,44,0.95), rgba(7,12,26,0.98)); border: 1.5px solid rgba(238,119,51,0.5); border-left: 8px solid #ee7733; border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: #ee7733; }
+  #wave-cv { width: 100%; height: 36px; background: #070c18; border: 1.5px solid rgba(238,119,51,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  .comms-msg b { color: var(--gold); }
+  .work-bay { background: linear-gradient(180deg, rgba(20,28,54,0.95), rgba(10,16,34,0.98)); border: 1.5px solid rgba(238,119,51,0.48); border-top: 4px solid #ee7733; border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(238,119,51,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid #ee7733; border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card.cool { border-left-color: var(--cyan); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10px; }
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(238,119,51,0.32); border-radius: 8px; padding: 4px 8px; }
+  .tele-cell span { display: block; color: #ee7733; font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11px; color: #fff; }
+  #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041214; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.86); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay.hidden { display: none; }
+  .modal { width: min(710px, 92%); background: linear-gradient(165deg, #251a30 0%, #091020 100%); border: 2.5px solid #ee7733; border-left: 10px solid var(--gold); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 27px; color: #fff; margin: 6px 0; }
+  .modal h2 span { color: #ee7733; }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(238,119,51,0.35); border-top: 4px solid #ee7733; border-radius: 12px; padding: 10px; font-size: 11.5px; line-height: 1.44; color: #dbe7fb; }
+  .pillar:nth-child(2) { border-top-color: var(--cyan); }
+  .pillar:nth-child(3) { border-top-color: var(--teal); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m11-cabinet">
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html"><span>◀ HQ MAP</span><span class="lcars-elbow-sub">M11</span></a>
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">TITANIC <span>RUSTICLES</span></div>
+      </div>
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. BIOFILM PROBE</span>
+        <span class="st-chip" id="step-2">2. ARREST SRB MIC</span>
+        <span class="st-chip" id="step-3">3. CENTURY SIM</span>
+      </div>
+    </div>
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>HULL</span><strong id="hud-hp" style="color:var(--teal);">100%</strong></div>
+      <div class="hud-pill"><span>H<sub>2</sub>S PIT</span><strong id="hud-h2s" style="color:var(--coral);">85 ppm</strong></div>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')">🏫 CLASSROOM</button>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <canvas id="tit-cv" width="1280" height="460"></canvas>
+    <div class="status-bar-float">
+      <span><i class="led" id="led-probe" style="background:#ffaa33;color:#ffaa33;"></i>SRB PROFILED</span>
+      <span><i class="led" id="led-mic" style="background:#ff7058;color:#ff7058;"></i>MIC HALTED</span>
+    </div>
+    <div class="hud-box">
+      <div style="color:#ee7733;font-weight:900;" id="th-stage">ACT II · NORTH ATLANTIC (3,800 m)</div>
+      <div id="th-probe">Probe Depth: 0.0 mm · O₂: 6.2 ppm</div>
+      <div id="th-cr" style="color:var(--coral);font-weight:900;">Under-Tubercle Pit Rate: 2.1 mm/yr</div>
+      <div id="th-goal" style="color:var(--teal);">DRAG MICRO-PROBE INTO THE RUSTICLE BIOFILM</div>
+    </div>
+
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:#ee7733;font-weight:900;letter-spacing:0.12em;">ACT II · NORTH ATLANTIC (3,800 m) // MICROBIOLOGICALLY INFLUENCED CORROSION (MIC)</div>
+        <h2>MISSION 11: <span>RMS TITANIC RUSTICLES</span></h2>
+        <p>At 3,800 meters depth, iron-oxidizing <b><i>Halomonas titanicae</i></b> builds porous orange rusticles that seal out oxygen — creating an anaerobic paradise underneath for <b>Sulfate-Reducing Bacteria (SRB)</b>! Profile the biofilm with a micro-electrode, then engineer a modern marine MIC defense package!</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. DRAG MICRO-PROBE</strong>Push the O<sub>2</sub> / H<sub>2</sub>S micro-probe straight through the rusticle crust to discover how O<sub>2</sub> drops to zero while SRB H<sub>2</sub>S spikes at the steel pit!</div>
+          <div class="pillar"><strong>2. 1912 SLAG STEEL</strong>Titanic's high-sulfur wrought steel rivets contained MnS slag stringers that act as MIC pit nucleation sites. Upgrade metallurgy &amp; stop SRB!</div>
+          <div class="pillar"><strong>3. MODERN MIC DEFENSE</strong>Combine low-sulfur steel, biocide/antifouling coating, and cathodic polarization (−0.95 V CSE for SRB!) to pass the accelerated century test.</div>
+        </div>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ DEPLOY ROV MICRO-PROBE</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="ov-end"><div class="modal" id="end-modal-body"></div></div>
+  </div>
+
+  <div class="console">
+    <div class="comms-bay">
+      <div class="comms-hdr"><span>CORR-COMP // ABYSSAL BIO-LAB</span><span style="color:var(--teal);">SRB &amp; MIC</span></div>
+      <canvas id="wave-cv" width="270" height="36"></canvas>
+      <div class="comms-msg" id="comms-msg">Drag the yellow <b>Micro-Electrode Probe</b> from the ocean water deep into the hanging orange rusticle to measure the O<sub>2</sub> → H<sub>2</sub>S anaerobic transition!</div>
+      <div style="display:flex;gap:6px;border-top:1px solid rgba(238,119,51,0.28);padding-top:7px;">
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('grad')">O₂ / H₂S GRADIENT</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('pit')">SRB PIT DEPTH</button>
+      </div>
+    </div>
+    <div class="work-bay" id="work-bay"></div>
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div style="display:flex;gap:5px;">
+          <button class="s-tab active" id="st-grad" onclick="setScope('grad')">BIOFILM O₂ vs H₂S PROFILE</button>
+          <button class="s-tab" id="st-pit" onclick="setScope('pit')">TUBERCLE PIT GROWTH</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">SO₄²⁻ → H₂S + FeS</span>
+      </div>
+      <div class="tele-row">
+        <div class="tele-cell"><span>PROBE O₂</span><strong id="tl-o2">6.2 ppm</strong></div>
+        <div class="tele-cell"><span>PROBE H₂S</span><strong id="tl-h2s">0 ppm</strong></div>
+        <div class="tele-cell"><span>PIT RATE</span><strong id="tl-cr">2.10 mm/yr</strong></div>
+      </div>
+      <canvas id="scope-cv" width="445" height="175"></canvas>
+    </div>
+  </div>
+</div>
+<script src="../shared/audio_engine.js?v=7"></script>
+<script src="../shared/curriculum.js?v=3"></script>
+<script src="../shared/fx_engine.js"></script>
+<script src="../shared/vhs_tv.js?v=6"></script>
+<script src="../shared/feedback_widget.js?v=3"></script>
+<script src="engine.js?v=1"></script>
+</body>
+</html>

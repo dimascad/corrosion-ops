@@ -358,7 +358,7 @@
       <div class="map-footer-bar">
         <div class="voice-strip">
           <span class="voice-badge" id="hq-voice-badge">CORR-COMP // LAB AI</span>
-          <span class="voice-status" id="hq-voice-msg">Click <b>M01 Coastal Bridge</b> or <b>M04 RV Nernst</b> to launch live quantitative missions with dual-voice guidance.</span>
+          <span class="voice-status" id="hq-voice-msg"><b>All 15 / 15 Missions LIVE</b> across Ohio, Earth &amp; the Solar System — click any beacon to earn your Buckeye Mastery Stickers!</span>
         </div>
         <button class="lcars-btn coral" onclick="auditionMentor()">HEAR ANTHONY MENTOR</button>
       </div>
@@ -544,15 +544,8 @@
             ? `<button class="cta-glow launch-big locked">LOCKED BY INSTRUCTOR (OPEN CONSOLE TO UNLOCK)</button>`
             : `<button class="cta-glow launch-big locked">DESIGNED IN ROADMAP — TRY M01 OR M04 NOW</button>`
         }
-        <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:5px;">
-          <button class="tactile-btn" onclick="selectAndPreview('m01')">M01 BRIDGE</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m02')">M02 EXCHANGER</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m04')">M04 NERNST</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m06')">M06 AIRCRAFT</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m08')" style="border-color:var(--cyan);">M08 EUROPA</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m13')" style="border-color:var(--lilac);">M13 ENCELADUS</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m09')" style="border-color:var(--gold);">M09 JAILBREAK</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m10')" style="grid-column:span 2;border-color:var(--teal);">M10 LANDING GEAR (UREA HE)</button>
+        <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:4px;">
+          ${CorrCurriculum.MISSIONS.map(x => `<button class="tactile-btn ${x.id === selectedId ? 'active' : ''}" style="padding:5px 2px;font-size:9px;border-color:${x.id === selectedId ? x.color : 'rgba(110,165,255,0.28)'};" onclick="selectAndPreview('${x.id}')" title="${x.title}">${x.code}</button>`).join("")}
         </div>
       </div>
     `;

@@ -17,7 +17,7 @@ window.CorrAudio = (function () {
   let warnCooldown = 0;
   let viewFlip = false;
 
-  const isSubdir = /\/mission\d+[^/]*\//i.test(window.location.pathname);
+  const isSubdir = /\/(mission|bonus)\d+[^/]*\//i.test(window.location.pathname);
   const BASE = isSubdir ? ".." : ".";
 
   const SOUNDS = {
@@ -83,7 +83,16 @@ window.CorrAudio = (function () {
     } catch (_) {}
   }
 
-  function init() {}
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function init() { return getAudioCtx(); }
 
   function updatePhysicsAudio(dt, tel) {
     if (warnCooldown > 0) warnCooldown -= dt;
@@ -228,7 +237,7 @@ window.CorrAudio = (function () {
   if (proto.__corrSubPatched) return;
   proto.__corrSubPatched = true;
   const origFillText = proto.fillText;
-  const SUB_RE = /\b(E|i|I|K|C|A|R|V|v|β)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff|p|crit|sol|kerf|batt)\b/g;
+  const SUB_RE = /\b(E|i|I|K|C|A|R|V|v|k|pH|β)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff|p|crit|sol|kerf|batt|th|max|min|b|prot)\b/g;
 
   proto.fillText = function (text, x, y, maxWidth) {
     const str = String(text);

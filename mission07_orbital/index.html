@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 07: NASA Glenn Orbital Thermal Shield</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+  sub, sup { font-size: 0.72em; line-height: 0; }
+  .m07-cabinet { grid-template-rows: 58px 1fr 282px; border-color: rgba(255, 209, 102, 0.78); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #070b18; }
+  #orb-cv { width: 100%; height: 100%; display: block; }
+  .stage-stepper .st-chip { white-space: nowrap; padding: 3px 7px; font-size: 9.5px; }
+  .mission-title-text { white-space: nowrap; flex-shrink: 0; font-size: 13px !important; }
+  .lcars-header-right { gap: 4px; }
+  .hud-pill { padding: 3px 7px; font-size: 10px; }
+  .status-bar-float { position: absolute; top: 10px; left: 12px; background: rgba(10,14,32,0.88); border: 1.5px solid rgba(255,209,102,0.65); border-left: 6px solid var(--gold); border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 10px; font-weight: 800; pointer-events: none; }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+  .hud-box { position: absolute; top: 10px; right: 12px; background: linear-gradient(160deg, rgba(44,24,14,0.92), rgba(10,14,32,0.94)); border: 2px solid var(--gold); border-right: 7px solid var(--coral); border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 10.5px; display: flex; flex-direction: column; gap: 3px; min-width: 245px; pointer-events: none; }
+  .console { background: linear-gradient(180deg, #1b2242 0%, #0b1024 100%); border-top: 3px solid var(--gold); padding: 10px 12px; display: grid; grid-template-columns: 295px 1fr 460px; gap: 12px; min-height: 0; }
+  .comms-bay { background: linear-gradient(180deg, rgba(16,22,46,0.95), rgba(7,12,28,0.98)); border: 1.5px solid rgba(255,209,102,0.5); border-left: 8px solid var(--gold); border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--gold); }
+  #wave-cv { width: 100%; height: 36px; background: #080d1d; border: 1.5px solid rgba(255,209,102,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  .comms-msg b { color: var(--gold); }
+  .work-bay { background: linear-gradient(180deg, rgba(22,30,58,0.95), rgba(10,16,36,0.98)); border: 1.5px solid rgba(255,209,102,0.48); border-top: 4px solid var(--gold); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(255,209,102,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--gold); border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card.cool { border-left-color: var(--cyan); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10px; }
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(255,209,102,0.32); border-radius: 8px; padding: 4px 8px; }
+  .tele-cell span { display: block; color: var(--gold); font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11px; color: #fff; }
+  #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041214; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.86); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay.hidden { display: none; }
+  .modal { width: min(710px, 92%); background: linear-gradient(165deg, #271e3e 0%, #0b1124 100%); border: 2.5px solid var(--gold); border-left: 10px solid var(--coral); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 27px; color: #fff; margin: 6px 0; }
+  .modal h2 span { color: var(--gold); }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(255,209,102,0.35); border-top: 4px solid var(--gold); border-radius: 12px; padding: 10px; font-size: 11.5px; line-height: 1.44; color: #dbe7fb; }
+  .pillar:nth-child(2) { border-top-color: var(--coral); }
+  .pillar:nth-child(3) { border-top-color: var(--teal); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m07-cabinet">
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html"><span>◀ HQ MAP</span><span class="lcars-elbow-sub">M07</span></a>
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">ORBITAL <span>SHIELD</span></div>
+      </div>
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. PBR LAB</span>
+        <span class="st-chip" id="step-2">2. SCALE &amp; TBC</span>
+        <span class="st-chip" id="step-3">3. RE-ENTRY</span>
+      </div>
+    </div>
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>SHROUD</span><strong id="hud-hp" style="color:var(--teal);">100%</strong></div>
+      <div class="hud-pill"><span>PBR</span><strong id="hud-pbr" style="color:var(--coral);">0.81</strong></div>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')">🏫 CLASSROOM</button>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <canvas id="orb-cv" width="1280" height="460"></canvas>
+    <div class="status-bar-float">
+      <span><i class="led" id="led-pbr" style="background:#ff4769;color:#ff4769;"></i>1 &lt; PBR &lt; 2</span>
+      <span><i class="led" id="led-par" style="background:#ff7058;color:#ff7058;"></i>PARABOLIC x²=k<sub>p</sub>t</span>
+    </div>
+    <div class="hud-box">
+      <div style="color:var(--gold);font-weight:900;" id="oh-stage">ACT III · NASA GLENN (CLEVELAND, OH)</div>
+      <div id="oh-temp">Shroud Temp: 1,100 °C · Oxide: MgO</div>
+      <div id="oh-scale" style="color:var(--coral);font-weight:900;">Scale Kinetics: LINEAR POROUS!</div>
+      <div id="oh-goal" style="color:var(--teal);">SURVIVE 20s 1,150 °C RE-ENTRY PLASMA</div>
+    </div>
+
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--gold);font-weight:900;letter-spacing:0.12em;">ACT III · NASA GLENN RESEARCH CENTER (CLEVELAND) // HIGH-TEMP OXIDATION</div>
+        <h2>MISSION 07: <span>ORBITAL THERMAL SHIELD</span></h2>
+        <p>Welcome to <b>Act III</b>! NASA Glenn in Cleveland drafted Columbus HQ to qualify a reusable re-entry shroud against <b>1,150 °C oxidizing plasma</b>. Use the <b>Pilling-Bedworth Ratio (PBR)</b> and <b>Wagner Parabolic Kinetics (x<sup>2</sup> = k<sub>p</sub>t)</b> so your thermal oxide seals tightly instead of crumbling or spalling!</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. PILLING-BEDWORTH</strong><b>PBR &lt; 1</b> (MgO = 0.81) forms a porous cracked film. <b>PBR &gt; 2</b> (Nb<sub>2</sub>O<sub>5</sub> = 2.68) buckles and spalls! Target <b>1 &lt; PBR &lt; 2</b>!</div>
+          <div class="pillar"><strong>2. ALUMINA / CHROMIA</strong>Select an Al<sub>2</sub>O<sub>3</sub>-forming Ni-Cr-Al superalloy (PBR 1.28), add Yttrium reactive pegging + YSZ Thermal Barrier Coating (TBC).</div>
+          <div class="pillar"><strong>3. PARABOLIC RE-ENTRY</strong>Watch scale growth slow down over time as x = √(k<sub>p</sub>t) blocks O<sub>2</sub> diffusion through 20 seconds of orbital re-entry fire!</div>
+        </div>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ ENTER NASA GLENN ARC-JET</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="ov-end"><div class="modal" id="end-modal-body"></div></div>
+  </div>
+
+  <div class="console">
+    <div class="comms-bay">
+      <div class="comms-hdr"><span>CORR-COMP // NASA GLENN LAB</span><span style="color:var(--teal);">HIGH-T OXIDATION</span></div>
+      <canvas id="wave-cv" width="270" height="36"></canvas>
+      <div class="comms-msg" id="comms-msg">Test candidate alloys in the 1,100 °C plasma chamber! Watch the 500× oxide crystal inset to see which Pilling-Bedworth Ratio forms an adherent parabolic barrier.</div>
+      <div style="display:flex;gap:6px;border-top:1px solid rgba(255,209,102,0.28);padding-top:7px;">
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('kinetics')">PARABOLIC vs LINEAR</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('pbr')">PBR SCALE CHART</button>
+      </div>
+    </div>
+    <div class="work-bay" id="work-bay"></div>
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div style="display:flex;gap:5px;">
+          <button class="s-tab active" id="st-kinetics" onclick="setScope('kinetics')">SCALE GROWTH x(t)</button>
+          <button class="s-tab" id="st-pbr" onclick="setScope('pbr')">PBR STABILITY MAP</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">PBR = V<sub>ox</sub> / V<sub>m</sub></span>
+      </div>
+      <div class="tele-row">
+        <div class="tele-cell"><span>OXIDE PBR</span><strong id="tl-pbr">0.81</strong></div>
+        <div class="tele-cell"><span>SCALE x</span><strong id="tl-x">0 µm</strong></div>
+        <div class="tele-cell"><span>TEMP</span><strong id="tl-t">1,100 °C</strong></div>
+      </div>
+      <canvas id="scope-cv" width="445" height="175"></canvas>
+    </div>
+  </div>
+</div>
+<script src="../shared/audio_engine.js?v=7"></script>
+<script src="../shared/curriculum.js?v=3"></script>
+<script src="../shared/fx_engine.js"></script>
+<script src="../shared/vhs_tv.js?v=6"></script>
+<script src="../shared/feedback_widget.js?v=3"></script>
+<script src="engine.js?v=1"></script>
+</body>
+</html>
