@@ -283,3 +283,71 @@ window.CorrAudio = (function () {
     this.restore();
   };
 })();
+
+// =============================================================================
+// GLOBAL BROWSER / MOBILE RESPONSIVE BRIDGE + CHROME ARROW-KEY SCROLL GUARD
+// - Prevents ArrowUp/Down/Left/Right & Spacebar from scrolling the browser window
+//   in Chrome while playing missions (unless typing in an input/textarea or modal).
+// - Bridges single-finger touch gestures on every <canvas> to mousedown/move/up
+//   so every draggable probe, alligator clip, floss & Cryobot works on mobile!
+// =============================================================================
+(function () {
+  if (typeof window === "undefined") return;
+  const ua = navigator.userAgent || "";
+  const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+  const isMobile = window.innerWidth <= 980 || /iPhone|iPad|iPod|Android/i.test(ua);
+  window.CorrDevice = {
+    isTouch,
+    isMobile,
+    isChrome: /Chrome/i.test(ua) && !/Edg|OPR|DuckDuckGo/i.test(ua),
+    isSafari: /Safari/i.test(ua) && !/Chrome/i.test(ua)
+  };
+  if (document.body) {
+    if (isTouch) document.body.classList.add("corr-touch");
+    if (isMobile) document.body.classList.add("corr-mobile");
+  }
+
+  // Stop Chrome/Firefox/Safari from scrolling the page when piloting with Arrow keys or Space!
+  window.addEventListener("keydown", function (e) {
+    if (window.__CORR_MODAL_OPEN__) return;
+    if (e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+    if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === " ") {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // Universal Touch -> Mouse bridge for interactive <canvas> widgets on iOS/Android!
+  let activeTouchCanvas = null;
+  function fireMouse(target, type, touch) {
+    const ev = new MouseEvent(type, {
+      bubbles: true, cancelable: true, view: window,
+      clientX: touch.clientX, clientY: touch.clientY,
+      screenX: touch.screenX, screenY: touch.screenY,
+      button: 0, buttons: type === "mouseup" ? 0 : 1
+    });
+    target.dispatchEvent(ev);
+  }
+  document.addEventListener("touchstart", function (e) {
+    if (window.__CORR_MODAL_OPEN__ || e.touches.length !== 1) return;
+    const cv = e.target && e.target.closest ? e.target.closest("canvas") : null;
+    if (!cv || cv.id === "wave-cv" || cv.id === "dust-cv") return;
+    activeTouchCanvas = cv;
+    e.preventDefault();
+    fireMouse(cv, "mousedown", e.touches[0]);
+  }, { passive: false });
+
+  document.addEventListener("touchmove", function (e) {
+    if (!activeTouchCanvas || e.touches.length !== 1) return;
+    e.preventDefault();
+    fireMouse(window, "mousemove", e.touches[0]);
+    fireMouse(activeTouchCanvas, "mousemove", e.touches[0]);
+  }, { passive: false });
+
+  document.addEventListener("touchend", function (e) {
+    if (!activeTouchCanvas) return;
+    const t = (e.changedTouches && e.changedTouches[0]) || { clientX: 0, clientY: 0, screenX: 0, screenY: 0 };
+    fireMouse(window, "mouseup", t);
+    fireMouse(activeTouchCanvas, "mouseup", t);
+    activeTouchCanvas = null;
+  }, { passive: true });
+})();

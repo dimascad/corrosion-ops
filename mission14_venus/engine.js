@@ -15,6 +15,9 @@
   const wctx = wCv.getContext("2d");
   const W = cv.width, H = cv.height;
   const fx = CorrFX.create();
+  const bgImg = new Image(); let bgReady = false;
+  bgImg.onload = () => { bgReady = true; };
+  bgImg.src = "../assets/m14_venus_bg.jpg";
 
   const MASTS = {
     ss316:   { name: "316L Stainless", col: "#94a3b8", cost: 0 },
@@ -207,20 +210,19 @@
     const t = V.time;
     ctx.clearRect(0, 0, W, H);
 
-    // Backlit Venusian Sulfuric-Acid Cloud Strata (56 km pale gold -> 48 km glowing amber furnace)
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#7c4a12");
-    bg.addColorStop(0.32, "#c27d22");
-    bg.addColorStop(0.70, "#8c4212");
-    bg.addColorStop(1, "#331206");
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-    // Filtered Venusian solar halo breaking through upper cloud deck
-    const sunG = ctx.createRadialGradient(260, 48, 12, 260, 48, 320);
-    sunG.addColorStop(0, "rgba(255,250,210,0.68)");
-    sunG.addColorStop(0.45, "rgba(255,204,102,0.24)");
-    sunG.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = sunG; ctx.fillRect(0, 0, 720, 360);
+    // Hybrid Studio Ink-and-Gouache Venusian Sulfuric-Acid Cloud Deck Backdrop!
+    if (bgReady) {
+      ctx.drawImage(bgImg, 0, 0, W, H);
+      ctx.fillStyle = "rgba(48, 22, 6, 0.24)";
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#7c4a12");
+      bg.addColorStop(0.32, "#c27d22");
+      bg.addColorStop(0.70, "#8c4212");
+      bg.addColorStop(1, "#331206");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    }
 
     // Layered billowing sulfuric-acid cloud decks drifting in super-rotating 300 km/h winds
     for (let i = 0; i < 8; i++) {

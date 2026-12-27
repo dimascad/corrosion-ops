@@ -14,6 +14,7 @@ GOLD_HI = "#FFD166"
 BG_DARK = "#070D19"
 
 TIMINGS_PATH = Path("/tmp/manim_vhs/vhs_timings.json")
+PITTING_PIC = Path(__file__).resolve().parent.parent / "assets" / "vhs_pic_pitting_plate.jpg"
 
 
 def load_beats():
@@ -73,25 +74,51 @@ class CPPHysteresisExplainer(Scene):
         epit_dot = Dot(pt(-5.8, 0.55), color=ORANGE_A, radius=0.095)
         epit_lbl = MathTex(r"E_{\text{pit}}", font_size=24, color=ORANGE_A).next_to(epit_dot, UL, buff=0.10)
 
-        # --- CONTEXT + HOOK ---
-        self.play(Write(title), FadeIn(sub), run_time=1.5)
+        # --- CONTEXT + HOOK: REAL ILLUSTRATED PICTURE OF PASSIVE vs PITTING STAINLESS STEEL! ---
+        pic = ImageMobject(str(PITTING_PIC)).set(height=4.35).move_to(DOWN * 0.25)
+        frame = SurroundingRectangle(pic, color="#38D6FF", stroke_width=2.5, corner_radius=0.14, buff=0.04)
+
+        lbl_pass = VGroup(
+            RoundedRectangle(width=3.65, height=0.84, corner_radius=0.14, fill_color="#072226", fill_opacity=0.92, stroke_color=TEAL_OK, stroke_width=2.4),
+            Text("Intact Passive Cr₂O₃ Film\n(Mirror-Smooth, Protected)", font_size=15, weight=BOLD, color=TEAL_OK, line_spacing=1.15)
+        ).move_to(LEFT * 4.45 + UP * 1.45)
+        arr_pass = Arrow(lbl_pass.get_bottom() + DOWN * 0.04, pic.get_center() + LEFT * 1.45 + UP * 0.05, buff=0.06, color=TEAL_OK, stroke_width=3.4)
+
+        lbl_pit = VGroup(
+            RoundedRectangle(width=3.85, height=0.84, corner_radius=0.14, fill_color="#240D15", fill_opacity=0.92, stroke_color="#FF4769", stroke_width=2.4),
+            Text("Localized Chloride Pits\n(Trapped Acidic Cl⁻ Inside)", font_size=15, weight=BOLD, color="#FF4769", line_spacing=1.15)
+        ).move_to(RIGHT * 4.35 + UP * 1.45)
+        arr_pit = Arrow(lbl_pit.get_bottom() + DOWN * 0.04, pic.get_center() + RIGHT * 1.25 + DOWN * 0.35, buff=0.06, color="#FF4769", stroke_width=3.4)
+
+        intro_pic_grp = Group(pic, frame, lbl_pass, arr_pass, lbl_pit, arr_pit)
+
+        self.play(Write(title), FadeIn(sub), run_time=1.3)
+        self.play(FadeIn(pic, scale=0.95), Create(frame), run_time=1.2)
+        self.play(FadeIn(lbl_pass, shift=RIGHT * 0.15), GrowArrow(arr_pass), run_time=0.8)
+        self.play(Wiggle(lbl_pass, scale_value=1.09, rotation_angle=0.025 * TAU), run_time=0.65)
+        self.play(FadeIn(lbl_pit, shift=LEFT * 0.15), GrowArrow(arr_pit), run_time=0.8)
+        self.play(Wiggle(lbl_pit, scale_value=1.10, rotation_angle=0.025 * TAU), run_time=0.7)
         self.wait_until(beats["axis_y"]["start"])
 
-        # --- SEPARATE Y-AXIS & X-AXIS REVEALS ---
-        self.play(Create(axes), FadeIn(y_ticks), Write(y_lbl), run_time=1.4)
+        # --- SEPARATE Y-AXIS & X-AXIS REVEALS (FADE OUT PICTURE INTO LIVE CPP PLOT) ---
+        self.play(FadeOut(intro_pic_grp), Create(axes), FadeIn(y_ticks), Write(y_lbl), run_time=1.4)
+        self.play(Wiggle(y_lbl, scale_value=1.18, rotation_angle=0.03 * TAU), run_time=0.6)
         self.wait_until(beats["axis_x"]["start"])
 
-        self.play(FadeIn(x_ticks), Write(x_lbl), run_time=1.4)
+        self.play(FadeIn(x_ticks), Write(x_lbl), run_time=1.3)
+        self.play(Wiggle(x_lbl, scale_value=1.14, rotation_angle=0.025 * TAU), run_time=0.6)
         self.wait_until(beats["ecorr"]["start"])
 
         # --- E_corr ---
-        self.play(Create(ecorr_line), Write(ecorr_lbl), run_time=1.5)
+        self.play(Create(ecorr_line), Write(ecorr_lbl), run_time=1.4)
+        self.play(Wiggle(ecorr_lbl, scale_value=1.18, rotation_angle=0.03 * TAU), run_time=0.65)
         self.wait_until(beats["fwd_scan"]["start"])
 
         # --- FORWARD SCAN & E_pit ---
         self.play(Create(fwd_curve), run_time=2.8)
         self.wait_until(beats["epit"]["start"])
-        self.play(FadeIn(epit_dot), Write(epit_lbl), run_time=1.2)
+        self.play(FadeIn(epit_dot), Write(epit_lbl), run_time=1.1)
+        self.play(Wiggle(epit_lbl, scale_value=1.20, rotation_angle=0.035 * TAU), run_time=0.7)
         self.wait_until(beats["pos_hyst"]["start"])
 
         # --- POSITIVE HYSTERESIS ---
@@ -116,7 +143,8 @@ class CPPHysteresisExplainer(Scene):
         self.play(Create(pos_rev), FadeIn(card_pos, shift=LEFT * 0.3), run_time=2.6)
         self.wait_until(beats["pos_grow"]["start"])
 
-        self.play(FadeIn(erp_pos_dot), Write(erp_pos_lbl), run_time=1.3)
+        self.play(FadeIn(erp_pos_dot), Write(erp_pos_lbl), run_time=1.2)
+        self.play(Wiggle(erp_pos_lbl, scale_value=1.16, rotation_angle=0.03 * TAU), run_time=0.7)
         self.wait_until(beats["neg_hyst"]["start"])
 
         # --- NEGATIVE HYSTERESIS (ALLOY 625) ---
@@ -146,5 +174,5 @@ class CPPHysteresisExplainer(Scene):
             run_time=3.0
         )
         self.wait_until(beats["neg_erp"]["start"])
-        self.play(erp_pos_lbl.animate.scale(1.12), rate_func=there_and_back, run_time=1.1)
+        self.play(Wiggle(erp_pos_lbl, scale_value=1.18, rotation_angle=0.03 * TAU), run_time=0.9)
         self.wait_until(total_dur + 0.35)

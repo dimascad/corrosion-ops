@@ -23,57 +23,34 @@ def load_beats():
     return {b["key"]: b for b in data["beats"]}, data["total"]
 
 
-def build_pipe_flange_diagram():
-    """Hand-crafted 2D engineering cutaway: Carbon steel bolt clamping two bronze seawater pipe flanges."""
-    # Seawater background tank
-    tank = RoundedRectangle(width=7.4, height=4.1, corner_radius=0.22, fill_color="#0A253D", fill_opacity=0.82, stroke_color="#38D6FF", stroke_width=2)
-    sea_lbl = Text("SALTY SEAWATER (NaCl + Dissolved O₂)", font_size=16, color="#7BE6FF").next_to(tank, UP, buff=0.12)
+FLANGE_PIC = Path(__file__).resolve().parent.parent / "assets" / "vhs_pic_flange_bolt.jpg"
 
-    # Left & Right Bronze Pipe Barrels
-    pipe_l = Rectangle(width=2.1, height=1.25, fill_color=BRONZE, fill_opacity=0.92, stroke_color="#FFE0B5", stroke_width=2).move_to(LEFT * 1.85)
-    pipe_r = Rectangle(width=2.1, height=1.25, fill_color=BRONZE, fill_opacity=0.92, stroke_color="#FFE0B5", stroke_width=2).move_to(RIGHT * 1.85)
-    # Dark water bore running through the center of the pipe
-    bore = Rectangle(width=5.8, height=0.66, fill_color="#104973", fill_opacity=0.95, stroke_color="#38D6FF", stroke_width=1.5)
-    flow_arrows = VGroup(*[
-        Arrow(LEFT * (2.2 - i * 1.5), LEFT * (1.2 - i * 1.5), buff=0, color="#7BE6FF", stroke_width=3, max_tip_length_to_length_ratio=0.35)
-        for i in range(3)
-    ])
 
-    # Two raised Bronze Flange Collars meeting in the center (x = -0.35 and +0.35)
-    flange_l = RoundedRectangle(width=0.58, height=2.95, corner_radius=0.06, fill_color="#D99B4E", fill_opacity=0.96, stroke_color="#FFF0D6", stroke_width=2).move_to(LEFT * 0.34)
-    flange_r = RoundedRectangle(width=0.58, height=2.95, corner_radius=0.06, fill_color="#D99B4E", fill_opacity=0.96, stroke_color="#FFF0D6", stroke_width=2).move_to(RIGHT * 0.34)
-    gasket = Rectangle(width=0.09, height=2.75, fill_color="#334155", fill_opacity=1.0, stroke_width=0)
+def build_pipe_flange_picture():
+    """Real editorial illustration of a Carbon Steel Hex Bolt clamping two Bronze Seawater Pipe Flanges
+    with crisp callout badges and arrows that wobble to draw attention when referenced!"""
+    pic = ImageMobject(str(FLANGE_PIC)).set(height=4.35).move_to(DOWN * 0.25)
+    frame = SurroundingRectangle(pic, color="#38D6FF", stroke_width=2.5, corner_radius=0.14, buff=0.04)
 
-    # Carbon Steel Hex Bolt + Nut clamping the top & bottom of the flange!
-    def make_bolt(y_pos):
-        shank = Rectangle(width=1.65, height=0.22, fill_color=ORANGE_A, fill_opacity=1.0, stroke_color=WHITE, stroke_width=1.6).move_to(UP * y_pos)
-        head = RoundedRectangle(width=0.28, height=0.42, corner_radius=0.04, fill_color="#FF8A47", fill_opacity=1.0, stroke_color=WHITE, stroke_width=1.6).next_to(shank, LEFT, buff=0)
-        nut = RoundedRectangle(width=0.26, height=0.38, corner_radius=0.04, fill_color="#FF8A47", fill_opacity=1.0, stroke_color=WHITE, stroke_width=1.6).next_to(shank, RIGHT, buff=-0.28)
-        return VGroup(shank, head, nut)
+    lbl_bolt = VGroup(
+        RoundedRectangle(width=3.55, height=0.86, corner_radius=0.14, fill_color="#1A120D", fill_opacity=0.92, stroke_color=ORANGE_A, stroke_width=2.4),
+        Text("Carbon Steel Bolt\nANODE: Fe → Fe²⁺ + 2e⁻", font_size=15, weight=BOLD, color=ORANGE_A, line_spacing=1.15)
+    ).move_to(LEFT * 4.55 + UP * 1.45)
+    arr_bolt = Arrow(lbl_bolt.get_right() + RIGHT * 0.04, pic.get_center() + UP * 0.92 + RIGHT * 0.15, buff=0.06, color=ORANGE_A, stroke_width=3.6)
 
-    bolt_top = make_bolt(1.12)
-    bolt_bot = make_bolt(-1.12)
+    lbl_flange = VGroup(
+        RoundedRectangle(width=3.65, height=0.86, corner_radius=0.14, fill_color="#0A192A", fill_opacity=0.92, stroke_color="#59C8FF", stroke_width=2.4),
+        Text("Bronze Pipe Flanges\nCATHODE: O₂ Reduction", font_size=15, weight=BOLD, color="#59C8FF", line_spacing=1.15)
+    ).move_to(RIGHT * 4.55 + UP * 1.35)
+    arr_flange = Arrow(lbl_flange.get_left() + LEFT * 0.04, pic.get_center() + RIGHT * 1.15 + UP * 0.25, buff=0.06, color="#59C8FF", stroke_width=3.6)
 
-    # Callout labels placed cleanly outside the seawater tank with crisp leader arrows!
-    lbl_bolt = Text("Carbon Steel Bolt\n(ANODE: Fe → Fe²⁺ + 2e⁻)", font_size=16, weight=BOLD, color=ORANGE_A).move_to(LEFT * 4.95 + UP * 1.20)
-    arr_bolt = Arrow(lbl_bolt.get_right() + RIGHT * 0.08, bolt_top.get_left() + LEFT * 0.08, buff=0.05, color=ORANGE_A, stroke_width=3.2)
+    lbl_sea = VGroup(
+        RoundedRectangle(width=3.55, height=0.62, corner_radius=0.14, fill_color="#071E30", fill_opacity=0.92, stroke_color=TEAL_OK, stroke_width=2.0),
+        Text("Seawater Electrolyte (NaCl + O₂)", font_size=14, weight=BOLD, color=TEAL_OK)
+    ).move_to(RIGHT * 4.45 + DOWN * 1.55)
+    arr_sea = Arrow(lbl_sea.get_left() + LEFT * 0.04, pic.get_center() + RIGHT * 0.95 + DOWN * 0.78, buff=0.06, color=TEAL_OK, stroke_width=3.2)
 
-    lbl_flange = Text("Bronze Pipe Flange\n(CATHODE: O₂ Reduction)", font_size=16, weight=BOLD, color="#59C8FF").move_to(RIGHT * 4.95 + UP * 1.15)
-    arr_flange = Arrow(lbl_flange.get_left() + LEFT * 0.08, flange_r.get_top() + DOWN * 0.45 + RIGHT * 0.25, buff=0.05, color="#59C8FF", stroke_width=3.2)
-
-    # Dissolving Fe2+ dots near steel bolts & O2 bubbles on bronze flange
-    fe_dots = VGroup(*[
-        Dot(bolt_top.get_top() + UP * 0.16 + RIGHT * dx, radius=0.06, color=ORANGE_A)
-        for dx in [-0.45, 0.0, 0.45]
-    ])
-    o2_dots = VGroup(*[
-        Circle(radius=0.065, color="#59C8FF", stroke_width=2).move_to(flange_r.get_right() + RIGHT * 0.22 + UP * dy)
-        for dy in [0.65, 0.2, -0.3, -0.75]
-    ])
-
-    grp = VGroup(tank, sea_lbl, pipe_l, pipe_r, flange_l, flange_r, gasket, bore, flow_arrows, bolt_top, bolt_bot, lbl_bolt, arr_bolt, lbl_flange, arr_flange, fe_dots, o2_dots)
-    grp.move_to(DOWN * 0.35)
-    return grp, fe_dots, o2_dots, bolt_top, bolt_bot, flange_l, flange_r
+    return pic, frame, lbl_bolt, arr_bolt, lbl_flange, arr_flange, lbl_sea, arr_sea
 
 
 class AreaRatioLogShift(Scene):
@@ -90,26 +67,26 @@ class AreaRatioLogShift(Scene):
         sub = Text("McCafferty Ch. 6  ·  Steel Bolt in a Bronze Seawater Flange", font_size=19, color=GOLD_HI).next_to(title, DOWN, buff=0.09)
 
         # ------------------------------------------------------------------
-        # ACT 0 (SHOW, DON'T JUST TELL!): Real Bronze Pipe Flange + Steel Bolt!
+        # ACT 0 (REAL ILLUSTRATED PICTURE + ATTENTION WOBBLE!)
         # ------------------------------------------------------------------
-        flange_scene, fe_dots, o2_dots, bolt_top, bolt_bot, fl_l, fl_r = build_pipe_flange_diagram()
+        pic, frame, lbl_bolt, arr_bolt, lbl_flange, arr_flange, lbl_sea, arr_sea = build_pipe_flange_picture()
+        flange_scene = Group(pic, frame, lbl_bolt, arr_bolt, lbl_flange, arr_flange, lbl_sea, arr_sea)
 
         self.play(Write(title), FadeIn(sub, shift=UP * 0.15), run_time=1.2)
-        self.play(FadeIn(flange_scene[:11], shift=UP * 0.15), run_time=1.8)
+        self.play(FadeIn(pic, scale=0.95), Create(frame), run_time=1.4)
+        self.play(FadeIn(lbl_bolt, shift=RIGHT * 0.18), GrowArrow(arr_bolt), run_time=0.9)
+        self.play(Wiggle(lbl_bolt, scale_value=1.10, rotation_angle=0.025 * TAU), run_time=0.7)
         self.wait_until(beats["ctx2"]["start"])
 
-        # Highlight galvanic contact + seawater electrolyte
-        galv_badge = Text("Galvanic Couple: Two Dissimilar Metals in Electrical Contact in Seawater", font_size=18, color=GOLD_HI).to_edge(DOWN, buff=0.24)
-        self.play(FadeIn(galv_badge, shift=UP * 0.15), run_time=1.2)
+        # Highlight galvanic contact + seawater electrolyte with attention wobble!
+        galv_badge = Text("Galvanic Couple: Two Dissimilar Metals in Electrical Contact in Seawater", font_size=18, color=GOLD_HI).to_edge(DOWN, buff=0.22)
+        self.play(FadeIn(lbl_sea, shift=LEFT * 0.15), GrowArrow(arr_sea), FadeIn(galv_badge, shift=UP * 0.12), run_time=1.1)
+        self.play(Wiggle(lbl_sea, scale_value=1.09, rotation_angle=0.02 * TAU), run_time=0.65)
         self.wait_until(beats["ctx3"]["start"])
 
-        # Reveal Anode (Steel Bolt) & Cathode (Bronze Flange) chemistry + ions!
-        self.play(
-            FadeIn(flange_scene[11:15]),
-            FadeIn(fe_dots, shift=UP * 0.12),
-            FadeIn(o2_dots, shift=LEFT * 0.12),
-            run_time=1.6
-        )
+        # Reveal Bronze Flange (Cathode) + wobble both anode & cathode callouts!
+        self.play(FadeIn(lbl_flange, shift=LEFT * 0.18), GrowArrow(arr_flange), run_time=1.0)
+        self.play(Wiggle(lbl_flange, scale_value=1.10, rotation_angle=0.025 * TAU), Wiggle(lbl_bolt, scale_value=1.08, rotation_angle=0.02 * TAU), run_time=0.85)
         self.wait_until(beats["hook1"]["start"])
 
         # ------------------------------------------------------------------
@@ -266,25 +243,31 @@ class AreaRatioLogShift(Scene):
         self.play(Create(anodic_line), FadeIn(anodic_tag), Create(cath_ref), Create(cath_live), FadeIn(cath_tag), FadeIn(inter_dot), FadeIn(inter_tag), run_time=1.5)
         self.wait_until(beats["def_I"]["start"])
 
-        # --- EXPLICIT VARIABLE KEY (I, i, A) ---
-        self.play(FadeIn(key_I, shift=RIGHT * 0.2), run_time=1.1)
+        # --- EXPLICIT VARIABLE KEY (I, i, A) WITH ATTENTION WOBBLE ---
+        self.play(FadeIn(key_I, shift=RIGHT * 0.2), run_time=0.9)
+        self.play(Wiggle(key_I[0], scale_value=1.22, rotation_angle=0.04 * TAU), run_time=0.65)
         self.wait_until(beats["def_i"]["start"])
 
-        self.play(FadeIn(key_i, shift=RIGHT * 0.2), run_time=1.1)
+        self.play(FadeIn(key_i, shift=RIGHT * 0.2), run_time=0.9)
+        self.play(Wiggle(key_i[0], scale_value=1.22, rotation_angle=0.04 * TAU), run_time=0.65)
         self.wait_until(beats["def_A"]["start"])
 
-        self.play(FadeIn(key_A, shift=RIGHT * 0.2), run_time=1.1)
+        self.play(FadeIn(key_A, shift=RIGHT * 0.2), run_time=0.9)
+        self.play(Wiggle(key_A[0], scale_value=1.22, rotation_angle=0.04 * TAU), run_time=0.65)
         self.wait_until(beats["eq1"]["start"])
 
         # --- I_c = i_c * A_c ---
-        self.play(FadeOut(key_group, shift=UP * 0.2), Write(eq1), run_time=1.5)
+        self.play(FadeOut(key_group, shift=UP * 0.2), Write(eq1), run_time=1.4)
+        self.play(Wiggle(eq1, scale_value=1.08, rotation_angle=0.02 * TAU), run_time=0.65)
         self.wait_until(beats["prop2"]["start"])
 
         # --- PRODUCT RULE OF LOGARITHMS ---
-        self.play(FadeIn(log_rule_box, shift=DOWN * 0.15), run_time=1.4)
+        self.play(FadeIn(log_rule_box, shift=DOWN * 0.15), run_time=1.1)
+        self.play(Wiggle(log_rule_box[1], scale_value=1.08, rotation_angle=0.02 * TAU), run_time=0.7)
         self.wait_until(beats["eq2"]["start"])
 
-        self.play(FadeOut(log_rule_box), TransformFromCopy(eq1, eq2), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=1.8)
+        self.play(FadeOut(log_rule_box), TransformFromCopy(eq1, eq2), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=1.6)
+        self.play(Wiggle(eq2[4], scale_value=1.20, rotation_angle=0.035 * TAU), run_time=0.7)
         self.wait_until(beats["morph_10"]["start"])
 
         # --- 10x CATHODE MORPH (+1 DECADE) ---
@@ -296,5 +279,6 @@ class AreaRatioLogShift(Scene):
         self.wait_until(beats["takeaway"]["start"])
 
         takeaway = Text("100× Cathode Area  →  +2.0 Decades Right  →  ~12× Faster Bolt Dissolution", font_size=20, weight=BOLD, color=ORANGE_A).to_edge(DOWN, buff=0.18)
-        self.play(FadeIn(takeaway, shift=UP * 0.2), run_time=1.2)
+        self.play(FadeIn(takeaway, shift=UP * 0.2), run_time=1.0)
+        self.play(Wiggle(takeaway, scale_value=1.05, rotation_angle=0.015 * TAU), run_time=0.7)
         self.wait_until(total_dur + 0.35)

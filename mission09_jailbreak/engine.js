@@ -22,6 +22,12 @@
   const W = cv.width, H = cv.height;
   const fx = CorrFX.create();
 
+  // Illustrated coastal fortress jail cell art (hybrid background + live interactive workbench!)
+  const jailBg = new Image();
+  let jailBgReady = false;
+  jailBg.onload = () => { jailBgReady = true; };
+  jailBg.src = "../assets/jail_bar_bg.jpg";
+
   // Key geometry anchors on the 1280x460 canvas
   const BAR_X = 512, BAR_W = 54, BAR_TOP = 64, BAR_BOT = 372, BAR_MID = 218;
   const BATT_X = 122, BATT_Y = 236, BATT_W = 148, BATT_H = 124;
@@ -782,82 +788,80 @@
     const r = evaluate();
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Stone Fortress Interior Wall
-    const wallG = ctx.createLinearGradient(0, 0, 0, H);
-    wallG.addColorStop(0, "#14192b");
-    wallG.addColorStop(1, "#0b0f1c");
-    ctx.fillStyle = wallG;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle stone masonry courses
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
-    ctx.lineWidth = 1.2;
-    for (let y = 32; y < H; y += 44) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      const off = (Math.floor(y / 44) % 2) * 55;
-      for (let x = off; x < W; x += 110) {
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 44); ctx.stroke();
-      }
+    // 1. Rich Illustrated Fortress Jail Cell Backdrop (brightened so cell & bars are unmistakably clear!)
+    if (jailBgReady) {
+      ctx.save();
+      ctx.filter = "brightness(1.18) contrast(1.06) saturate(1.08)";
+      ctx.drawImage(jailBg, 0, 0, W, H);
+      ctx.restore();
+      // Gentle vignette so foreground alligator clips, tape & bottles pop crisply
+      const vig = ctx.createLinearGradient(0, 0, W, 0);
+      vig.addColorStop(0, "rgba(8,12,24,0.48)");
+      vig.addColorStop(0.28, "rgba(8,12,24,0.16)");
+      vig.addColorStop(0.72, "rgba(8,12,24,0.16)");
+      vig.addColorStop(1, "rgba(8,12,24,0.52)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const wallG = ctx.createLinearGradient(0, 0, 0, H);
+      wallG.addColorStop(0, "#1d253b");
+      wallG.addColorStop(1, "#0f1526");
+      ctx.fillStyle = wallG;
+      ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. Arched Coastal Window Opening (x = 300..850, y = 34..372)
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(310, 372);
-    ctx.lineTo(310, 150);
-    ctx.quadraticCurveTo(310, 36, 575, 36);
-    ctx.quadraticCurveTo(840, 36, 840, 150);
-    ctx.lineTo(840, 372);
-    ctx.closePath();
-    ctx.clip();
-
-    // Night sky transitioning slightly toward pre-dawn purple as simHours -> 8
+    // 2. Arched Coastal Window Opening (only paint procedural sky/arch when illustrated jailBg isn't loaded!)
     const dawn = J.simHours / 8.0;
-    const skyG = ctx.createLinearGradient(0, 36, 0, 372);
-    skyG.addColorStop(0, "#091329");
-    skyG.addColorStop(0.62, `rgb(${Math.round(18 + dawn * 46)}, ${Math.round(32 + dawn * 28)}, ${Math.round(68 + dawn * 30)})`);
-    skyG.addColorStop(1, "#0f2942");
-    ctx.fillStyle = skyG;
-    ctx.fillRect(300, 34, 550, 340);
+    if (jailBgReady) {
+      if (dawn > 0.05) {
+        ctx.fillStyle = `rgba(${Math.round(80 + dawn * 110)}, ${Math.round(62 + dawn * 55)}, ${Math.round(105 + dawn * 40)}, ${(dawn * 0.22).toFixed(2)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    } else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(310, 372);
+      ctx.lineTo(310, 150);
+      ctx.quadraticCurveTo(310, 36, 575, 36);
+      ctx.quadraticCurveTo(840, 36, 840, 150);
+      ctx.lineTo(840, 372);
+      ctx.closePath();
+      ctx.clip();
 
-    // Twinkling stars
-    STARS.forEach(s => {
-      const a = 0.4 + 0.5 * Math.sin(J.time * 2.1 + s.ph);
-      ctx.fillStyle = `rgba(226, 240, 255, ${a.toFixed(2)})`;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-    });
+      const skyG = ctx.createLinearGradient(0, 36, 0, 372);
+      skyG.addColorStop(0, "#091329");
+      skyG.addColorStop(0.62, `rgb(${Math.round(18 + dawn * 46)}, ${Math.round(32 + dawn * 28)}, ${Math.round(68 + dawn * 30)})`);
+      skyG.addColorStop(1, "#0f2942");
+      ctx.fillStyle = skyG;
+      ctx.fillRect(300, 34, 550, 340);
 
-    // Crescent Moon rising across the night!
-    const moonX = 390 + dawn * 330, moonY = 148 - Math.sin(dawn * Math.PI) * 58;
-    ctx.fillStyle = "#fff5d1";
-    ctx.beginPath(); ctx.arc(moonX, moonY, 22, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#102040";
-    ctx.beginPath(); ctx.arc(moonX + 8, moonY - 4, 19, 0, Math.PI * 2); ctx.fill();
+      STARS.forEach(s => {
+        const a = 0.4 + 0.5 * Math.sin(J.time * 2.1 + s.ph);
+        ctx.fillStyle = `rgba(226, 240, 255, ${a.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      });
 
-    // Distant ocean + sweeping lighthouse beam
-    ctx.fillStyle = "#081c30";
-    ctx.fillRect(300, 286, 550, 90);
-    const beamAng = Math.sin(J.time * 0.7) * 0.35;
-    const lhG = ctx.createLinearGradient(770, 265, 380, 220 + beamAng * 120);
-    lhG.addColorStop(0, "rgba(255, 234, 160, 0.36)");
-    lhG.addColorStop(1, "rgba(255, 234, 160, 0)");
-    ctx.fillStyle = lhG;
-    ctx.beginPath(); ctx.moveTo(772, 268); ctx.lineTo(340, 215 + beamAng * 110); ctx.lineTo(340, 270 + beamAng * 110); ctx.closePath(); ctx.fill();
+      const moonX = 390 + dawn * 330, moonY = 148 - Math.sin(dawn * Math.PI) * 58;
+      ctx.fillStyle = "#fff5d1";
+      ctx.beginPath(); ctx.arc(moonX, moonY, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#102040";
+      ctx.beginPath(); ctx.arc(moonX + 8, moonY - 4, 19, 0, Math.PI * 2); ctx.fill();
 
-    // Distant silhouette bars in background
-    ctx.fillStyle = "#1b2538";
-    ctx.fillRect(374, 40, 18, 335);
-    ctx.fillRect(758, 40, 18, 335);
-    ctx.restore();
+      ctx.fillStyle = "#081c30";
+      ctx.fillRect(300, 286, 550, 90);
+      ctx.fillStyle = "#1b2538";
+      ctx.fillRect(374, 40, 18, 335);
+      ctx.fillRect(758, 40, 18, 335);
+      ctx.restore();
 
-    // Stone arch bezel & wide stone workbench sill
-    ctx.strokeStyle = "#334155"; ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(310, 372); ctx.lineTo(310, 150);
-    ctx.quadraticCurveTo(310, 36, 575, 36);
-    ctx.quadraticCurveTo(840, 36, 840, 150);
-    ctx.lineTo(840, 372);
-    ctx.stroke();
+      ctx.strokeStyle = "#334155"; ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(310, 372); ctx.lineTo(310, 150);
+      ctx.quadraticCurveTo(310, 36, 575, 36);
+      ctx.quadraticCurveTo(840, 36, 840, 150);
+      ctx.lineTo(840, 372);
+      ctx.stroke();
+    }
 
     const sillG = ctx.createLinearGradient(0, 366, 0, H);
     sillG.addColorStop(0, "#2b354a");

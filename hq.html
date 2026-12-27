@@ -26,9 +26,9 @@
   .map-bg {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    background: radial-gradient(circle at 50% 45%, #0a142c 0%, #040814 100%);
     filter: saturate(1.12) contrast(1.04);
-    transform: scale(1.01);
   }
   .map-vignette {
     position: absolute; inset: 0;
@@ -258,6 +258,29 @@
     border-radius: 18px; padding: 16px 18px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
   }
+  @media (max-width: 980px) {
+    .hq-body {
+      grid-template-columns: 1fr !important;
+      overflow: visible !important;
+    }
+    .map-stage {
+      height: 62vw !important;
+      min-height: 290px !important;
+      max-height: 440px !important;
+      border-right: none !important;
+      border-bottom: 3px solid rgba(255, 170, 51, 0.55);
+    }
+    .map-ribbon, .map-footer-bar { display: none !important; }
+    .beacon-orb { width: 26px !important; height: 26px !important; font-size: 8.5px !important; }
+    .beacon-tag { display: none !important; }
+    .beacon.selected .beacon-tag { display: block !important; font-size: 9px !important; }
+    .dossier {
+      padding: 12px 12px 72px !important;
+      overflow: visible !important;
+      height: auto !important;
+    }
+    .inst-grid { grid-template-columns: 1fr !important; }
+  }
   .inst-card h3 {
     font-family: var(--display); font-size: 16px; color: var(--gold);
     margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
@@ -320,7 +343,7 @@
   <!-- MAIN MAP + HOLOGRAPHIC DOSSIER -->
   <main class="hq-body">
     <section class="map-stage" id="map-stage">
-      <img class="map-bg" src="assets/hq_world_map_bg.jpg" alt="Earth to Europa Corrosion Engineering Mission Map" />
+      <img class="map-bg" src="assets/hq_solar_map.jpg?v=2" alt="Earth to Saturn &amp; Enceladus Corrosion Engineering Mission Map" />
       <div class="map-vignette"></div>
 
       <!-- Animated glowing orbital trajectories connecting chapters -->

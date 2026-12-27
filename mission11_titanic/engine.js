@@ -15,6 +15,9 @@
   const wctx = wCv.getContext("2d");
   const W = cv.width, H = cv.height;
   const fx = CorrFX.create();
+  const bgImg = new Image(); let bgReady = false;
+  bgImg.onload = () => { bgReady = true; };
+  bgImg.src = "../assets/m11_titanic_bg.jpg";
 
   const M = {
     started: false,
@@ -31,10 +34,20 @@
     draggingProbe: false,
     profiled: false,
 
-    // Modern MIC engineering controls
+    // Modern MIC engineering controls + LIVE Active ROV Defense!
     lowSulfur: false, // Replace 1912 high-S MnS slag steel with clean modern low-S marine steel
     biocide: false,   // Antifouling / biocide barrier prevents Halomonas tubercle crust
-    srbCP: false      // Cathodic protection pushed to -0.95 V CSE (note: SRB requires -0.95V, not -0.85V!)
+    srbCP: false,     // Cathodic protection pushed to -0.95 V CSE (note: SRB requires -0.95V, not -0.85V!)
+    cpV: -0.82,       // Live potentiostat potential (V vs CSE; keep -0.95 to -1.12 V during active surges!)
+    cpDrift: 0.0,
+    blastedCount: 0,
+    jetTarget: null,  // { x, y, timer } active ROV cyan biocide jet stream!
+    outbreaks: [
+      { id: 0, x: 265, y: 245, level: 0.35, label: "Bow Strake #2" },
+      { id: 1, x: 430, y: 215, level: 0.55, label: "Mid-Deck Seam" },
+      { id: 2, x: 585, y: 270, level: 0.45, label: "Anchor Hawse" },
+      { id: 3, x: 690, y: 205, level: 0.25, label: "Forepeak Plate" }
+    ]
   };
 
   function probeChemistry(d) {
@@ -46,13 +59,19 @@
 
   function evaluate() {
     const ch = probeChemistry(M.probeDepth);
-    const pitH2s = M.biocide ? 8 : 88;
+    const maxOutbreak = Math.max(...M.outbreaks.map(o => o.level));
+    const effCp = M.srbCP ? (M.cpV + M.cpDrift) : -0.68;
+    const cpInWindow = effCp <= -0.94 && effCp >= -1.15;
+    const h2Risk = effCp < -1.15;
+    const pitH2s = M.biocide ? Math.round(10 + maxOutbreak * 45) : Math.round(70 + maxOutbreak * 30);
     let cr = 2.15;
     if (M.lowSulfur) cr *= 0.62;
-    if (M.biocide) cr *= 0.25;
-    if (M.srbCP) cr *= 0.22;
-    const safe = cr <= 0.14 && M.biocide && M.srbCP;
-    return { ch, pitH2s, cr, safe };
+    if (M.biocide) cr *= 0.28;
+    if (M.srbCP && cpInWindow) cr *= 0.22;
+    else if (h2Risk) cr *= 0.95;
+    cr += maxOutbreak * (M.running ? 0.65 : 0.15);
+    const safe = cr <= 0.26 && M.biocide && M.srbCP && cpInWindow;
+    return { ch, pitH2s, cr, safe, effCp, cpInWindow, h2Risk, maxOutbreak };
   }
 
   function say(html) { document.getElementById("comms-msg").innerHTML = html; }
@@ -83,21 +102,34 @@
     }
   };
 
-  window.toggleMic = function (prop) { M[prop] = !M[prop]; CorrAudio.sfxInstall(); renderWorkBay(); };
+  window.toggleMic = function (prop) {
+    M[prop] = !M[prop];
+    if (prop === "srbCP" && M.srbCP && M.cpV > -0.95) M.cpV = -1.00;
+    CorrAudio.sfxInstall();
+    renderWorkBay();
+  };
+
+  window.setCpV = function (v) {
+    M.cpV = parseFloat(v);
+    M.srbCP = true;
+    const lbl = document.getElementById("lbl-cpv");
+    if (lbl) lbl.textContent = `${M.cpV.toFixed(2)} V CSE`;
+  };
 
   window.startSim = function () {
     const r = evaluate();
-    if (!r.safe) {
+    if (!M.biocide || !M.srbCP) {
       CorrAudio.sfxDeny();
-      say(`<b>SRB Still Active (${r.cr.toFixed(2)} mm/yr)!</b> Combine <b>Antifouling Biocide</b> + <b>−0.95 V CSE SRB Cathodic Protection</b> (and clean low-S steel) to halt MIC pitting!`);
+      say(`<b>Defense Incomplete!</b> Enable <b>Biocide Coat</b> and <b>−0.95 V CSE SRB CP</b> first — then click erupting rusticles on the bow to blast them with your ROV jet while holding CP between −0.95 and −1.15 V CSE!`);
       return;
     }
-    M.running = true; M.ended = false; M.simT = 0; M.hullHP = 100;
+    M.running = true; M.ended = false; M.simT = 0; M.hullHP = 100; M.blastedCount = 0;
+    M.outbreaks.forEach((o, i) => { o.level = 0.25 + (i % 2) * 0.2; });
     document.getElementById("step-2").className = "st-chip done";
     document.getElementById("step-3").className = "st-chip active";
     CorrAudio.sfxDiveStart();
     renderWorkBay();
-    say(`<b>ACCELERATED 100-YEAR BIOFILM TEST LIVE!</b> Watching your modern MIC defense resist Halomonas &amp; SRB colonization!`);
+    say(`<b>ACTIVE ROV DEFENSE LIVE!</b> Click glowing orange <b>Rusticle Outbreaks</b> on the Titanic bow to fire your cyan ROV biocide jet — AND trim the CP slider (or Q/E) to stay between <b>−0.95 V &amp; −1.15 V CSE</b> as sulfide currents surge!`);
   };
 
   window.toggleAudio = function () {
@@ -123,11 +155,31 @@
   cv.addEventListener("pointerdown", ev => {
     if (!M.started) return;
     const p = canvasPt(ev);
+    // Right panel: drag micro-probe
     if (p.x >= 870 && p.x <= 1260 && p.y >= 110 && p.y <= 400) {
       M.draggingProbe = true;
       setProbeDepth((p.y - 160) / 160);
       cv.setPointerCapture(ev.pointerId);
+      return;
     }
+    // Left/center Titanic bow: fire ROV Biocide Water-Jet at any rusticle outbreak!
+    for (const o of M.outbreaks) {
+      if (Math.hypot(p.x - o.x, p.y - o.y) <= 58) {
+        o.level = Math.max(0, o.level - 0.85);
+        M.blastedCount++;
+        M.jetTarget = { x: o.x, y: o.y, timer: 0.42 };
+        CorrAudio.sfxScan();
+        say(`<b>ROV Biocide Jet Hit ${o.label}!</b> Stripped the aerobic crust so O<sub>2</sub> floods in and shuts down anaerobic SRB! (${M.blastedCount} colonies cleared)`);
+        return;
+      }
+    }
+  });
+
+  window.addEventListener("keydown", e => {
+    if (!M.started || window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+    const k = e.key.toLowerCase();
+    if (k === "q" || e.key === "ArrowLeft")  setCpV(Math.max(-1.25, M.cpV - 0.03));
+    if (k === "e" || e.key === "ArrowRight") setCpV(Math.min(-0.75, M.cpV + 0.03));
   });
   cv.addEventListener("pointermove", ev => {
     if (!M.draggingProbe) return;
@@ -160,13 +212,16 @@
           </div>
         </div>
         <div class="ctrl-card cool">
-          <div class="ctrl-top">SRB Cathodic Protection <span>Need −0.95 V CSE!</span></div>
-          <button class="tactile-btn ${M.srbCP?'good':''}" onclick="toggleMic('srbCP')">${M.srbCP ? "✓ −0.95 V CSE SRB CP LOCKED" : "Engage −0.95 V CSE SRB CP"}</button>
+          <div class="ctrl-top">SRB Cathodic Protection (Target −0.95 to −1.15 V) <span id="lbl-cpv">${M.cpV.toFixed(2)} V CSE</span></div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <button class="tactile-btn ${M.srbCP?'good':''}" style="flex:0 0 auto;" onclick="toggleMic('srbCP')">${M.srbCP ? "✓ CP ON" : "Enable CP"}</button>
+            <input style="flex:1;" class="lcars-range" type="range" min="-1.25" max="-0.75" step="0.01" value="${M.cpV}" oninput="setCpV(this.value)" />
+          </div>
         </div>
       </div>
       <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:10px;">
-        <span style="font-family:var(--mono);font-size:10px;color:${r.safe ? 'var(--teal)' : 'var(--gold)'};">Anaerobic SRB needs −0.95 V CSE (100 mV more negative than standard −0.85 V)!</span>
-        ${M.running ? `<span style="font-family:var(--mono);font-size:11px;font-weight:900;color:#ee7733;">SIMULATING 100 YRS (${Math.ceil(M.simDur - M.simT)}s)</span>` : `<button class="cta-glow" style="white-space:nowrap;" onclick="startSim()">▶ RUN 100-YEAR SIM</button>`}
+        <span style="font-family:var(--mono);font-size:10px;color:${r.safe ? 'var(--teal)' : 'var(--gold)'};">${M.running ? `CLICK GLOWING RUSTICLES TO BLAST (${M.blastedCount} CLEARED) · HOLD CP −0.95 TO −1.15 V!` : "Click outbreaks on the bow anytime + lock CP in −0.95 to −1.15 V CSE!"}</span>
+        ${M.running ? `<span style="font-family:var(--mono);font-size:11px;font-weight:900;color:#ee7733;">DEFENSE LIVE (${Math.ceil(M.simDur - M.simT)}s)</span>` : `<button class="cta-glow" style="white-space:nowrap;" onclick="startSim()">▶ LAUNCH ACTIVE 100-YR DEFENSE</button>`}
       </div>
     `;
   }
@@ -200,10 +255,22 @@
 
   function update(dt) {
     M.time += dt;
-    const r = evaluate();
+    if (M.jetTarget) { M.jetTarget.timer -= dt; if (M.jetTarget.timer <= 0) M.jetTarget = null; }
     if (M.running && !M.ended) {
       M.simT += dt;
-      if (!r.safe) M.hullHP = Math.max(0, M.hullHP - 16 * dt);
+      // Live deep-ocean sulfide current shifts CP potential gently (+0.07 to -0.07 V)!
+      M.cpDrift = Math.sin(M.simT * 0.55) * 0.07;
+      // Rusticle outbreaks grow continuously until player blasts them with the ROV jet!
+      M.outbreaks.forEach((o, i) => {
+        const rate = (M.biocide ? 0.08 : 0.19) * (0.8 + (i % 3) * 0.25);
+        o.level = Math.min(1.0, o.level + rate * dt);
+      });
+    } else {
+      M.cpDrift = 0;
+    }
+    const r = evaluate();
+    if (M.running && !M.ended) {
+      if (!r.safe) M.hullHP = Math.max(0, M.hullHP - (4.5 + r.cr * 6.5) * dt);
       if (M.hullHP <= 0) { finish(false); return; }
       if (M.simT >= M.simDur) { finish(true); return; }
     }
@@ -224,99 +291,78 @@
     const t = M.time;
     ctx.clearRect(0, 0, W, H);
 
-    // Deep North Atlantic abyssal blue (3,800m) + silt seafloor
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#020b18"); bg.addColorStop(0.75, "#041628"); bg.addColorStop(1, "#0a1118");
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    // Abyssal silt floor
-    ctx.fillStyle = "#111b24";
-    ctx.beginPath(); ctx.moveTo(0, 392); ctx.quadraticCurveTo(360, 366, 860, 398); ctx.lineTo(860, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-
-    // ROV Twin Floodlight Beams sweeping dramatically across the Titanic bow!
-    ctx.save();
-    const sweepX = 340 + Math.sin(t * 0.45) * 140;
-    const beamG = ctx.createRadialGradient(85, 68, 12, sweepX, 240, 420);
-    beamG.addColorStop(0, "rgba(186,230,253,0.42)");
-    beamG.addColorStop(0.45, "rgba(56,189,248,0.14)");
-    beamG.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = beamG;
-    ctx.beginPath(); ctx.moveTo(45, 55); ctx.lineTo(sweepX + 260, 410); ctx.lineTo(sweepX - 180, 410); ctx.closePath(); ctx.fill();
-    ctx.restore();
-
-    // 1912 RMS Titanic Riveted Steel Bow & Portholes
-    ctx.save();
-    const hullG = ctx.createLinearGradient(90, 108, 90, 368);
-    hullG.addColorStop(0, M.lowSulfur ? "#475569" : "#3a3536");
-    hullG.addColorStop(0.55, M.lowSulfur ? "#334155" : "#272226");
-    hullG.addColorStop(1, "#131720");
-    ctx.fillStyle = hullG;
-    ctx.beginPath();
-    ctx.moveTo(85, 112); ctx.lineTo(820, 126); ctx.lineTo(790, 365); ctx.lineTo(120, 355); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2.5; ctx.stroke();
-
-    // Horizontal strake plate overlap seams + 1912 rivet heads
-    ctx.strokeStyle = "rgba(15,23,42,0.72)"; ctx.lineWidth = 2;
-    [186, 266].forEach(sy => {
-      ctx.beginPath(); ctx.moveTo(96, sy); ctx.lineTo(808, sy + 8); ctx.stroke();
-    });
-    for (let x = 132; x < 790; x += 48) {
-      [134, 178, 258, 336].forEach(ry => {
-        ctx.fillStyle = M.lowSulfur ? "#94a3b8" : "#8b6d5c";
-        ctx.beginPath(); ctx.arc(x, ry, 5.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.22)";
-        ctx.beginPath(); ctx.arc(x - 1.5, ry - 1.5, 1.8, 0, Math.PI * 2); ctx.fill();
-      });
-    }
-
-    // Brass-rimmed dark Titanic portholes
-    [225, 435, 645].forEach(px => {
-      ctx.fillStyle = "#060c14"; ctx.strokeStyle = "#855d35"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(px, 224, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = "rgba(255,214,128,0.28)"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(px, 224, 20, 0, Math.PI * 2); ctx.stroke();
-    });
-
-    // Organic Branching Orange Halomonas Rusticle Curtains (disappear when Biocide applied!)
-    if (!M.biocide) {
-      for (let i = 0; i < 14; i++) {
-        const rx = 128 + i * 50;
-        const baseY = 126 + (i % 2) * 58;
-        const len = 68 + (i % 4) * 28 + Math.sin(t * 1.4 + i) * 3.5;
-        const sway = Math.sin(t * 1.1 + i * 0.7) * 4;
-        const rG = ctx.createLinearGradient(rx, baseY, rx, baseY + len);
-        rG.addColorStop(0, "#d97706"); rG.addColorStop(0.55, "#b44318"); rG.addColorStop(1, "#6b230d");
-        ctx.fillStyle = rG;
-        ctx.beginPath();
-        ctx.moveTo(rx - 13, baseY);
-        ctx.quadraticCurveTo(rx - 9, baseY + len * 0.45, rx - 3 + sway, baseY + len);
-        ctx.lineTo(rx + 3 + sway, baseY + len);
-        ctx.quadraticCurveTo(rx + 10, baseY + len * 0.45, rx + 13, baseY);
-        ctx.closePath();
-        ctx.fill();
-        // Secondary stalactite side-fingers
-        ctx.beginPath();
-        ctx.moveTo(rx - 8, baseY + 18); ctx.lineTo(rx - 17 + sway * 0.6, baseY + len * 0.62); ctx.lineTo(rx - 4, baseY + 34); ctx.fill();
-        // Drifting ferric-oxide silt wisps
-        const dy = ((t * 18 + i * 27) % 55);
-        ctx.fillStyle = `rgba(217,119,6,${0.45 * (1 - dy / 55)})`;
-        ctx.beginPath(); ctx.arc(rx + sway, baseY + len + dy, 2.5, 0, Math.PI * 2); ctx.fill();
+    // Hybrid Studio Ink-and-Gouache Abyssal RMS Titanic Bow Backdrop + Animated ROV Sweep & Marine Snow!
+    if (bgReady) {
+      ctx.drawImage(bgImg, 0, 0, W, H);
+      // Animated sweeping ROV floodlight beam accent
+      ctx.save();
+      const sweepX = 340 + Math.sin(t * 0.45) * 140;
+      const beamG = ctx.createRadialGradient(85, 68, 12, sweepX, 240, 420);
+      beamG.addColorStop(0, "rgba(186,230,253,0.24)");
+      beamG.addColorStop(0.45, "rgba(56,189,248,0.08)");
+      beamG.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = beamG;
+      ctx.beginPath(); ctx.moveTo(45, 55); ctx.lineTo(sweepX + 260, 410); ctx.lineTo(sweepX - 180, 410); ctx.closePath(); ctx.fill();
+      // Drifting rust-silt particles off the bow when active MIC
+      if (!M.biocide) {
+        for (let i = 0; i < 12; i++) {
+          const rx = 200 + i * 48;
+          const dy = ((t * 22 + i * 29) % 75);
+          ctx.fillStyle = `rgba(217,119,6,${0.55 * (1 - dy / 75)})`;
+          ctx.beginPath(); ctx.arc(rx + Math.sin(t + i) * 6, 210 + (i % 3) * 28 + dy, 2.4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = "rgba(4,24,30,0.86)";
+        ctx.beginPath(); ctx.roundRect(140, 396, 490, 36, 10); ctx.fill();
+        ctx.strokeStyle = "#2ee8a5"; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = "#6ef7c7"; ctx.font = "bold 11.5px SF Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText("✓ BIOCIDE BARRIER HALTS RUSTICLE COLONIZATION", 385, 418);
       }
-    } else {
-      ctx.fillStyle = "rgba(4,24,30,0.82)";
-      ctx.beginPath(); ctx.roundRect(210, 198, 490, 44, 10); ctx.fill();
-      ctx.strokeStyle = "#2ee8a5"; ctx.lineWidth = 1.8; ctx.stroke();
-      ctx.fillStyle = "#6ef7c7"; ctx.font = "bold 12px SF Mono, monospace"; ctx.textAlign = "center";
-      ctx.fillText("✓ BIOCIDE BARRIER HALTS RUSTICLE COLONIZATION", 455, 224);
-    }
+      if (M.srbCP) {
+        ctx.strokeStyle = r.cpInWindow ? "rgba(56,214,255,0.68)" : "rgba(255,71,105,0.75)";
+        ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.ellipse(410, 260, 320, 125, -0.06, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = r.cpInWindow ? "#7be6ff" : "#ff9eb0";
+        ctx.font = "bold 10px SF Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText(`⚡ LIVE CP: ${r.effCp.toFixed(2)} V CSE ${r.cpInWindow ? "(SRB SUPPRESSED ✓)" : r.h2Risk ? "(⚠ H₂ BLISTERING!)" : "(⚠ TOO POSITIVE FOR SRB!)"}`, 410, 122);
+      }
 
-    // Cathodic Protection negative-electron shield aura when -0.95 V CSE is active
-    if (M.srbCP) {
-      ctx.strokeStyle = "rgba(56,214,255,0.65)"; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-      ctx.strokeRect(88, 114, 728, 248);
-      ctx.setLineDash([]);
+      // LIVE CLICKABLE RUSTICLE OUTBREAK TARGETS ON THE TITANIC BOW!
+      M.outbreaks.forEach(o => {
+        if (o.level < 0.12) return;
+        const rad = 14 + o.level * 22;
+        const pulse = Math.sin(t * 6 + o.id) * 3;
+        const og = ctx.createRadialGradient(o.x, o.y, 4, o.x, o.y, rad + 10);
+        og.addColorStop(0, o.level > 0.7 ? "rgba(255,71,105,0.85)" : "rgba(238,119,51,0.8)");
+        og.addColorStop(0.65, "rgba(192,132,252,0.35)");
+        og.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = og;
+        ctx.beginPath(); ctx.arc(o.x, o.y, rad + 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = o.level > 0.7 ? "#ff4769" : "#ffd166"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(o.x, o.y, rad + pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.font = "bold 9px SF Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText(`CLICK BLAST ${Math.round(o.level * 100)}%`, o.x, o.y + rad + 14);
+      });
+
+      // Pressurized Cyan ROV Biocide Water-Jet Stream when clicking a colony!
+      if (M.jetTarget) {
+        const jt = M.jetTarget;
+        ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 6; ctx.shadowColor = "#38d6ff"; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(75, 72); ctx.lineTo(jt.x, jt.y); ctx.stroke();
+        ctx.shadowBlur = 0;
+        for (let k = 0; k < 10; k++) {
+          const ang = (k / 10) * Math.PI * 2 + t * 8;
+          ctx.fillStyle = "#bae6fd";
+          ctx.beginPath(); ctx.arc(jt.x + Math.cos(ang) * 26, jt.y + Math.sin(ang) * 26, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#020b18"); bg.addColorStop(0.75, "#041628"); bg.addColorStop(1, "#0a1118");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     }
-    ctx.restore();
 
     // Floating deep-sea marine snow particles
     for (let i = 0; i < 42; i++) {

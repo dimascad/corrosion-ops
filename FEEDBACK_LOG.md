@@ -117,3 +117,17 @@
   2. Explicitly named and animated the **Product Rule of Logarithms** ($\log_{10}(a \cdot b) = \log_{10}(a) + \log_{10}(b)$) in Tape 1 (`109.2s`) and Tape 2 (`97.4s`), verified by listening and frame inspection.
   3. Built a live real-time analog Wall Clock canvas (`#wall-clock-cv`) pixel-locked directly over the classroom wall clock in `shared/vhs_tv.js` driven by `new Date()` (user's exact local timezone, e.g. Eastern Time, with live hour, minute, and ticking red second hand + click readout).
 - **Status:** `FIXED & PUSHED LIVE`
+
+
+### FB-011 · Chat Critique (2026-12-26 21:43 EST)
+- **Page / Part:** Global Mobile/Chrome UX, M09 Jailbreak, Classroom, Manim VHS Tapes, HQ Map, Stickers, Hybrid Art Direction
+- **From:** Anthony (in-chat)
+- **Critique:**
+  1. **M09 Jailbreak:** Liked the rendered jail cell artwork — new dark procedural canvas made it hard to tell it's a jail cell with jail bars. Combine the illustrated jail cell art with the live interactive animations.
+  2. **Mobile & Chrome Browser Support:** Unusable on mobile browsers; in Desktop Chrome it starts zoomed out and arrow keys scroll the window (DuckDuckGo stayed fixed). Fix desktop Chrome viewport sizing, block arrow-key/space scrolling during play, and build responsive mobile layout + touch drag controls.
+  3. **Classroom Sharpener & Flags:** Pencil sharpener poorly placed behind teacher's desk — move to **right side wall**. Remove Ohio flag (doesn't match room art style like USA flag). Add a cohesive **International Flags + Pride Flag banner**.
+  4. **Manim Videos (Pictures + Attention Wobble + Tape 02):** Show real illustrated **pictures** of physical hardware (not rough Manim sketches) — Tape 02 had no physical illustration at all! Add subtle **wobble/wiggle attention motion** on referenced items (like Anthony's MSE 4321 Mod Sim Design slides). Plan more tapes.
+  5. **HQ Solar System Map:** **Enceladus** near Saturn was off-screen — reframe so Saturn + glowing Enceladus plumes are clearly visible inside the map.
+  6. **Buckeye Stickers:** Currently look boring and resemble a marijuana leaf — brainstorm stronger badge/emblem designs with Anthony.
+  7. **Hybrid Art Pipeline:** Combine rich illustrated/AI artwork with live interactive animations across all missions.
+- **Status:** `ADDRESSED & PUSHED LIVE (Stickers brainstorm & additional active gameplay/hybrid art passes ongoing)`

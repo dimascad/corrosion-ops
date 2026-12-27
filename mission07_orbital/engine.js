@@ -13,6 +13,9 @@
   const wctx = wCv.getContext("2d");
   const W = cv.width, H = cv.height;
   const fx = CorrFX.create();
+  const bgImg = new Image(); let bgReady = false;
+  bgImg.onload = () => { bgReady = true; };
+  bgImg.src = "../assets/m07_orbital_bg.jpg";
 
   const ALLOYS = {
     mg:    { name: "Mg Alloy",      oxide: "MgO",   pbr: 0.81, mode: "porous",    kp: 4.5, col: "#94a3b8" },
@@ -195,29 +198,23 @@
     const t = O.time;
     ctx.clearRect(0, 0, W, H);
 
-    // Deep space sky + twinkling starfield
-    const skyG = ctx.createLinearGradient(0, 0, 0, H);
-    skyG.addColorStop(0, "#030612"); skyG.addColorStop(0.65, "#071026"); skyG.addColorStop(1, "#091d3e");
-    ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 65; i++) {
-      const sx = (i * 197.3) % W;
-      const sy = (i * 83.7) % (H * 0.72);
-      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.2 + (i % 5) * 0.4) + i));
-      ctx.fillStyle = `rgba(220,238,255,${tw * 0.8})`;
-      ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0) ? 1.6 : 1.0, 0, Math.PI * 2); ctx.fill();
+    // Hybrid Studio Gouache Earth Limb + Plasma Backdrop (with animated star shimmer!)
+    if (bgReady) {
+      ctx.drawImage(bgImg, 0, 0, W, H);
+      ctx.fillStyle = "rgba(4, 8, 20, 0.22)";
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const skyG = ctx.createLinearGradient(0, 0, 0, H);
+      skyG.addColorStop(0, "#030612"); skyG.addColorStop(0.65, "#071026"); skyG.addColorStop(1, "#091d3e");
+      ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
     }
-
-    // Curved Earth atmospheric limb + glowing blue horizon
-    ctx.save();
-    const limbG = ctx.createRadialGradient(420, 960, 560, 420, 960, 720);
-    limbG.addColorStop(0, "#0b254f");
-    limbG.addColorStop(0.76, "#1d6fe8");
-    limbG.addColorStop(0.84, "#38d6ff");
-    limbG.addColorStop(0.92, "rgba(56,214,255,0.22)");
-    limbG.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = limbG;
-    ctx.beginPath(); ctx.arc(420, 960, 720, Math.PI, Math.PI * 2); ctx.fill();
-    ctx.restore();
+    for (let i = 0; i < 40; i++) {
+      const sx = (i * 197.3) % W;
+      const sy = (i * 83.7) % (H * 0.58);
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (1.2 + (i % 5) * 0.4) + i));
+      ctx.fillStyle = `rgba(220,238,255,${tw * 0.65})`;
+      ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0) ? 1.5 : 0.9, 0, Math.PI * 2); ctx.fill();
+    }
 
     // Hypersonic Mach Bow Shock Cone + Streaming Plasma Ribbons
     const heatInt = O.running ? 1.0 : 0.62;

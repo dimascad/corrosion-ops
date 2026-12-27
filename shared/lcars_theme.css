@@ -48,22 +48,30 @@ html, body {
   user-select: none;
 }
 
-/* ── MAIN SCULPTED LCARS CABINET ── */
+/* ── MAIN SCULPTED LCARS CABINET (FILLS DESKTOP VIEWPORT CLEANLY, STACKS ON MOBILE!) ── */
 .lcars-cabinet {
-  width: min(100vw, 1400px);
-  height: min(100vh, 860px);
+  width: min(100vw, 1680px);
+  height: min(100dvh, 980px);
   margin: auto;
   position: relative;
-  border-radius: 26px 14px 26px 14px;
+  border-radius: 18px 10px 18px 10px;
   background: linear-gradient(165deg, #162244 0%, #0c1328 58%, #090e20 100%);
-  border: 2.5px solid rgba(255, 170, 51, 0.55);
+  border: 2px solid rgba(255, 170, 51, 0.55);
   box-shadow:
-    0 32px 90px rgba(0, 0, 0, 0.85),
+    0 24px 70px rgba(0, 0, 0, 0.82),
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
     0 0 42px rgba(56, 214, 255, 0.12);
   display: grid;
   grid-template-rows: 58px 1fr;
   overflow: hidden;
+}
+@media (max-width: 1480px) and (min-width: 981px) {
+  .lcars-cabinet {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border-width: 0;
+  }
 }
 
 /* ── SCULPTED COLORFUL LCARS HEADER BAR ── */
@@ -297,3 +305,112 @@ input[type="range"].lcars-slider::-webkit-slider-thumb {
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: rgba(6, 10, 24, 0.6); }
 ::-webkit-scrollbar-thumb { background: rgba(199, 138, 255, 0.45); border-radius: 99px; }
+
+/* ── UNIVERSAL MOBILE & TABLET RESPONSIVE LAYOUT (iPhone / Android / iPad) ── */
+canvas { touch-action: none; }
+
+@media (max-width: 980px) {
+  html, body {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    display: block !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lcars-cabinet {
+    width: 100vw !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    border-width: 0 !important;
+    grid-template-rows: auto auto auto !important;
+    overflow: visible !important;
+  }
+  .lcars-header {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 8px !important;
+    height: auto !important;
+  }
+  .lcars-elbow-left {
+    padding: 6px 12px !important;
+    font-size: 11px !important;
+    border-radius: 99px !important;
+  }
+  .lcars-header-mid {
+    flex: 1 1 200px !important;
+    padding: 0 2px !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+  }
+  .mission-title-text { font-size: 13px !important; }
+  .stage-stepper { display: none !important; }
+  .lcars-header-right {
+    flex: 1 1 100% !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 5px !important;
+  }
+  .hud-pill { padding: 3px 8px !important; font-size: 10px !important; }
+  .hud-pill strong { font-size: 11px !important; }
+  .lcars-btn { padding: 6px 10px !important; font-size: 10px !important; min-height: 34px; }
+
+  .viewport {
+    height: 58vw !important;
+    min-height: 240px !important;
+    max-height: 380px !important;
+  }
+  .console {
+    grid-template-columns: 1fr !important;
+    padding: 10px 10px 64px !important;
+    gap: 10px !important;
+    height: auto !important;
+  }
+  .work-bay  { order: 1; overflow: visible !important; }
+  .scope-bay { order: 2; min-height: 250px; }
+  .comms-bay { order: 3; }
+  #scope-cv  { height: 185px !important; min-height: 185px !important; }
+  .ctrl-grid, .levers-grid, .rxn-grid, .pillar-row {
+    grid-template-columns: 1fr !important;
+  }
+  .tactile-btn, .t-btn, .mini-btn, .cta-glow {
+    min-height: 38px !important;
+    font-size: 11px !important;
+  }
+  /* Ocean Worlds (M08/M13) side-by-side workspace stacks vertically on mobile! */
+  .exp-workspace {
+    grid-template-columns: 1fr !important;
+    padding: 8px 8px 64px !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .exp-workspace .left-col, .exp-workspace .right-col {
+    grid-template-rows: auto auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .exp-workspace .canvas-slot {
+    height: 290px !important;
+    min-height: 290px !important;
+  }
+  .modal {
+    width: 94vw !important;
+    max-height: 86dvh !important;
+    overflow-y: auto !important;
+    padding: 16px 14px !important;
+  }
+  .modal h2 { font-size: 21px !important; }
+  .audio-meter, .status-bar-float, .stress-hud, .flight-hud, .deck-hud, .world-hud, .sample-hud {
+    transform: scale(0.84);
+    transform-origin: top left;
+  }
+  .stress-hud, .flight-hud, .deck-hud, .sample-hud {
+    transform-origin: top right;
+  }
+  .pilot-hint { font-size: 9px !important; padding: 4px 8px !important; }
+  .rig-action-row { padding-right: 0 !important; }
+}
