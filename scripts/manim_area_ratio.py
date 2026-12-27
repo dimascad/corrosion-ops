@@ -1,7 +1,8 @@
 """3Blue1Brown-paced Manim explainer: Why Area Ratio Shifts Evans Curves.
-Reads exact measured narration timestamps from /tmp/manim_vhs/vhs_timings.json so every
-variable definition (Capital I = total current, lowercase i = current density, Capital A = area),
-equation step, and cathode morph lands right on cue with generous visual breathing room."""
+Reads exact measured narration timestamps from /tmp/manim_vhs/vhs_timings.json.
+Opens with concrete steel-bolt + bronze seawater flange context, defines I, i, A,
+explicitly introduces the Product Rule of Logarithms (log(a*b) = log(a) + log(b)),
+and morphs the bronze cathode 1x -> 10x -> 100x."""
 import json
 from pathlib import Path
 from manim import *
@@ -32,7 +33,7 @@ class AreaRatioLogShift(Scene):
         beats, total_dur = load_beats()
 
         title = Text("Why Area Ratio Shifts Evans Curves", font_size=35, weight=BOLD, color=WHITE).to_edge(UP, buff=0.28)
-        sub = Text("McCafferty Ch. 6  ·  Logarithm Law of Galvanic Couples", font_size=19, color=GOLD_HI).next_to(title, DOWN, buff=0.09)
+        sub = Text("McCafferty Ch. 6  ·  Steel Bolt in a Bronze Seawater Flange", font_size=19, color=GOLD_HI).next_to(title, DOWN, buff=0.09)
 
         ratio_tracker = ValueTracker(1.0)
 
@@ -75,7 +76,7 @@ class AreaRatioLogShift(Scene):
             return xc, yc
 
         anodic_line = Line(pt(-5.7, anodic_fn(-5.7)), pt(-1.2, anodic_fn(-1.2)), color=ORANGE_A, stroke_width=4.5)
-        anodic_tag = Text("Anode (Fe)", font_size=16, color=ORANGE_A).move_to(pt(-1.95, 0.09))
+        anodic_tag = Text("Anode (Fe Bolt)", font_size=15, color=ORANGE_A).move_to(pt(-2.05, 0.10))
 
         cath_ref = DashedLine(
             pt(-5.7, cathodic_fn(-5.7, 0.0)),
@@ -91,13 +92,14 @@ class AreaRatioLogShift(Scene):
 
         cath_live = always_redraw(make_cath_line)
         cath_tag = always_redraw(
-            lambda: Text("Cathode (O₂)", font_size=16, color="#59C8FF").move_to(
-                pt(min(-2.1, -4.9 + np.log10(max(1.0, ratio_tracker.get_value()))), 0.24)
+            lambda: Text("Cathode (Bronze O₂)", font_size=15, color="#59C8FF").move_to(
+                pt(min(-2.15, -4.7 + np.log10(max(1.0, ratio_tracker.get_value()))), 0.25)
             )
         )
         inter_dot = always_redraw(
             lambda: Dot(pt(*inter_coords()), radius=0.11, color=GOLD_HI, stroke_color=WHITE, stroke_width=2)
         )
+
         def make_inter_tag():
             t = MathTex(
                 rf"E_{{\text{{couple}}}} = {inter_coords()[1]:+.2f}\text{{ V}}",
@@ -120,94 +122,97 @@ class AreaRatioLogShift(Scene):
 
         shift_arrow = always_redraw(make_arrow)
 
-        # Left physical geometry (anode bolt + bronze cathode)
-        anode_box = Rectangle(width=0.60, height=1.45, fill_color=ORANGE_A, fill_opacity=0.88, stroke_color=WHITE, stroke_width=2)
-        anode_box.move_to(LEFT * 5.65 + DOWN * 0.95)
+        # Left physical geometry (steel bolt + bronze seawater flange)
+        seawater_box = RoundedRectangle(width=5.4, height=2.25, corner_radius=0.18, fill_color="#0A2338", fill_opacity=0.65, stroke_color="#38D6FF", stroke_width=1.5)
+        seawater_box.move_to(LEFT * 3.7 + DOWN * 0.95)
+        seawater_lbl = Text("SEAWATER ELECTROLYTE (NaCl + O₂)", font_size=13, color="#7BE6FF").next_to(seawater_box, UP, buff=0.08)
+
+        anode_box = Rectangle(width=0.60, height=1.35, fill_color=ORANGE_A, fill_opacity=0.90, stroke_color=WHITE, stroke_width=2)
+        anode_box.move_to(LEFT * 5.60 + DOWN * 0.85)
         anode_lbl = VGroup(
-            Text("Steel Bolt", font_size=15, color=ORANGE_A),
-            MathTex(r"A_a = 1", font_size=21, color=ORANGE_A)
-        ).arrange(DOWN, buff=0.05).next_to(anode_box, DOWN, buff=0.14)
+            Text("Steel Bolt", font_size=14, color=ORANGE_A),
+            MathTex(r"A_a = 1", font_size=20, color=ORANGE_A)
+        ).arrange(DOWN, buff=0.04).next_to(anode_box, DOWN, buff=0.10)
 
         def make_cathode():
             r = ratio_tracker.get_value()
             w = 0.65 + np.log10(max(1.0, r)) * 1.25
-            rect = Rectangle(width=w, height=1.45, fill_color=BLUE_C, fill_opacity=0.88, stroke_color=WHITE, stroke_width=2)
-            rect.align_to(anode_box.get_right() + RIGHT * 0.80, LEFT)
+            rect = Rectangle(width=w, height=1.35, fill_color=BLUE_C, fill_opacity=0.90, stroke_color=WHITE, stroke_width=2)
+            rect.align_to(anode_box.get_right() + RIGHT * 0.75, LEFT)
             rect.set_y(anode_box.get_y())
             return rect
 
         cathode_box = always_redraw(make_cathode)
         cathode_lbl = always_redraw(
             lambda: VGroup(
-                Text("Bronze Flange", font_size=15, color="#59C8FF"),
-                MathTex(rf"A_c = {int(round(ratio_tracker.get_value()))}\times", font_size=21, color="#59C8FF")
-            ).arrange(DOWN, buff=0.05).next_to(cathode_box, DOWN, buff=0.14)
+                Text("Bronze Flange", font_size=14, color="#59C8FF"),
+                MathTex(rf"A_c = {int(round(ratio_tracker.get_value()))}\times", font_size=20, color="#59C8FF")
+            ).arrange(DOWN, buff=0.04).next_to(cathode_box, DOWN, buff=0.10)
         )
 
-        # Explicit 3Blue1Brown Variable Key (defines I, i, A one by one!)
-        key_I = VGroup(
-            MathTex(r"I", font_size=30, color=GOLD_HI),
-            Text("= Total Current  (A)", font_size=18, color=WHITE),
-        ).arrange(RIGHT, buff=0.18)
-        key_i = VGroup(
-            MathTex(r"i", font_size=30, color="#59C8FF"),
-            Text("= Current Density  (A/cm²)", font_size=18, color=WHITE),
-        ).arrange(RIGHT, buff=0.18)
-        key_A = VGroup(
-            MathTex(r"A", font_size=30, color=TEAL_OK),
-            Text("= Surface Area  (cm²)", font_size=18, color=WHITE),
-        ).arrange(RIGHT, buff=0.18)
-        key_group = VGroup(key_I, key_i, key_A).arrange(DOWN, aligned_edge=LEFT, buff=0.16).move_to(LEFT * 3.7 + UP * 1.25)
+        # Explicit 3Blue1Brown Variable Key (I, i, A)
+        key_I = VGroup(MathTex(r"I", font_size=28, color=GOLD_HI), Text("= Total Current  (A)", font_size=17, color=WHITE)).arrange(RIGHT, buff=0.16)
+        key_i = VGroup(MathTex(r"i", font_size=28, color="#59C8FF"), Text("= Current Density  (A/cm²)", font_size=17, color=WHITE)).arrange(RIGHT, buff=0.16)
+        key_A = VGroup(MathTex(r"A", font_size=28, color=TEAL_OK), Text("= Surface Area  (cm²)", font_size=17, color=WHITE)).arrange(RIGHT, buff=0.16)
+        key_group = VGroup(key_I, key_i, key_A).arrange(DOWN, aligned_edge=LEFT, buff=0.14).move_to(LEFT * 3.7 + UP * 1.45)
 
-        # Color-coded equations matching the Variable Key!
-        eq1 = MathTex(r"I_c", r"=", r"i_c", r"\cdot", r"A_c", font_size=36)
+        # Equations + Explicit Product Rule of Logarithms box!
+        eq1 = MathTex(r"I_c", r"=", r"i_c", r"\cdot", r"A_c", font_size=34)
         eq1[0].set_color(GOLD_HI); eq1[2].set_color("#59C8FF"); eq1[4].set_color(TEAL_OK)
-        eq1.move_to(LEFT * 3.75 + UP * 1.70)
+        eq1.move_to(LEFT * 3.75 + UP * 1.95)
 
-        eq2 = MathTex(r"\log_{10}(I_c)", r"=", r"\log_{10}(i_c)", r"+", r"\log_{10}(A_c)", font_size=28)
+        log_rule_box = VGroup(
+            Text("Product Rule of Logarithms:", font_size=16, weight=BOLD, color=GOLD_HI),
+            MathTex(r"\log_{10}(a \cdot b) = \log_{10}(a) + \log_{10}(b)", font_size=23, color="#CFE2FF")
+        ).arrange(DOWN, buff=0.08).move_to(LEFT * 3.75 + UP * 1.15)
+
+        eq2 = MathTex(r"\log_{10}(I_c)", r"=", r"\log_{10}(i_c)", r"+", r"\log_{10}(A_c)", font_size=27)
         eq2[0].set_color(GOLD_HI); eq2[2].set_color("#59C8FF"); eq2[4].set_color(TEAL_OK)
-        eq2.next_to(eq1, DOWN, buff=0.28)
+        eq2.move_to(LEFT * 3.75 + UP * 1.12)
 
         shift_readout = always_redraw(
             lambda: MathTex(
                 rf"\Delta(\log I_c) = +\log_{{10}}({int(round(ratio_tracker.get_value()))}) = +{np.log10(max(1.0, ratio_tracker.get_value())):.2f}\text{{ dec}}",
-                font_size=25, color=TEAL_OK
-            ).move_to(LEFT * 3.75 + DOWN * 2.85)
+                font_size=24, color=TEAL_OK
+            ).move_to(LEFT * 3.75 + DOWN * 2.75)
         )
 
-        # --- BEAT 1: HOOK ---
-        self.play(Write(title), FadeIn(sub, shift=UP * 0.18), run_time=1.4)
-        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), run_time=1.5)
-        self.play(Create(anodic_line), FadeIn(anodic_tag), Create(cath_ref), Create(cath_live), FadeIn(cath_tag), FadeIn(inter_dot), FadeIn(inter_tag), run_time=1.5)
+        # --- CONTEXT BEATS: STEEL BOLT + BRONZE SEAWATER FLANGE ---
+        self.play(Write(title), FadeIn(sub, shift=UP * 0.15), run_time=1.4)
+        self.play(FadeIn(seawater_box), FadeIn(seawater_lbl), FadeIn(anode_box), FadeIn(anode_lbl), FadeIn(cathode_box), FadeIn(cathode_lbl), run_time=1.6)
+        self.wait_until(beats["ctx3"]["start"])
+
+        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), run_time=1.6)
+        self.play(Create(anodic_line), FadeIn(anodic_tag), Create(cath_ref), Create(cath_live), FadeIn(cath_tag), FadeIn(inter_dot), FadeIn(inter_tag), run_time=1.6)
         self.wait_until(beats["def_I"]["start"])
 
-        # --- BEAT 2-4: EXPLICIT VARIABLE DEFINITIONS (I, i, A) ---
-        self.play(FadeIn(key_I, shift=RIGHT * 0.2), Indicate(x_lbl, color=GOLD_HI), run_time=1.2)
+        # --- EXPLICIT VARIABLE KEY (I, i, A) ---
+        self.play(FadeIn(key_I, shift=RIGHT * 0.2), run_time=1.1)
         self.wait_until(beats["def_i"]["start"])
 
-        self.play(FadeIn(key_i, shift=RIGHT * 0.2), run_time=1.2)
+        self.play(FadeIn(key_i, shift=RIGHT * 0.2), run_time=1.1)
         self.wait_until(beats["def_A"]["start"])
 
-        self.play(FadeIn(key_A, shift=RIGHT * 0.2), FadeIn(anode_box), FadeIn(anode_lbl), FadeIn(cathode_box), FadeIn(cathode_lbl), run_time=1.4)
+        self.play(FadeIn(key_A, shift=RIGHT * 0.2), run_time=1.1)
         self.wait_until(beats["eq1"]["start"])
 
-        # --- BEAT 5: REVEAL I_c = i_c * A_c ---
-        self.play(FadeOut(key_group, shift=UP * 0.2), Write(eq1), run_time=1.6)
-        self.wait_until(beats["log_intro"]["start"])
+        # --- I_c = i_c * A_c ---
+        self.play(FadeOut(key_group, shift=UP * 0.2), Write(eq1), run_time=1.5)
+        self.wait_until(beats["prop2"]["start"])
 
-        # --- BEAT 6-7: LOGARITHM TRANSFORMATION ---
-        self.play(Indicate(x_lbl, color=GOLD_HI), run_time=1.1)
+        # --- PRODUCT RULE OF LOGARITHMS ---
+        self.play(FadeIn(log_rule_box, shift=DOWN * 0.15), run_time=1.4)
         self.wait_until(beats["eq2"]["start"])
 
-        self.play(TransformFromCopy(eq1, eq2), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=2.0)
+        self.play(FadeOut(log_rule_box), TransformFromCopy(eq1, eq2), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=1.8)
         self.wait_until(beats["morph_10"]["start"])
 
-        # --- BEAT 8-9: 10x BRONZE CATHODE MORPH (+1 DECADE) ---
-        self.play(ratio_tracker.animate.set_value(10.0), run_time=3.8, rate_func=smooth)
+        # --- 10x CATHODE MORPH (+1 DECADE) ---
+        self.play(ratio_tracker.animate.set_value(10.0), run_time=3.6, rate_func=smooth)
         self.wait_until(beats["morph_100"]["start"])
 
-        # --- BEAT 10-11: 100x BRONZE CATHODE MORPH (+2 DECADES) + TAKEAWAY ---
-        self.play(ratio_tracker.animate.set_value(100.0), run_time=3.6, rate_func=smooth)
+        # --- 100x CATHODE MORPH (+2 DECADES) ---
+        self.play(ratio_tracker.animate.set_value(100.0), run_time=3.5, rate_func=smooth)
         self.wait_until(beats["takeaway"]["start"])
 
         takeaway = Text("100× Cathode Area  →  +2.0 Decades Right  →  ~12× Faster Bolt Dissolution", font_size=20, weight=BOLD, color=ORANGE_A).to_edge(DOWN, buff=0.18)

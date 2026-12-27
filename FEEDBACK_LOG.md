@@ -102,3 +102,18 @@
   2. Added an animated color-coded Variable Key to `scripts/manim_area_ratio.py` and wired both Manim scenes to sync directly to `/tmp/manim_vhs/vhs_timings.json`.
   3. Updated Europa (`mission08_europa/index.html`, `mission08_europa/engine.js`, `shared/echem_plots.js`, `voices/m08_intro.mp3`, `voices/m08_h2s_trap.mp3`) to explicitly define **K<sub>I</sub>** (Mode-I crack-tip stress intensity factor, MPa√m), **SCC** (Stress Corrosion Cracking), and **K<sub>ISCC</sub>** (cracking threshold), fixed literal `_` underscores in live HUD readouts, moved `K_I / K_ISCC` clear of the feedback pill, and fixed `Pourbaix` pronunciation in `m08_intro.mp3`.
 - **Status:** `FIXED & PUSHED LIVE`
+
+
+### FB-010 · Chat Critique (2026-12-26 20:23 EST)
+- **Page / Part:** Classroom VHS Tape 01 & 02 + Classroom Wall Clock
+- **From:** Anthony (in-chat)
+- **Critique:**
+  1. Tape 01 opening ran together (`"...making a bronze flange larger shift..."` had no pause after `larger`) — fix intra-sentence pacing across both tapes.
+  2. Missing real-world context on Tape 01: `"a bronze flange"` with what, doing what? Explain the steel-bolt + bronze-flange seawater galvanic couple up front.
+  3. Explicitly name the **Product Rule of Logarithms** ($\log(a \cdot b) = \log(a) + \log(b)$) in both narration and on-screen derivation.
+  4. The classroom wall clock showed a frozen painted time instead of the user's real local time (e.g., Eastern Time).
+- **Action Taken:**
+  1. Added concrete real-world setup to both Manim videos (`Steel Bolt in a Bronze Seawater Flange` in Tape 1; `Stainless Steel Pitting in Seawater` in Tape 2) and split long sentences into atomic phrases with clean intra-sentence breaths (including an explicit pause after *"larger"* and separate vertical/horizontal axis beats on Tape 2).
+  2. Explicitly named and animated the **Product Rule of Logarithms** ($\log_{10}(a \cdot b) = \log_{10}(a) + \log_{10}(b)$) in Tape 1 (`109.2s`) and Tape 2 (`97.4s`), verified by listening and frame inspection.
+  3. Built a live real-time analog Wall Clock canvas (`#wall-clock-cv`) pixel-locked directly over the classroom wall clock in `shared/vhs_tv.js` driven by `new Date()` (user's exact local timezone, e.g. Eastern Time, with live hour, minute, and ticking red second hand + click readout).
+- **Status:** `FIXED & PUSHED LIVE`

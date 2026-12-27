@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate 3Blue1Brown-paced Anthony Qwen3-TTS narration for classroom Manim videos.
-Defines every variable explicitly (capital I = total current, lowercase i = current density,
-capital A = surface area; E_corr, E_pit, E_rp) with generous pauses so equations and graphs breathe."""
+Includes concrete real-world engineering context up front, atomic spoken phrases with
+intentional intra-sentence breaths, explicit symbol definitions (capital I vs lowercase i
+vs capital A), and explicit Product Rule of Logarithms derivation."""
 import json
 import os
 from math import gcd
@@ -23,33 +24,41 @@ LIVELY_WAV = Path("/Users/anthonydimascio/Projects/corrosion-game/voices/m04_09_
 LIVELY_TXT = "Yes, nice work! You held every single zone inside its passive window all the way down to four hundred twenty meters. Now that is real corrosion engineering!"
 MODEL_ID = str(Path.home() / ".cache/huggingface/hub/models--mlx-community--Qwen3-TTS-12Hz-1.7B-Base-bf16/snapshots/a6eb4f68e4b056f1215157bb696209bc82a6db48")
 
-# 3Blue1Brown-style pacing: atomic clauses, explicit symbol definitions, real visual breathing room!
 TAPES = {
     "vhs_tape01_paced.wav": [
-        # (beat_key, spoken_text, trailing_pause_sec)
-        ("hook",      "Why does making a bronze flange larger shift the Evans curve to the right?", 1.85),
-        ("def_I",     "First, let's be clear about the symbols. Capital I is total current, measured in amps.", 1.50),
-        ("def_i",     "Lowercase i is current density. That is the current per unit area, in amps per square centimeter.", 1.60),
-        ("def_A",     "And capital A is the exposed surface area of the metal.", 1.50),
-        ("eq1",       "So total cathodic current, capital I, equals lowercase i multiplied by capital A.", 2.40),
-        ("log_intro", "Now, the horizontal axis on an Evans diagram is logarithmic. Taking the base-ten logarithm of both sides turns multiplication into addition.", 1.45),
-        ("eq2",       "Log of capital I... equals log of lowercase i... plus log of capital A.", 2.80),
-        ("morph_10",  "Watch what happens as the bronze cathode grows ten times wider than the steel bolt.", 1.35),
-        ("log_10",    "Because the base-ten log of ten is plus one, that entire cathodic line shifts one full decade to the right.", 2.60),
+        ("ctx1",      "Imagine a carbon steel bolt, holding together a bronze seawater pipe flange on a ship.", 1.10),
+        ("ctx2",      "Both metals sit in salty seawater and touch electrically, forming a galvanic couple.", 1.05),
+        ("ctx3",      "The steel bolt is the anode that corrodes, while the bronze flange is the cathode reducing dissolved oxygen.", 1.60),
+        ("hook1",     "Now here is the surprising part.", 0.65),
+        ("hook2",     "When you make that bronze flange larger,", 0.48),
+        ("hook3",     "why does its cathodic Evans curve shift to the right?", 1.90),
+        ("def_I",     "First, let's check the symbols. Capital I is total current, measured in amps.", 1.45),
+        ("def_i",     "Lowercase i is current density — the current per unit area, in amps per square centimeter.", 1.55),
+        ("def_A",     "And capital A is the exposed surface area of the bronze.", 1.45),
+        ("eq1",       "So total cathodic current, capital I, equals lowercase i multiplied by capital A.", 2.35),
+        ("prop1",     "Now remember, the horizontal axis on an Evans diagram is logarithmic.", 1.10),
+        ("prop2",     "By the product rule of logarithms, the log of a product equals the sum of the logs.", 1.90),
+        ("eq2",       "So log of capital I... equals log of lowercase i... plus log of capital A.", 2.75),
+        ("morph_10",  "Watch what happens as that bronze flange grows ten times wider than the steel bolt.", 1.25),
+        ("log_10",    "Since the base-ten log of ten is plus one, that entire cathodic line shifts one full decade to the right.", 2.55),
         ("morph_100", "At one hundred times the area, log of one hundred is plus two — two full decades to the right.", 1.65),
-        ("takeaway",  "That pulls the steel bolt to a higher coupled potential, and drives it to dissolve about twelve times faster.", 2.80),
+        ("takeaway",  "That pulls the steel bolt to a higher coupled potential, driving it to dissolve about twelve times faster.", 2.70),
     ],
     "vhs_tape02_paced.wav": [
-        ("hook",      "How can you tell from a cyclic polarization scan whether a corrosion pit will keep growing, or heal itself?", 1.85),
-        ("axes",      "On the vertical axis is electrical potential, capital E. On the horizontal axis is the log of lowercase i, the current density.", 1.75),
-        ("ecorr",     "And this dashed gold line is E corr — the open-circuit corrosion potential of the alloy.", 1.75),
-        ("fwd_scan",  "During the forward scan upward, the passive oxide film keeps current density tiny... until chloride ions break through at the pitting potential, E pit.", 2.60),
+        ("ctx1",      "Picture a stainless steel hull or heat exchanger sitting in salty seawater.", 1.10),
+        ("hook",      "How can you tell from a cyclic polarization scan whether a tiny corrosion pit will keep growing, or heal itself?", 1.85),
+        ("axis_y",    "On the vertical axis is electrical potential, capital E, in volts.", 1.20),
+        ("axis_x",    "On the horizontal axis is the base-ten log of lowercase i — the current density.", 1.55),
+        ("ecorr",     "And this dashed gold line is E corr — the alloy's natural open-circuit corrosion potential.", 1.70),
+        ("fwd_scan",  "During the forward scan upward, a thin passive oxide film keeps current density tiny.", 1.05),
+        ("epit",      "Until chloride ions punch through that oxide, at the pitting potential, E pit.", 2.45),
         ("rev_intro", "Now we reverse the voltage scan back downward.", 1.45),
-        ("pos_hyst",  "If the dashed return curve swings to the right — meaning higher current density than on the forward scan — that is positive hysteresis.", 2.30),
-        ("pos_erp",   "Acidic chloride trapped inside the pit blocks the oxide from healing. So the repassivation potential, E r p, drops below E corr... and active pits keep growing.", 2.80),
-        ("neg_intro", "Now switch to a molybdenum-bearing alloy, like Alloy six twenty five.", 1.50),
-        ("neg_hyst",  "The reverse scan drops to the left instead — lower current density — which is negative hysteresis.", 2.10),
-        ("neg_erp",   "Here, the repassivation potential E r p stays well above E corr, so any small surface scratch heals itself right back over.", 2.80),
+        ("pos_hyst",  "If the dashed return curve swings to the right — higher current density than on the way up — that is positive hysteresis.", 2.20),
+        ("pos_erp",   "Acidic chloride trapped inside the pit keeps the oxide from healing.", 0.95),
+        ("pos_grow",  "So the repassivation potential, E r p, falls below E corr... and active pits keep growing.", 2.70),
+        ("neg_intro", "Now switch to a molybdenum-bearing alloy, like Alloy six twenty five.", 1.45),
+        ("neg_hyst",  "The return curve drops to the left instead — lower current density — which is negative hysteresis.", 2.05),
+        ("neg_erp",   "Here, the repassivation potential E r p stays well above E corr, so any small scratch heals itself right back over.", 2.70),
     ]
 }
 
@@ -72,7 +81,7 @@ def main():
         print(f"--- Generating {fname} ---", flush=True)
         for idx, (key, text, pause_s) in enumerate(beats):
             chunks = []
-            for res in model.generate(text=text, ref_audio=ref_mx, ref_text=LIVELY_TXT, lang_code="English", temperature=0.94):
+            for res in model.generate(text=text, ref_audio=ref_mx, ref_text=LIVELY_TXT, lang_code="English", temperature=0.93):
                 chunks.append(np.asarray(res.audio))
                 sr = res.sample_rate
             seg = np.concatenate(chunks)

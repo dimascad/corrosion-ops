@@ -96,13 +96,13 @@ window.CorrVHSTV = (function () {
       code: "TAPE 01",
       label: "Area Ratio & Logarithm Shift",
       subHtml: "log I = log i + log A",
-      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=3`
+      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=4`
     },
     hyst: {
       code: "TAPE 02",
       label: "CPP Hysteresis (+ vs −)",
       subHtml: "E<sub>pit</sub> vs E<sub>rp</sub> Repassivation",
-      mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4?v=3`
+      mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4?v=4`
     }
   };
 
@@ -270,6 +270,13 @@ window.CorrVHSTV = (function () {
         position: absolute; left: 7%; top: 4%; width: 84%; height: 74%;
         border-radius: 50%; pointer-events: none;
         box-shadow: inset -4px -5px 10px rgba(15, 35, 45, 0.55), 0 0 6px rgba(0,0,0,0.3);
+      }
+
+      /* LIVE REAL-TIME SCHOOLHOUSE WALL CLOCK (EXACT USER LOCAL TIMEZONE!) */
+      #wall-clock-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        border-radius: 50%; pointer-events: none;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.38);
       }
 
       /* FLOOR-LOCKED PERSPECTIVE ROLLING CART INSIDE 16:9 PROP LAYER!
@@ -534,6 +541,10 @@ window.CorrVHSTV = (function () {
 
         <!-- PIXEL-LOCKED 16:9 FRAME: PROPS + FLOOR-LOCKED AV CART STAY ALIGNED ON EVERY SCREEN! -->
         <div class="prop-layer" id="prop-layer">
+          <div class="c-hotspot" style="left:47.42%;top:10.78%;width:5.10%;height:9.08%;border-radius:50%;" onclick="CorrVHSTV._clickClock()">
+            <canvas id="wall-clock-cv" width="140" height="140"></canvas>
+            <span class="c-tip">🕒 Live Local Time</span>
+          </div>
           <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;" onclick="CorrVHSTV._clickGlobe()">
             <canvas id="globe-spin-cv" width="140" height="140"></canvas>
             <span class="prop-ping"></span>
@@ -1022,6 +1033,9 @@ window.CorrVHSTV = (function () {
       drawGlobe3D();
     }
 
+    // 3b. Live Real-Time Classroom Wall Clock (exact user local timezone!)
+    drawWallClock();
+
     // 4. CRT Snow Static flicker on tape insert
     const scv = document.getElementById("vhs-static-cv");
     if (scv) {
@@ -1120,6 +1134,71 @@ window.CorrVHSTV = (function () {
     }, 620);
   }
 
+  function drawWallClock() {
+    const c = document.getElementById("wall-clock-cv");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height, cx = w / 2, cy = h / 2, r = w * 0.46;
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer charcoal schoolhouse bezel + warm cream dial matching classroom sunlight
+    ctx.fillStyle = "#2f3134";
+    ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2); ctx.fill();
+    const dialG = ctx.createRadialGradient(cx - 8, cy - 8, 6, cx, cy, r);
+    dialG.addColorStop(0, "#fdf8e6");
+    dialG.addColorStop(1, "#e7dcc0");
+    ctx.fillStyle = dialG;
+    ctx.beginPath(); ctx.arc(cx, cy, r - 3, 0, Math.PI * 2); ctx.fill();
+
+    // 60 minute ticks + 12 numerals
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2 - Math.PI / 2;
+      const major = i % 5 === 0;
+      ctx.strokeStyle = major ? "#2b2d30" : "rgba(43,45,48,0.45)";
+      ctx.lineWidth = major ? 2.4 : 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * (r - (major ? 10 : 7)), cy + Math.sin(a) * (r - (major ? 10 : 7)));
+      ctx.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4));
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#232528";
+    ctx.font = "bold 13px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let n = 1; n <= 12; n++) {
+      const a = (n / 12) * Math.PI * 2 - Math.PI / 2;
+      ctx.fillText(String(n), cx + Math.cos(a) * (r - 20), cy + Math.sin(a) * (r - 20));
+    }
+
+    // Real user local time (e.g. Eastern Time)
+    const now = new Date();
+    const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    const min = now.getMinutes() + sec / 60;
+    const hr = (now.getHours() % 12) + min / 60;
+
+    // Hour hand
+    const hAng = (hr / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = "#1f2124"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hAng) * (r * 0.50), cy + Math.sin(hAng) * (r * 0.50)); ctx.stroke();
+
+    // Minute hand
+    const mAng = (min / 60) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = "#1f2124"; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mAng) * (r * 0.72), cy + Math.sin(mAng) * (r * 0.72)); ctx.stroke();
+
+    // Red second hand
+    const sAng = (Math.floor(sec) / 60) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = "#c9302c"; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx - Math.cos(sAng) * 10, cy - Math.sin(sAng) * 10);
+    ctx.lineTo(cx + Math.cos(sAng) * (r * 0.78), cy + Math.sin(sAng) * (r * 0.78));
+    ctx.stroke();
+
+    // Center cap
+    ctx.fillStyle = "#232528";
+    ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     const q = new URLSearchParams(window.location.search).get("vhs");
     if (q && TAPES[q]) setTimeout(() => openTV(q), 120);
@@ -1152,6 +1231,24 @@ window.CorrVHSTV = (function () {
       if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
       startRollTo(cartParked ? 0.0 : 1.0, 0, 1400);
       document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ Roll Cart Forward" : "↕ Park Cart Back";
+    },
+    _clickClock() {
+      playFoley("tap", 0.5);
+      const now = new Date();
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local Time";
+      const str = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" });
+      const gt = document.getElementById("globe-toast");
+      if (gt) {
+        gt.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:15px;color:#ffd166;">🕒 Classroom Wall Clock (Live)</strong>
+            <button style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;" onclick="document.getElementById('globe-toast').classList.remove('show')">✕</button>
+          </div>
+          <div style="font-size:14px;color:#38d6ff;font-weight:800;margin-bottom:6px;">${str} · ${tz}</div>
+          <div style="font-size:13px;line-height:1.5;color:#e2e8f0;">Synced live to your computer's local clock. In Faraday's Law (<b>m = I·t·M / nF</b>), time <b>t</b> runs non-stop — every second an unprotected anode sits in seawater, metal keeps dissolving!</div>
+        `;
+        gt.classList.add("show");
+      }
     },
     _clickGlobe() {
       globeVel = 0.24; // visible 3+ second continental rotation with inertia!

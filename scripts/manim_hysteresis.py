@@ -1,6 +1,7 @@
 """3Blue1Brown-paced Manim explainer: Positive vs. Negative CPP Hysteresis.
-Reads exact measured narration timestamps from /tmp/manim_vhs/vhs_timings.json so every
-axis definition, E_corr, E_pit, E_rp, and reverse-scan loop lands right on cue."""
+Reads exact measured narration timestamps from /tmp/manim_vhs/vhs_timings.json.
+Opens with concrete stainless-steel seawater context, introduces E and log(i) axes separately,
+defines E_corr, E_pit, and E_rp cleanly with zero disappearing labels."""
 import json
 from pathlib import Path
 from manim import *
@@ -31,7 +32,7 @@ class CPPHysteresisExplainer(Scene):
         beats, total_dur = load_beats()
 
         title = Text("Cyclic Polarization: Positive vs. Negative Hysteresis", font_size=33, weight=BOLD, color=WHITE).to_edge(UP, buff=0.28)
-        sub = Text("McCafferty Ch. 8  ·  Does a Pit Keep Growing, or Self-Heal?", font_size=19, color=GOLD_HI).next_to(title, DOWN, buff=0.09)
+        sub = Text("McCafferty Ch. 8  ·  Stainless Steel Pitting in Seawater", font_size=19, color=GOLD_HI).next_to(title, DOWN, buff=0.09)
 
         X_MIN, Y_MIN = -7.0, -0.3
         axes = Axes(
@@ -72,26 +73,28 @@ class CPPHysteresisExplainer(Scene):
         epit_dot = Dot(pt(-5.8, 0.55), color=ORANGE_A, radius=0.095)
         epit_lbl = MathTex(r"E_{\text{pit}}", font_size=24, color=ORANGE_A).next_to(epit_dot, UL, buff=0.10)
 
-        # --- BEAT 1: HOOK ---
+        # --- CONTEXT + HOOK ---
         self.play(Write(title), FadeIn(sub), run_time=1.5)
-        self.wait_until(beats["axes"]["start"])
+        self.wait_until(beats["axis_y"]["start"])
 
-        # --- BEAT 2: EXPLAIN AXES (E and log lowercase i) ---
-        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), run_time=1.3)
-        self.play(Write(y_lbl), run_time=1.0)
-        self.play(Write(x_lbl), run_time=1.1)
+        # --- SEPARATE Y-AXIS & X-AXIS REVEALS ---
+        self.play(Create(axes), FadeIn(y_ticks), Write(y_lbl), run_time=1.4)
+        self.wait_until(beats["axis_x"]["start"])
+
+        self.play(FadeIn(x_ticks), Write(x_lbl), run_time=1.4)
         self.wait_until(beats["ecorr"]["start"])
 
-        # --- BEAT 3: E_corr LINE ---
-        self.play(Create(ecorr_line), Write(ecorr_lbl), run_time=1.6)
+        # --- E_corr ---
+        self.play(Create(ecorr_line), Write(ecorr_lbl), run_time=1.5)
         self.wait_until(beats["fwd_scan"]["start"])
 
-        # --- BEAT 4: FORWARD SCAN & E_pit ---
-        self.play(Create(fwd_curve), run_time=3.2)
+        # --- FORWARD SCAN & E_pit ---
+        self.play(Create(fwd_curve), run_time=2.8)
+        self.wait_until(beats["epit"]["start"])
         self.play(FadeIn(epit_dot), Write(epit_lbl), run_time=1.2)
         self.wait_until(beats["pos_hyst"]["start"])
 
-        # --- BEAT 5-7: POSITIVE HYSTERESIS ---
+        # --- POSITIVE HYSTERESIS ---
         pos_pts = [
             pt(-2.5, 0.86),
             pt(-2.8, 0.48),
@@ -110,13 +113,13 @@ class CPPHysteresisExplainer(Scene):
             MathTex(r"E_{\text{rp}} < E_{\text{corr}} \;\rightarrow\; \text{PITS GROW}", font_size=24, color=GOLD_HI).shift(DOWN * 1.3),
         ).move_to(RIGHT * 3.9 + DOWN * 0.25)
 
-        self.play(Create(pos_rev), FadeIn(card_pos, shift=LEFT * 0.3), run_time=2.8)
-        self.wait_until(beats["pos_erp"]["start"])
+        self.play(Create(pos_rev), FadeIn(card_pos, shift=LEFT * 0.3), run_time=2.6)
+        self.wait_until(beats["pos_grow"]["start"])
 
-        self.play(FadeIn(erp_pos_dot), Write(erp_pos_lbl), run_time=1.4)
+        self.play(FadeIn(erp_pos_dot), Write(erp_pos_lbl), run_time=1.3)
         self.wait_until(beats["neg_hyst"]["start"])
 
-        # --- BEAT 8-10: NEGATIVE HYSTERESIS (ALLOY 625) ---
+        # --- NEGATIVE HYSTERESIS (ALLOY 625) ---
         neg_pts = [
             pt(-2.5, 0.86),
             pt(-4.6, 0.72),
@@ -140,7 +143,7 @@ class CPPHysteresisExplainer(Scene):
             Transform(erp_pos_dot, erp_neg_dot),
             Transform(erp_pos_lbl, erp_neg_lbl),
             FadeTransform(card_pos, card_neg),
-            run_time=3.2
+            run_time=3.0
         )
         self.wait_until(beats["neg_erp"]["start"])
         self.play(erp_pos_lbl.animate.scale(1.12), rate_func=there_and_back, run_time=1.1)
