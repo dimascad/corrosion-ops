@@ -31,12 +31,19 @@
 
   const A = {
     started: false,
+    stage: 1,           // 1 = Handheld Eddy-Current NDT Scan, 2 = Break SCC Triad, 3 = 3.2g Storm Flight
     flightActive: false,
     ended: false,
     scope: "dadt",
     time: 0,
     flightTime: 0,
     flightDur: 28,
+
+    // Stage 1: Interactive Handheld Eddy-Current NDT Probe!
+    probeX: 220,
+    crackTargetX: 575,
+    ndtLock: 0,
+    draggingProbe: false,
 
     temper: "t6",
     shotPeen: false,    // -9.5 MPa√m compressive surface stress relief!
@@ -94,7 +101,7 @@
     const bay = document.getElementById("comms-bay");
     bay.classList.toggle("mentor-active", Boolean(isMentor));
     document.getElementById("comms-speaker").textContent = isMentor ? "ANTHONY // LEAD ENGINEER" : "CORR-COMP // AERO-LAB";
-    document.getElementById("comms-state").textContent = isMentor ? "MENTOR INTERCOM" : "af_alloy";
+    document.getElementById("comms-state").textContent = isMentor ? "MENTOR INTERCOM" : "LAB VOICE";
     document.getElementById("comms-state").style.color = isMentor ? "var(--gold)" : "var(--teal)";
     if (clipId) CorrAudio.speak(clipId);
   }
@@ -103,14 +110,39 @@
     CorrAudio.sfxWake();
     A.started = true;
     document.getElementById("ov-start").classList.add("hidden");
-    document.getElementById("step-1").className = "st-chip done";
-    document.getElementById("step-2").className = "st-chip active";
     renderWorkBay();
     say(
-      `<b>Metallography Live!</b> Look at the microscope inset: <b>7075-T6</b> has continuous anodic MgZn₂ films along its grain boundaries—K<sub>I</sub> exceeds K<sub>ISCC</sub>! Break the SCC Triad, then test the wing in a 3.2g coastal salt storm.`,
+      `<b>Stage 1 — Wright-Patterson Hangar NDT Scan:</b> Drag the glowing <b>Eddy-Current NDT Probe</b> across the 7075-T6 wing spar cutaway above (or slide station) to locate the hidden intergranular SCC crack!`,
       "m06_intro"
     );
   };
+
+  window.setProbeX = function (v) {
+    A.probeX = Math.max(130, Math.min(820, parseFloat(v)));
+    const dist = Math.abs(A.probeX - A.crackTargetX);
+    if (dist < 28 && A.stage === 1) {
+      A.ndtLock = 100;
+      A.stage = 2;
+      CorrAudio.sfxLockChime();
+      document.getElementById("step-1").className = "st-chip done";
+      document.getElementById("step-2").className = "st-chip active";
+      say(`<b>Intergranular SCC Crack Pinpointed at Station 142 (1.2 mm)!</b> Inspect the 500× SEM inset: continuous MgZn₂ films let cracks race along 7075-T6 grain boundaries. Break the <b>SCC Triad</b> before launching the 3.2g storm flight!`);
+      renderWorkBay();
+    }
+  };
+
+  cv.addEventListener("mousedown", e => {
+    if (!A.started || A.stage !== 1) return;
+    const rect = cv.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    if (mx >= 100 && mx <= 860) { A.draggingProbe = true; setProbeX(mx); }
+  });
+  window.addEventListener("mousemove", e => {
+    if (!A.draggingProbe || A.stage !== 1) return;
+    const rect = cv.getBoundingClientRect();
+    setProbeX((e.clientX - rect.left) * (W / rect.width));
+  });
+  window.addEventListener("mouseup", () => { A.draggingProbe = false; });
 
   window.setScope = function (m) {
     A.scope = m;
@@ -170,6 +202,26 @@
   function renderWorkBay() {
     const tp = TEMPERS[A.temper];
     document.getElementById("hud-ys").textContent = `${tp.ys} MPa`;
+    if (A.stage === 1) {
+      const dist = Math.abs(A.probeX - A.crackTargetX);
+      const sig = Math.round(Math.max(4, 100 * Math.exp(-Math.pow(dist / 65, 2))));
+      document.getElementById("work-bay").innerHTML = `
+        <div class="bay-hdr">
+          <span>STAGE 1 // HANDHELD EDDY-CURRENT NDT SCAN (WRIGHT-PATTERSON AFB)</span>
+          <span style="font-family:var(--mono);font-size:10px;color:var(--cyan);">IMPEDANCE ECHO: ${sig}%</span>
+        </div>
+        <div class="ctrl-card" style="grid-column:span 2;">
+          <div class="ctrl-top">Drag the glowing Eddy-Current Probe along the Wing Spar Cutaway above to locate the hidden SCC crack! <span>STA ${Math.round(A.probeX * 0.25)}</span></div>
+          <input class="lcars-slider" type="range" min="130" max="820" step="2" value="${A.probeX}" oninput="setProbeX(this.value)" />
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#cbd5e1;margin-top:4px;">
+            <span>Root Bay (STA 32)</span>
+            <span style="color:${sig > 60 ? '#ff4769' : '#38d6ff'};font-weight:800;">${sig > 60 ? '⚠ STRONG INTERGRANULAR CRACK ECHO!' : 'Sweep slowly across mid-spar fastener bays...'}</span>
+            <span>Outboard Tip (STA 205)</span>
+          </div>
+        </div>
+      `;
+      return;
+    }
     document.getElementById("work-bay").innerHTML = `
       <div class="bay-hdr">
         <span>BREAK THE SCC TRIAD // MICROSTRUCTURE × STRESS × Cl⁻ ENVIRONMENT</span>
@@ -271,7 +323,7 @@
     document.getElementById("hud-a").style.color = A.crackMm < 3 ? "var(--teal)" : A.crackMm < 6 ? "var(--amber)" : "var(--danger)";
     document.getElementById("fh-mode").textContent = A.flightActive ? "LIVE 3.2G COASTAL STORM PULL-UP!" : "HANGAR BENCH // METALLOGRAPHY";
     document.getElementById("fh-load").textContent = `Load: ${r.gNow.toFixed(2)}g (${Math.round(r.nominalStress)} MPa) · Cl⁻ Mist`;
-    document.getElementById("fh-k").textContent = `K_I: ${r.kEff.toFixed(1)} vs K_ISCC: ${r.kIsccEff.toFixed(1)} MPa√m`;
+    document.getElementById("fh-k").innerHTML = `K<sub>I</sub>: ${r.kEff.toFixed(1)} vs K<sub>ISCC</sub>: ${r.kIsccEff.toFixed(1)} MPa√m`;
     document.getElementById("fh-time").textContent = A.flightActive ? `STORM REMAINING: ${Math.max(0, Math.ceil(A.flightDur - A.flightTime))}s` : (r.safe ? "✓ SCC TRIAD BROKEN — READY FOR FLIGHT" : "⚠ SCC ACTIVE — MODIFY TEMPER / STRESS");
 
     document.getElementById("led-micro").style.background = r.tp.gbCont ? "#ff4769" : "#2ee8a5";
@@ -292,10 +344,98 @@
   // RENDERER: PAINTED WING + LIVE ZOOMED GRAIN-BOUNDARY MICROSCOPE INSET!
   // ===========================================================================
   function renderScene() {
-    if (bgReady) ctx.drawImage(bgImg, 0, 0, W, H);
-    else { ctx.fillStyle = "#12243f"; ctx.fillRect(0, 0, W, H); }
-
     const r = evaluate();
+    const t = A.time;
+    ctx.clearRect(0, 0, W, H);
+
+    // Crisp 2D Wright-Patterson Aerospace Engineering Cutaway Backdrop (Zero AI plastic!)
+    const skyG = ctx.createLinearGradient(0, 0, 0, H);
+    if (A.flightActive) {
+      skyG.addColorStop(0, "#0b1a36"); skyG.addColorStop(0.55, "#153257"); skyG.addColorStop(1, "#071426");
+    } else {
+      skyG.addColorStop(0, "#081226"); skyG.addColorStop(0.6, "#101f3d"); skyG.addColorStop(1, "#091120");
+    }
+    ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
+
+    // Subtle CAD blueprint grid lines
+    ctx.strokeStyle = "rgba(56, 214, 255, 0.06)"; ctx.lineWidth = 1;
+    for (let gx = 0; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+    for (let gy = 0; gy < H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+    // Live Wing-Box Cutaway Structure flexing realistically with g-Load!
+    const flex = (r.gNow - 1.0) * 14 + (A.flightActive ? Math.sin(t * 10) * 3.5 : 0);
+    ctx.save();
+    // Outer wing aerodynamic fairing silhouette
+    const skinG = ctx.createLinearGradient(0, 120, 0, 360);
+    skinG.addColorStop(0, "#475569"); skinG.addColorStop(0.5, "#334155"); skinG.addColorStop(1, "#1e293b");
+    ctx.fillStyle = skinG; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(80, 155);
+    ctx.quadraticCurveTo(470, 138 - flex * 0.4, 880, 178 - flex);
+    ctx.lineTo(880, 315 - flex);
+    ctx.quadraticCurveTo(470, 355 - flex * 0.4, 80, 352);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Cutaway inspection window revealing internal 7075 I-Beam Main Spar & Ribs!
+    ctx.fillStyle = "#0a1324";
+    ctx.beginPath();
+    ctx.roundRect(116, 174 - flex * 0.3, 730, 152, 12);
+    ctx.fill(); ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // Vertical structural ribs (extra rib highlights when Spar Rib Reinforcement enabled!)
+    for (let rx = 175; rx <= 795; rx += 102) {
+      ctx.fillStyle = A.ribReinforce ? "#38bdf8" : "#334155";
+      ctx.fillRect(rx - 5, 178 - flex * 0.3, 10, 144);
+    }
+
+    // 7075 Aluminum Main I-Beam Spar Cap & Web
+    const sparCol = A.temper === "t73" ? "#34d399" : A.temper === "t76" ? "#60a5fa" : "#cbd5e1";
+    ctx.fillStyle = sparCol;
+    ctx.fillRect(122, 204 - flex * 0.3, 718, 20); // Upper cap
+    ctx.fillRect(122, 282 - flex * 0.3, 718, 20); // Lower tension cap
+    ctx.fillStyle = A.inhibitor ? "rgba(250, 204, 21, 0.35)" : "rgba(148, 163, 184, 0.25)";
+    ctx.fillRect(122, 224 - flex * 0.3, 718, 58); // Spar web (Cerium yellow-green primer tint!)
+
+    // Rivet fastener line along lower tension spar cap
+    for (let fx = 148; fx <= 815; fx += 38) {
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(fx, 292 - flex * 0.3, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Glowing crack hotspot at Station 142 (revealed once NDT scans it or in Stage 2+!)
+    const crackY = 282 - flex * 0.3;
+    if (A.stage >= 2 || Math.abs(A.probeX - A.crackTargetX) < 55) {
+      ctx.strokeStyle = r.sccActive ? "#ff4769" : "#2ee8a5"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(A.crackTargetX, crackY + 20);
+      ctx.lineTo(A.crackTargetX - 6, crackY + 8);
+      ctx.lineTo(A.crackTargetX + 5, crackY - A.crackMm * 2.5);
+      ctx.stroke();
+      ctx.strokeStyle = r.sccActive ? "rgba(255,71,105,0.65)" : "rgba(46,232,165,0.65)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(A.crackTargetX, crackY + 4, 20 + Math.sin(t * 6) * 4, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Stage 1: Draggable Handheld Eddy-Current NDT Probe!
+    if (A.stage === 1) {
+      const dist = Math.abs(A.probeX - A.crackTargetX);
+      const sig = Math.exp(-Math.pow(dist / 65, 2));
+      const py = 250 - flex * 0.3;
+      // Glowing eddy-current field rings
+      ctx.strokeStyle = sig > 0.55 ? "#ff4769" : "#c78aff"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(A.probeX, py + 38, 12 + sig * 18, 0, Math.PI * 2); ctx.stroke();
+      // Probe housing
+      ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(A.probeX - 18, py - 24, 36, 54, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = sig > 0.55 ? "#ff4769" : "#38d6ff";
+      ctx.fillRect(A.probeX - 11, py - 14, 22, 16);
+      ctx.fillStyle = "#ffd166"; ctx.font = "bold 9px SF Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText("NDT PROBE", A.probeX, py - 32);
+    }
+
+    // Spar info plate
+    ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px SF Mono, monospace"; ctx.textAlign = "left";
+    ctx.fillText(`WRIGHT-PATTERSON WING BOX CUTAWAY · ${r.tp.name} · ${A.inhibitor ? "CERIUM PRIMER ON" : "BARE Cl⁻ EXPOSED"}`, 124, 164 - flex * 0.3);
+    ctx.restore();
 
     // Salt mist streaks rushing across the wing
     ctx.strokeStyle = "rgba(215, 245, 255, 0.25)";
@@ -308,11 +448,11 @@
     const mx = 940, my = 205, mw = 310, mh = 235;
     // Callout leader line from wing spar cutaway to microscope!
     ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
-    ctx.beginPath(); ctx.moveTo(575, 255); ctx.lineTo(mx, my + 60); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(575, 282 - flex * 0.3); ctx.lineTo(mx, my + 60); ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.save();
-    ctx.fillStyle = "rgba(8, 15, 34, 0.92)";
+    ctx.fillStyle = "rgba(8, 15, 34, 0.94)";
     ctx.strokeStyle = r.safe ? "#2ee8a5" : "#ff4769";
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 16); ctx.fill(); ctx.stroke();

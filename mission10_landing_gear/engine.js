@@ -43,7 +43,11 @@
     steel: "s300m",
     coat: "cd",
     baked: false,       // 190°C 24-hr post-plating hydrogen relief bake!
+    bakingProg: 0,      // Animated 190°C oven thermal ramp (0 -> 1)
+    bakingActive: false,
     washdown: false,    // Fresh-water urea/Cl- rinse + barrier sealant!
+    sprayProg: 0,       // Animated washdown spray jet (0 -> 1)
+    spraying: false,
 
     trapSpoken: false,
     hAtoms: []
@@ -73,7 +77,7 @@
     const bay = document.getElementById("comms-bay");
     bay.classList.toggle("mentor-active", Boolean(isMentor));
     document.getElementById("comms-speaker").textContent = isMentor ? "ANTHONY // LEAD ENGINEER" : "CORR-COMP // NAVAL AERO";
-    document.getElementById("comms-state").textContent = isMentor ? "MENTOR INTERCOM" : "af_alloy";
+    document.getElementById("comms-state").textContent = isMentor ? "MENTOR INTERCOM" : "LAB VOICE";
     document.getElementById("comms-state").style.color = isMentor ? "var(--gold)" : "var(--teal)";
     if (clipId) CorrAudio.speak(clipId);
   }
@@ -96,7 +100,31 @@
 
   window.setSteel = function (s) { L.steel = s; CorrAudio.sfxInstall(); renderWorkBay(); };
   window.setCoat = function (c) { L.coat = c; CorrAudio.sfxInstall(); renderWorkBay(); };
-  window.toggleOpt = function (p) { L[p] = !L[p]; CorrAudio.sfxInstall(); renderWorkBay(); };
+  window.toggleOpt = function (p) {
+    if (p === "baked" && !L.baked) {
+      L.bakingActive = true; L.bakingProg = 0.01; CorrAudio.sfxScan();
+      say(`<b>190 °C × 24-hr Hydrogen Relief Oven Engaged!</b> Watch the thermal ramp bake diffusible atomic H out of the steel lattice!`);
+      renderWorkBay(); return;
+    }
+    if (p === "washdown" && !L.washdown) {
+      L.spraying = true; L.sprayProg = 0.01; CorrAudio.sfxInstall();
+      say(`<b>Flight-Deck Fresh-Water Washdown &amp; Sealer Active!</b> Flushing urea + chloride splash from the scratch site!`);
+      renderWorkBay(); return;
+    }
+    L[p] = !L[p];
+    if (p === "baked" && !L.baked) { L.bakingActive = false; L.bakingProg = 0; }
+    if (p === "washdown" && !L.washdown) { L.spraying = false; L.sprayProg = 0; }
+    CorrAudio.sfxInstall(); renderWorkBay();
+  };
+
+  // Allow clicking directly on the yellow urea/Cl- puddle on the deck to trigger washdown!
+  cv.addEventListener("mousedown", e => {
+    if (!L.started || L.washdown || L.spraying) return;
+    const rect = cv.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    const my = (e.clientY - rect.top) * (H / rect.height);
+    if (mx > 330 && mx < 690 && my > 280 && my < 430) toggleOpt("washdown");
+  });
 
   window.runLandings = function () {
     L.testing = true; L.ended = false; L.landingIdx = 0; L.dropTimer = 0;
@@ -147,15 +175,15 @@
           </div>
         </div>
         <div class="ctrl-card">
-          <div class="ctrl-top">Post-Plating Bake-Out <span>${L.baked ? "BAKED (−85% H)" : "SKIPPED!"}</span></div>
-          <button class="tactile-btn ${L.baked?'good':''}" onclick="toggleOpt('baked')">
-            ${L.baked ? "✓ 190 °C × 24 HR H-RELIEF BAKE COMPLETE" : "RUN 190 °C 24-HR HYDROGEN BAKE-OUT"}
+          <div class="ctrl-top">Post-Plating Bake-Out <span>${L.baked ? "BAKED (−85% H)" : L.bakingActive ? `BAKING ${Math.round(25 + L.bakingProg * 165)}°C...` : "SKIPPED!"}</span></div>
+          <button class="tactile-btn ${L.baked?'good':L.bakingActive?'on':''}" onclick="toggleOpt('baked')">
+            ${L.baked ? "✓ 190 °C × 24 HR H-RELIEF BAKE COMPLETE" : L.bakingActive ? `🔥 OVEN RAMP: ${Math.round(L.bakingProg * 24)} / 24 HR...` : "RUN 190 °C 24-HR HYDROGEN BAKE-OUT"}
           </button>
         </div>
         <div class="ctrl-card warm">
-          <div class="ctrl-top">Flight-Line Urea / Cl⁻ Protocol <span>${L.washdown ? "SEALED + RINSED" : "EXPOSED"}</span></div>
-          <button class="tactile-btn ${L.washdown?'on':''}" onclick="toggleOpt('washdown')">
-            ${L.washdown ? "✓ WASH-DOWN + TRIVALENT SEALER ACTIVE" : "ADD WASH-DOWN &amp; SEALER (−65% ENV H)"}
+          <div class="ctrl-top">Flight-Line Urea / Cl⁻ Protocol <span>${L.washdown ? "SEALED + RINSED" : L.spraying ? "SPRAYING..." : "CLICK PUDDLE OR RINSE"}</span></div>
+          <button class="tactile-btn ${L.washdown?'on':L.spraying?'good':''}" onclick="toggleOpt('washdown')">
+            ${L.washdown ? "✓ WASH-DOWN + TRIVALENT SEALER ACTIVE" : L.spraying ? "💧 FLUSHING UREA + Cl⁻ SPLASH..." : "SPRAY WASH-DOWN &amp; SEALER (−65% ENV H)"}
           </button>
         </div>
       </div>
@@ -231,8 +259,26 @@
     document.getElementById("hud-kih").textContent = `${r.kIH.toFixed(0)} MPa√m`;
     document.getElementById("hud-kih").style.color = r.safe ? "var(--teal)" : "var(--danger)";
 
-    document.getElementById("dh-stat").textContent = L.testing ? `CARRIER TRAP LANDING #${L.landingIdx} / 5!` : "CARRIER FLIGHT LINE // STRUT INSPECTION";
-    document.getElementById("dh-k").textContent = `Impact K_I: 34.0 vs K_IH: ${r.kIH.toFixed(1)} MPa√m`;
+    if (L.bakingActive && !L.baked) {
+      L.bakingProg = Math.min(1, L.bakingProg + dt * 0.48);
+      if (L.bakingProg >= 1) {
+        L.bakingActive = false; L.baked = true;
+        CorrAudio.sfxLockChime();
+        say(`<b>190 °C Bake-Out Complete!</b> Diffusible plating hydrogen dropped by 85% — check the K<sub>IH</sub> scope!`);
+        renderWorkBay();
+      }
+    }
+    if (L.spraying && !L.washdown) {
+      L.sprayProg = Math.min(1, L.sprayProg + dt * 0.72);
+      if (L.sprayProg >= 1) {
+        L.spraying = false; L.washdown = true;
+        CorrAudio.sfxLockChime();
+        renderWorkBay();
+      }
+    }
+
+    document.getElementById("dh-stat").textContent = L.testing ? `CARRIER TRAP LANDING #${L.landingIdx} / 5!` : L.bakingActive ? `BAKE-OUT OVEN: ${Math.round(25 + L.bakingProg * 165)} °C` : "CARRIER FLIGHT LINE // STRUT INSPECTION";
+    document.getElementById("dh-k").innerHTML = `Impact K<sub>I</sub>: 34.0 vs K<sub>IH</sub>: ${r.kIH.toFixed(1)} MPa√m`;
     document.getElementById("dh-res").textContent = r.safe ? "✓ SAFE MARGIN FOR CARRIER ARREST!" : "⚠ EMBRITTLEMENT FAILURE RISK ON LANDING";
 
     document.getElementById("led-urea").style.background = L.washdown ? "#2ee8a5" : "#ffaa33";
@@ -251,11 +297,118 @@
   }
 
   function renderScene() {
-    if (bgReady) {
-      const shakeY = L.shockCompress * 9 * Math.sin(L.time * 45);
-      ctx.drawImage(bgImg, 0, shakeY, W, H);
-    } else { ctx.fillStyle = "#102038"; ctx.fillRect(0, 0, W, H); }
     const r = evaluate();
+    const t = L.time;
+    const shakeY = L.shockCompress * 9 * Math.sin(t * 45);
+    const comp = L.shockCompress * 36;
+    ctx.clearRect(0, 0, W, H);
+
+    // 2D Naval Carrier Flight Deck + Main Landing Gear Strut Cutaway (Zero AI Plastic!)
+    const skyG = ctx.createLinearGradient(0, 0, 0, H);
+    skyG.addColorStop(0, "#08142a"); skyG.addColorStop(0.58, "#162d50"); skyG.addColorStop(0.74, "#1e293b"); skyG.addColorStop(1, "#0f172a");
+    ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
+
+    // Distant ocean horizon + carrier island silhouette
+    ctx.fillStyle = "#0b2239"; ctx.fillRect(0, 225, W, 115);
+    ctx.fillStyle = "#1a2538";
+    ctx.fillRect(72, 130, 88, 175); ctx.fillRect(98, 92, 34, 42);
+    ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(115, 92); ctx.lineTo(115, 62); ctx.stroke();
+
+    // Non-skid carrier flight deck + yellow foul line + arresting cable
+    ctx.fillStyle = "#262d38"; ctx.fillRect(0, 336, W, H - 336);
+    ctx.strokeStyle = "#eab308"; ctx.lineWidth = 4; ctx.setLineDash([28, 16]);
+    ctx.beginPath(); ctx.moveTo(0, 370); ctx.lineTo(920, 370); ctx.stroke();
+    ctx.setLineDash([]);
+    // Arresting cable taut across deck
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(0, 412); ctx.lineTo(920, 412); ctx.stroke();
+
+    // Glowing Yellow Urea + Marine Cl- Flight-Line Puddle around wheel base (clickable!)
+    const puddleAlpha = L.washdown ? 0 : L.spraying ? (1 - L.sprayProg) * 0.65 : 0.62;
+    if (puddleAlpha > 0.02) {
+      const pudG = ctx.createRadialGradient(515, 386, 12, 515, 386, 145);
+      pudG.addColorStop(0, `rgba(250,204,21,${puddleAlpha})`);
+      pudG.addColorStop(0.6, `rgba(234,179,8,${puddleAlpha * 0.55})`);
+      pudG.addColorStop(1, "rgba(234,179,8,0)");
+      ctx.fillStyle = pudG;
+      ctx.beginPath(); ctx.ellipse(515, 386, 150, 34, 0, 0, Math.PI * 2); ctx.fill();
+      if (!L.spraying) {
+        ctx.fillStyle = "#fef08a"; ctx.font = "bold 9.5px SF Mono, monospace"; ctx.textAlign = "center";
+        ctx.fillText("⚠ UREA + Cl⁻ SPLASH PUDDLE (CLICK TO WASH DOWN)", 515, 434);
+      }
+    }
+
+    // Animated Pressurized Fresh-Water Rinse Jet when spraying!
+    if (L.spraying) {
+      for (let i = 0; i < 16; i++) {
+        const u = ((t * 4.5 + i * 0.09) % 1);
+        const sx = 240 + u * 285;
+        const sy = 250 + u * 136 + Math.sin(i * 2) * 8;
+        ctx.fillStyle = "#38d6ff";
+        ctx.beginPath(); ctx.arc(sx, sy, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Sculpted Naval Fighter Fuselage Belly & Animated Oleo-Pneumatic Landing Gear Strut
+    ctx.save();
+    ctx.translate(0, shakeY);
+    // Fuselage wing-root housing
+    const fusG = ctx.createLinearGradient(0, 56, 0, 145);
+    fusG.addColorStop(0, "#64748b"); fusG.addColorStop(1, "#334155");
+    ctx.fillStyle = fusG; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(350, 62 + comp * 0.6, 330, 64, 18); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 10.5px SF Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillText(`FONTANA LAB // ${r.st.name} MAIN STRUT`, 515, 98 + comp * 0.6);
+
+    // 190°C Bake-Out Thermal Oven Halo when baking!
+    if (L.bakingActive) {
+      const ovG = ctx.createRadialGradient(515, 230, 25, 515, 230, 145);
+      ovG.addColorStop(0, "rgba(255,112,56,0.55)"); ovG.addColorStop(1, "rgba(255,112,56,0)");
+      ctx.fillStyle = ovG; ctx.beginPath(); ctx.arc(515, 230, 145, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Upper Outer Cylinder (plated with selected coating!)
+    const coatCol = L.coat === "bare" ? "#64748b" : L.coat === "znni" ? "#38d6ff" : L.coat === "ivd" ? "#a5b4fc" : "#e2e8f0";
+    ctx.fillStyle = coatCol; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(486, 124 + comp * 0.6, 58, 122, 6); ctx.fill(); ctx.stroke();
+
+    // Diagonal hydraulic drag brace & torque scissors link
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 10; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(486, 175 + comp * 0.6); ctx.lineTo(392, 124 + comp * 0.6); ctx.stroke();
+    ctx.lineWidth = 7; ctx.strokeStyle = "#cbd5e1";
+    ctx.beginPath(); ctx.moveTo(544, 218 + comp * 0.6); ctx.lineTo(584, 254 + comp * 0.4); ctx.lineTo(536, 294); ctx.stroke();
+
+    // Lower Chrome Oleo Piston
+    ctx.fillStyle = "#f1f5f9"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+    ctx.fillRect(498, 242 + comp * 0.4, 34, 94 - comp * 0.4);
+    ctx.strokeRect(498, 242 + comp * 0.4, 34, 94 - comp * 0.4);
+
+    // Plating Scratch Hotspot on the Main Strut Cylinder!
+    ctx.strokeStyle = r.safe ? "#2ee8a5" : "#ff4769"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(500, 212 + comp * 0.6); ctx.lineTo(534, 224 + comp * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(517, 218 + comp * 0.6, 18 + Math.sin(t * 5) * 3, 0, Math.PI * 2); ctx.stroke();
+
+    // Heavy Carrier Rubber Tire + Magnesium Hub
+    ctx.fillStyle = "#111827"; ctx.strokeStyle = "#374151"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(515, 342, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#94a3b8"; ctx.beginPath(); ctx.arc(515, 342, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(515, 342, 8, 0, Math.PI * 2); ctx.fill();
+
+    // Touchdown Impact Sparks during Carrier Trap Landings!
+    if (L.shockCompress > 0.15) {
+      for (let k = 0; k < 12; k++) {
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2;
+        const sx = 515 + (k - 6) * 18;
+        ctx.beginPath(); ctx.moveTo(sx, 386); ctx.lineTo(sx + (k - 6) * 8, 368 - Math.random() * 24); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Dashed leader line from Plating Scratch -> Atomic Hydrogen Microscope Inset!
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(536, 218); ctx.lineTo(945, 250); ctx.stroke();
+    ctx.setLineDash([]);
 
     // LIVE ATOMIC HYDROGEN DIFFUSION INSET (bottom-right)
     const ix = 945, iy = 200, iw = 305, ih = 235;

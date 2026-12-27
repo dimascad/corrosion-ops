@@ -43,10 +43,10 @@
   .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
   .comms-msg b { color: var(--gold); }
 
-  .work-bay { background: linear-gradient(180deg, rgba(22,34,68,0.94), rgba(12,20,42,0.98)); border: 1.5px solid rgba(199,138,255,0.48); border-top: 4px solid var(--cyan); border-radius: 14px; padding: 10px 13px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-  .bay-hdr { display: flex; justify-content: space-between; border-bottom: 1.5px solid rgba(56,214,255,0.3); padding-bottom: 5px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
-  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ctrl-card { background: rgba(8,15,34,0.84); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--cyan); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .work-bay { background: linear-gradient(180deg, rgba(22,34,68,0.94), rgba(12,20,42,0.98)); border: 1.5px solid rgba(199,138,255,0.48); border-top: 4px solid var(--cyan); border-radius: 14px; padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; border-bottom: 1.5px solid rgba(56,214,255,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 11.5px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ctrl-card { background: rgba(8,15,34,0.84); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--cyan); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
   .ctrl-card.warm { border-left-color: var(--amber); }
   .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
   .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10.5px; }
@@ -86,8 +86,8 @@
       </div>
       <div class="stage-stepper">
         <span class="st-chip active" id="step-1">1. FORENSICS</span>
-        <span class="st-chip" id="step-2">2. COATING &amp; BAKE-OUT</span>
-        <span class="st-chip" id="step-3">3. CARRIER TOUCHDOWN</span>
+        <span class="st-chip" id="step-2">2. BAKE &amp; COAT</span>
+        <span class="st-chip" id="step-3">3. TRAP TESTS</span>
       </div>
     </div>
     <div class="lcars-header-right">
@@ -136,7 +136,7 @@
     <div class="comms-bay" id="comms-bay">
       <div class="comms-hdr">
         <span id="comms-speaker">CORR-COMP // NAVAL AERO</span>
-        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+        <span id="comms-state" style="color:var(--teal);">LAB VOICE</span>
       </div>
       <canvas id="wave-cv" width="270" height="42"></canvas>
       <div class="comms-msg" id="comms-msg">Main strut shows urea-chloride pitting at a plating scratch. Choose steel alloy, LHE coating, post-plate bake-out, and washdown protocol, then run 5 carrier trap landings!</div>
@@ -156,12 +156,12 @@
         </div>
         <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">300M / AERMET</span>
       </div>
-      <canvas id="scope-cv" width="435" height="175"></canvas>
       <div class="tele-row">
         <div class="tele-cell"><span>DIFFUSIBLE H</span><strong id="tl-h">—</strong></div>
         <div class="tele-cell"><span>K<sub>IH</sub> THRESHOLD</span><strong id="tl-k">—</strong></div>
         <div class="tele-cell"><span>TRAP VERDICT</span><strong id="tl-v">—</strong></div>
       </div>
+      <canvas id="scope-cv" width="435" height="175"></canvas>
     </div>
   </div>
 </div>

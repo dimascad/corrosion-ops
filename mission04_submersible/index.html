@@ -328,7 +328,7 @@
         <div class="pillar-row">
           <div class="pillar"><strong>1. QUANTITATIVE DIAGNOSIS</strong>Identify anodic &amp; cathodic half-reactions and inspect live Evans, CPP hysteresis, and Stern-Geary LPR plots.</div>
           <div class="pillar"><strong>2. LIVE HARDWARE FEEDBACK</strong>Every alloy, PTFE sleeve, anode, coating, or potentiostat turn shifts curves and physical corrosion live on the hull.</div>
-          <div class="pillar"><strong>3. DUAL-VOICE &amp; LCARS AUDIO</strong><b>CORR-COMP (af_alloy)</b> calls telemetry while <b>Anthony (Lead Engineer)</b> chimes in over intercom with hints when traps trigger.</div>
+          <div class="pillar"><strong>3. DUAL-VOICE &amp; LCARS AUDIO</strong><b>CORR-COMP (LAB VOICE)</b> calls telemetry while <b>Anthony (Lead Engineer)</b> chimes in over intercom with hints when traps trigger.</div>
         </div>
         <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ INITIALIZE CORR-COMP &amp; INSPECT HULL</button>
       </div>
@@ -347,7 +347,7 @@
     <div class="comms-bay" id="comms-bay">
       <div class="comms-hdr">
         <span id="comms-speaker">CORR-COMP // SHIP COMPUTER</span>
-        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+        <span id="comms-state" style="color:var(--teal);">LAB VOICE</span>
       </div>
       <canvas id="wave-cv" width="270" height="42"></canvas>
       <div class="comms-msg" id="comms-msg">
@@ -373,12 +373,12 @@
         </div>
         <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);" id="scope-zone-tag">PORT INTAKE</span>
       </div>
-      <canvas id="scope-cv" width="425" height="175"></canvas>
       <div class="tele-row">
         <div class="tele-cell"><span>E<sub>corr</sub> / E<sub>couple</sub></span><strong id="tl-e">—</strong></div>
         <div class="tele-cell"><span>CORR. RATE (FARADAY)</span><strong id="tl-cr">—</strong></div>
-        <div class="tele-cell"><span>LPR R_p / STATUS</span><strong id="tl-rp">—</strong></div>
+        <div class="tele-cell"><span>LPR R<sub>p</sub> / STATUS</span><strong id="tl-rp">—</strong></div>
       </div>
+      <canvas id="scope-cv" width="425" height="175"></canvas>
     </div>
 
   </div>

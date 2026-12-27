@@ -71,6 +71,8 @@
       alloy: "ss304",    // 'ss304' | 'ss316' | 'a625'
       cppSwept: false,
       cppProg: 0,
+      hystGuess: null,   // 'pos' | 'neg' — CPP Hysteresis Detective!
+      hystSolved: false,
       deaerated: false,
       znAnode: false,
       znLife: 100
@@ -201,7 +203,7 @@
     if (bay && spk && st) {
       bay.classList.toggle("mentor-active", Boolean(isMentor));
       spk.textContent = isMentor ? "ANTHONY // LEAD ENGINEER" : "CORR-COMP // SHIP COMPUTER";
-      st.textContent = isMentor ? "MENTOR INTERCOM" : "af_alloy";
+      st.textContent = isMentor ? "MENTOR INTERCOM" : "LAB VOICE";
       st.style.color = isMentor ? "var(--gold)" : "var(--teal)";
     }
     if (clipId) CorrAudio.speak(clipId);
@@ -331,8 +333,34 @@
   window.runBowCPP = function () {
     M.bow.cppSwept = false;
     M.bow.cppProg = 0.01;
+    M.bow.hystGuess = null;
+    M.bow.hystSolved = false;
     setScope("cpp", true);
     CorrAudio.sfxScan();
+    renderWorkBay();
+  };
+
+  window.checkHysteresis = function (guess) {
+    const res = computeBow();
+    M.bow.hystGuess = guess;
+    const isNeg = res.negHyst;
+    const right = (guess === "neg" && isNeg) || (guess === "pos" && !isNeg);
+    if (right) {
+      M.bow.hystSolved = true;
+      CorrAudio.sfxLockChime();
+      computerSay(isNeg
+        ? `<b>CPP Hysteresis Verified (NEGATIVE)!</b> Alloy 625's reverse scan stays to the <i>left</i> of the forward curve — pits immediately repassivate!`
+        : `<b>CPP Hysteresis Verified (POSITIVE)!</b> The reverse scan loops to the <i>right</i> (higher current) — once pits nucleate above E<sub>pit</sub>, they keep growing down to E<sub>rp</sub>!`);
+    } else {
+      CorrAudio.sfxDeny();
+      computerSay(`<b>Look closely at the dashed reverse scan on the CPP plot:</b> Does the return curve loop to the <i>right</i> (higher current = Positive Hysteresis, pits stay active) or stay <i>left</i> (lower current = Negative Hysteresis, self-healing)?`);
+    }
+    renderWorkBay();
+  };
+
+  window.nudgeStern = function (delta) {
+    setSternPot(Math.max(-0.65, Math.min(0.80, M.stern.potV + delta)));
+    renderWorkBay();
   };
 
   window.setSternPot = function (val) {
@@ -474,21 +502,33 @@
               <button class="t-btn" style="border-color:var(--teal);color:var(--teal);" onclick="runBowCPP()">▶ CPP Scan</button>
             </div>
           </div>
+          ${M.bow.cppProg > 0.2 ? `
+          <div class="lever-card" style="grid-column:span 2;border-left-color:${M.bow.hystSolved ? 'var(--teal)' : 'var(--lilac)'};">
+            <div class="lever-top">CPP Hysteresis Detective — Identify the Reverse Scan Loop!<span>${M.bow.hystSolved ? 'VERIFIED ✓' : 'READ PLOT →'}</span></div>
+            <div class="btn-row">
+              <button class="t-btn ${M.bow.hystGuess==='pos'?(M.bow.hystSolved?'on':'trap'):''}" onclick="checkHysteresis('pos')">Positive Hysteresis (Loops Right · Pits Persist to E<sub>rp</sub>)</button>
+              <button class="t-btn ${M.bow.hystGuess==='neg'?(M.bow.hystSolved?'on':'trap'):''}" onclick="checkHysteresis('neg')">Negative Hysteresis (Loops Left · Self-Repassivates)</button>
+            </div>
+          </div>` : ''}
         </div>`;
     } else {
       const disp = M.stern.potV + (M.refScale === "SCE" ? SCE_SHIFT : 0);
       body = `
         <div class="bay-hdr">
-          <span>STERN TANK // ACTIVE-PASSIVE POTENTIOSTAT (KEYS Q / E)</span>
+          <span>STERN TANK // ACTIVE-PASSIVE CORRIDOR (KEYS Q/E OR A/D)</span>
           <span style="color:${sRes.ok ? "var(--teal)" : "var(--danger)"}">${sRes.state.toUpperCase()}</span>
         </div>
         <div class="levers-grid">
           <div class="lever-card" style="grid-column:span 2;">
             <div class="lever-top">
-              <span>Applied Protection Potential (Hold between E<sub>pass</sub> &amp; E<sub>pit</sub>!)</span>
+              <span>Applied Protection Potential (Fly inside green E<sub>pass</sub> → E<sub>pit</sub> corridor!)</span>
               <span id="lbl-pot-v" style="color:var(--amber);">${disp >= 0 ? "+" : ""}${disp.toFixed(2)} V (${M.refScale})</span>
             </div>
-            <input type="range" min="-0.65" max="0.80" step="0.02" value="${M.stern.potV}" oninput="setSternPot(this.value)" />
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button class="t-btn" style="flex:0 0 auto;padding:5px 10px;" onclick="nudgeStern(-0.06)">◀ −60 mV</button>
+              <input style="flex:1;" type="range" min="-0.65" max="0.80" step="0.02" value="${M.stern.potV}" oninput="setSternPot(this.value)" />
+              <button class="t-btn" style="flex:0 0 auto;padding:5px 10px;" onclick="nudgeStern(+0.06)">+60 mV ▶</button>
+            </div>
             <div class="btn-row" style="margin-top:2px;">
               <button class="t-btn ${M.stern.moUpgrade ? "on" : ""}" onclick="toggleSternMo()">Add 2.5% Mo Alloy Upgrade (+0.22V Passive Window · $3.2k)</button>
             </div>
@@ -529,8 +569,9 @@
 
   window.addEventListener("keydown", e => {
     if (!M.started || M.stage < 2 || window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
-    if (e.key.toLowerCase() === "q") { setSternPot(Math.max(-0.65, M.stern.potV - 0.04)); renderWorkBay(); }
-    if (e.key.toLowerCase() === "e") { setSternPot(Math.min(0.80, M.stern.potV + 0.04)); renderWorkBay(); }
+    const k = e.key.toLowerCase();
+    if (k === "q" || k === "a" || e.key === "ArrowLeft")  { setSternPot(Math.max(-0.65, M.stern.potV - 0.04)); renderWorkBay(); }
+    if (k === "e" || k === "d" || e.key === "ArrowRight") { setSternPot(Math.min(0.80, M.stern.potV + 0.04)); renderWorkBay(); }
   });
 
   // ===========================================================================
@@ -795,6 +836,40 @@
       sctx.save(); sctx.globalAlpha = b.life * 0.8; sctx.strokeStyle = "#bae6fd"; sctx.lineWidth = 1.4;
       sctx.beginPath(); sctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); sctx.stroke(); sctx.restore();
     });
+
+    // Live on-canvas Active-Passive Corridor Tightrope Gauge (Stern Tank / 420m Dive!)
+    if (M.selectedZone === "stern" || M.stressActive) {
+      const gx = 24, gy = 78, gw = 54, gh = 330;
+      const eMin = -0.65, eMax = 0.90;
+      const yOf = E => gy + 24 + ((eMax - Math.max(eMin, Math.min(eMax, E))) / (eMax - eMin)) * (gh - 42);
+      sctx.save();
+      sctx.fillStyle = "rgba(6, 13, 28, 0.88)";
+      sctx.strokeStyle = sRes.ok ? "#38e8b0" : "#ff4564"; sctx.lineWidth = 2;
+      sctx.beginPath(); sctx.roundRect(gx, gy, gw + 68, gh, 12); sctx.fill(); sctx.stroke();
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 8.5px SF Mono, monospace"; sctx.textAlign = "center";
+      sctx.fillText("PASSIVE CORRIDOR", gx + (gw + 68) / 2, gy + 15);
+      // Red pitting zone above E_pit
+      const yPit = yOf(sRes.ePit), yPass = yOf(sRes.ePass), yH2 = yOf(sRes.eH2);
+      sctx.fillStyle = "rgba(255,69,100,0.38)"; sctx.fillRect(gx + 10, gy + 24, 34, Math.max(2, yPit - (gy + 24)));
+      // Green safe passive window
+      sctx.fillStyle = "rgba(46,232,165,0.45)"; sctx.fillRect(gx + 10, yPit, 34, Math.max(4, yPass - yPit));
+      // Orange active nose
+      sctx.fillStyle = "rgba(238,119,51,0.38)"; sctx.fillRect(gx + 10, yPass, 34, Math.max(4, yH2 - yPass));
+      // Purple H2 zone
+      sctx.fillStyle = "rgba(199,138,255,0.35)"; sctx.fillRect(gx + 10, yH2, 34, Math.max(2, (gy + gh - 18) - yH2));
+      // Labels
+      sctx.font = "bold 8.5px SF Mono, monospace"; sctx.textAlign = "left";
+      sctx.fillStyle = "#ff9eb0"; sctx.fillText("E_pit", gx + 48, yPit + 3);
+      sctx.fillStyle = "#6ef7c7"; sctx.fillText("SAFE", gx + 48, (yPit + yPass) / 2 + 3);
+      sctx.fillStyle = "#fdba74"; sctx.fillText("E_pass", gx + 48, yPass + 3);
+      sctx.fillStyle = "#d8b4fe"; sctx.fillText("H₂", gx + 48, yH2 + 12);
+      // Live operating potential needle!
+      const yCur = yOf(sRes.eSHE);
+      sctx.fillStyle = sRes.ok ? "#2ee8a5" : "#ff4564";
+      sctx.beginPath(); sctx.moveTo(gx + 4, yCur - 6); sctx.lineTo(gx + 46, yCur); sctx.lineTo(gx + 4, yCur + 6); sctx.closePath(); sctx.fill();
+      sctx.strokeStyle = "#fff"; sctx.lineWidth = 1.5; sctx.stroke();
+      sctx.restore();
+    }
   }
 
   // ===========================================================================

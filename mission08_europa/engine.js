@@ -76,6 +76,8 @@
     biasV: 0.24,       // Draggable right on the plot!
     ceramic: false,
     hp: 100,
+    probed: false,     // Blind Ocean Chemistry Discovery!
+    probeRing: 0,      // Expanding Raman/pH sonar ring (0..1)
 
     // Environmental bursts (dodgeable thermal plumes!)
     bursts: [],
@@ -228,6 +230,8 @@
     G.bursts = [];
     G.trail = [];
     G.lastTrap = "";
+    G.probed = false;
+    G.probeRing = 0;
     WORLDS[wId].sites.forEach(s => { s.prog = 0; });
     document.getElementById("ov-end").classList.add("hidden");
 
@@ -237,10 +241,24 @@
     renderAlloyBay();
     if (speakIntro || G.started) {
       if (wId === "europa") {
-        say(`<b>Europa Ocean Deployed!</b> Fly with <b>WASD or Click</b> to all 3 glowing sites and hold <b>SPACE</b> to sample. Watch your Pourbaix dot dive from radiolytic O₂ ice into acidic pH 3 H₂S chimneys!`, "m08_intro");
+        say(`<b>Europa Ocean Deployed!</b> Ocean chemistry is <b>unverified</b> — press <b>P</b> (or click <b>DROP PROBE</b>) to identify the brine, then fly with <b>WASD / Click</b> to all 3 sites and hold <b>SPACE</b> to sample!`, "m08_intro");
       } else {
-        say(`<b>Enceladus Ocean Deployed!</b> Beneath Saturn's rings, tiger-stripe vents pump <b>alkaline pH 10.5–11.4 Na₂CO₃</b>! Try switching to Al-7075 to see amphoteric AlO₂⁻ attack—then sample all 3 spires with Ti-Gr12 or C-276!`);
+        say(`<b>Enceladus Ocean Deployed!</b> Drop your chemistry probe (<b>P</b>) to measure the tiger-stripe geyser brine, watch out for upward cryo-plume jets, and inspect the Pourbaix diagram before trusting Al-7075!`, "m13_intro");
       }
+    }
+  };
+
+  window.deployProbe = function () {
+    if (!G.started) return;
+    G.probed = true;
+    G.probeRing = 0.01;
+    CorrAudio.sfxScan();
+    const env = localChemistry();
+    renderAlloyBay();
+    if (G.world === "europa") {
+      say(`<b>Chemistry Probe Locked (EUROPA):</b> Radiolytic O<sub>2</sub> meltwater at the ice ceiling transitioning to <b>acidic pH 3.1, 680 ppm H<sub>2</sub>S</b> hydrothermal smokers! Watch K<sub>I</sub> vs K<sub>ISCC</sub>!`);
+    } else {
+      say(`<b>Chemistry Probe Locked (ENCELADUS):</b> Hot <b>alkaline pH ${env.pH.toFixed(1)} Na<sub>2</sub>CO<sub>3</sub></b> geyser brine! Amphoteric Al-7075 dissolves as AlO<sub>2</sub>⁻ here — select Ti-Gr12 or C-276!`);
     }
   };
 
@@ -320,7 +338,12 @@
     }).join("");
     const cb = document.getElementById("btn-ceramic");
     cb.className = `mini-btn ${G.ceramic ? "good" : ""}`;
-    cb.textContent = G.ceramic ? "✓ Ceramic Barrier ON" : "Add Ceramic Barrier";
+    cb.textContent = G.ceramic ? "✓ Ceramic Barrier ON" : "Ceramic Barrier";
+    const pb = document.getElementById("btn-probe");
+    if (pb) {
+      pb.className = `mini-btn ${G.probed ? "good" : ""}`;
+      pb.textContent = G.probed ? "✓ BRINE PROBED" : "DROP PROBE [P]";
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -331,6 +354,7 @@
     const k = e.key.toLowerCase();
     G.keys[k] = true;
     if (k === " ") { G.holdScan = true; e.preventDefault(); }
+    if (k === "p") deployProbe();
     if (k === "t") toggleTimeDilation();
     if (k === "q") G.biasV = Math.max(-1.2, G.biasV - 0.05);
     if (k === "e") G.biasV = Math.min(1.4, G.biasV + 0.05);
@@ -499,7 +523,15 @@
     for (let i = G.bursts.length - 1; i >= 0; i--) {
       const b = G.bursts[i];
       b.nx += b.vx * dt; b.ny += b.vy * dt; b.r += dt * 0.012; b.life -= dt;
+      // Enceladus tiger-stripe geyser plumes physically push the Cryobot upward!
+      if (G.world === "enceladus" && Math.hypot((G.bot.nx - b.nx) * 1.5, G.bot.ny - b.ny) < b.r) {
+        G.bot.vy -= 0.75 * dt;
+      }
       if (b.life <= 0 || b.ny < 0.05) G.bursts.splice(i, 1);
+    }
+    if (G.probeRing > 0 && G.probeRing < 1.2) {
+      G.probeRing += dt * 1.35;
+      if (G.probeRing >= 1.2) G.probeRing = 0;
     }
 
     // 3. Sampling Beam Interaction (Hold SPACE or button near any site!)
@@ -560,7 +592,9 @@
     document.getElementById("hud-hp").style.color = G.hp > 60 ? "var(--teal)" : G.hp > 30 ? "var(--amber)" : "var(--danger)";
     document.getElementById("hud-samp").textContent = `${doneCount} / ${wd.sites.length}`;
     document.getElementById("wh-title").textContent = wd.name;
-    document.getElementById("wh-chem").textContent = `Depth: ${r.env.depthKm.toFixed(1)} km · pH ${r.env.pH.toFixed(1)} · ${Math.round(r.env.tempC)} °C · ${G.world === "europa" ? "H₂S: " + Math.round(r.env.h2sPpm) + " ppm" : "Na₂CO₃ Brine"}`;
+    document.getElementById("wh-chem").textContent = G.probed
+      ? `Depth: ${r.env.depthKm.toFixed(1)} km · pH ${r.env.pH.toFixed(1)} · ${Math.round(r.env.tempC)} °C · ${G.world === "europa" ? "H₂S: " + Math.round(r.env.h2sPpm) + " ppm" : "Na₂CO₃ Brine"}`
+      : `Depth: ${r.env.depthKm.toFixed(1)} km · CHEMISTRY: UNKNOWN — PRESS [P] TO DROP PROBE!`;
     const stEl = document.getElementById("wh-state");
     stEl.innerHTML = r.stateText;
     stEl.style.color = r.safe ? "var(--teal)" : "var(--danger)";
@@ -638,7 +672,24 @@
       g.addColorStop(1, `rgba(${wd.plumeCol}, 0)`);
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+      if (G.world === "enceladus") {
+        // Icy geyser jet streaks shooting upward!
+        ctx.strokeStyle = `rgba(224,242,254,${Math.min(0.65, b.life / 3).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(bx - br * 0.3, by + br * 0.5); ctx.lineTo(bx - br * 0.3, by - br * 0.6);
+        ctx.moveTo(bx + br * 0.25, by + br * 0.4); ctx.lineTo(bx + br * 0.25, by - br * 0.7); ctx.stroke();
+      }
     });
+    // Expanding Blind Chemistry Probe Sonar Ring!
+    if (G.probeRing > 0) {
+      ctx.save();
+      ctx.strokeStyle = G.world === "europa" ? `rgba(56,214,255,${Math.max(0, 1 - G.probeRing)})` : `rgba(199,138,255,${Math.max(0, 1 - G.probeRing)})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(G.bot.nx * w, G.bot.ny * h, G.probeRing * Math.min(w, h) * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // 4. Drifting luminescent ice/mineral motes & bubbles
     G.motes.forEach(m => {

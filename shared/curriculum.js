@@ -18,7 +18,7 @@ window.CorrCurriculum = (function () {
       subtitle: "Half-Reactions, Faraday's Law & Amphoteric Pourbaix Balance",
       system: "Golden-Hour Marine Bridge Pier & Aluminum Deck Conduit",
       zoneLabel: "EARTH SHORELINE",
-      mapX: 20, mapY: 85,
+      mapX: 16, mapY: 85,
       color: "#ffaa33",
       art: "assets/coastal_bridge_bg.jpg",
       playable: true,

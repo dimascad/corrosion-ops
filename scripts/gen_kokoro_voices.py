@@ -21,7 +21,7 @@ IPA_OVERRIDES = [
 ]
 
 COMPUTER_CLIPS = {
-    "hq_welcome": "Welcome to Professor Locke's Corrosion Engineering Laboratory. Select a mission sector on the planetary map, or open Instructor Mode for curriculum telemetry.",
+    "hq_welcome": "Welcome to Columbus, Ohio — home of Professor Locke's Corrosion Dispatch! Apex Cut-Corners Engineering just broke a bridge, a pipeline, and somehow a submarine. Pick any glowing beacon across Earth or the Solar System to earn your Buckeye Mastery Stickers!",
     "m04_01_intro": "Mission four initialized. Research vessel Nernst awaits corrosion clearance. Inspect the Port Intake and identify the active anodic and cathodic half reactions.",
     "m04_02_unlocked": "Half reactions confirmed. Carbon steel oxidation coupled to oxygen reduction on the bronze flange. Engineering protection toolkit unlocked.",
     "m04_05_port_ok": "Port Intake stabilized. Corrosion rate is within safety margin. Proceed to the Bough Weld and Stern Tank.",
@@ -34,6 +34,7 @@ COMPUTER_CLIPS = {
     "m08_intro": "Capstone mission eight initialized. Europa Cryobot deployed beneath the ice ceiling. Watch your three scopes as you descend from oxygen-rich meltwater into hot hydrogen sulfide vents: pour-bay stability, passive potential, and Stress Corrosion Cracking — where crack-tip stress intensity, called K one, must stay below the alloy's cracking threshold, K one S C C.",
     "m09_intro": "Bonus mission nine initialized. Reverse corrosion escape lab. Maximize Faraday dissolution rate to sever a twelve millimeter steel jail bar in under eight hours.",
     "m10_intro": "Mission ten initialized. Naval carrier flight line forensics. Urea and chloride splash at a plating scratch is driving atomic hydrogen into ultra high strength landing gear steel.",
+    "m13_intro": "Saturn orbit confirmed — welcome to Enceladus! Unlike Europa's acidic vents, these tiger-stripe geysers pump hot alkaline sodium carbonate brine at P H eleven. Drop your chemistry probe first to verify the brine, and watch the pour-bay diagram before trusting aluminum!",
 }
 
 def main():

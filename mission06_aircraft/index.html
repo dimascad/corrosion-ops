@@ -86,9 +86,9 @@
         <div class="mission-title-text">AIRCRAFT WING SPAR — <span>STRESS CORROSION CRACKING (SCC)</span></div>
       </div>
       <div class="stage-stepper">
-        <span class="st-chip active" id="step-1">1. SCC TRIAD</span>
-        <span class="st-chip" id="step-2">2. MICROSTRUCTURE &amp; STRESS</span>
-        <span class="st-chip" id="step-3">3. 3.2G SALT-STORM TEST</span>
+        <span class="st-chip active" id="step-1">1. NDT SCAN</span>
+        <span class="st-chip" id="step-2">2. SCC TRIAD</span>
+        <span class="st-chip" id="step-3">3. 3.2G STORM</span>
       </div>
     </div>
     <div class="lcars-header-right">
@@ -138,7 +138,7 @@
     <div class="comms-bay" id="comms-bay">
       <div class="comms-hdr">
         <span id="comms-speaker">CORR-COMP // AERO-LAB</span>
-        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+        <span id="comms-state" style="color:var(--teal);">LAB VOICE</span>
       </div>
       <canvas id="wave-cv" width="270" height="42"></canvas>
       <div class="comms-msg" id="comms-msg">Wing spar mounted in coastal salt-fog fixture. Observe continuous grain-boundary precipitates in 7075-T6 on the live microscope inset!</div>
@@ -158,12 +158,12 @@
         </div>
         <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">K<sub>ISCC</sub> / K<sub>IC</sub></span>
       </div>
-      <canvas id="scope-cv" width="435" height="175"></canvas>
       <div class="tele-row">
         <div class="tele-cell"><span>K<sub>I</sub> / K<sub>ISCC</sub></span><strong id="tl-k">—</strong></div>
         <div class="tele-cell"><span>CRACK VEL. da/dt</span><strong id="tl-v">—</strong></div>
         <div class="tele-cell"><span>SPAR STATUS</span><strong id="tl-st">—</strong></div>
       </div>
+      <canvas id="scope-cv" width="435" height="175"></canvas>
     </div>
   </div>
 </div>
