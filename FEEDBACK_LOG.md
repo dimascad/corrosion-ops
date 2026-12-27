@@ -88,7 +88,7 @@
 - **Page / Part:** HQ — Prof. Locke Lab & World Map · Voices & Audio (4/5)
 - **From:** Paul (via live `widget`)
 - **Critique:** *"You need more personality!"*
-- **Action Queued:** Inject genuine warmth, humor, and character into the HQ welcome/briefing voices and add the planned *Magic School Bus*–style cartoon Anthony & Prof. Locke character hosts so the lab feels alive rather than purely clinical.
+- **Action Queued:** Inject genuine warmth, humor, and character into the HQ welcome/briefing voices and gameplay interactions. *(Note per Anthony 2026-12-26: hold off on cartoon character likenesses until Anthony provides his own photo and asks Prof. Locke's permission first.)*
 - **Status:** `LOGGED & QUEUED`
 
 ### FB-009 · Chat Critique (2026-12-26 19:59 EST)

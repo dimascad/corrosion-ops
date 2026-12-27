@@ -19,7 +19,7 @@
 | S6 | **Time Dilation (`0.1×` slow-mo pause-and-think)** | Live across missions (`T` key / button) | Verified modal-safe (won't fire when typing feedback) |
 | S7 | **Animated Failures / Destruction on EVERY mission** | Live on M01, M02, M04, M06, M08/M13, M09, M10 (`shared/fx_engine.js`) | Needs visual/theatrical polish pass & tailored failure animations for all upcoming missions |
 | S8 | **1990s Sunlit Classroom Rolling AV Cart + Real Manim VHS + Interactive Props** | **Rebuilt & Upgraded** (`shared/vhs_tv.js`) | Back-to-front perspective aisle roll, zero `"1998 style"` meta-text, clickable Spinning Globe, Periodic Table (oxidation states & $E^\circ$), Galvanic/EMF Series calculator, Apple, U.S. Flag, paced Anthony narration |
-| S9 | **Magic School Bus–Style 2D Cel-Shaded Cartoon Hosts (Anthony & Prof. Jen Locke)** | **NOT YET BUILT** | Pinned — hand-crafted cel-shaded/vector cartoon characters (avoiding generic AI-art look) |
+| S9 | **Magic School Bus–Style 2D Cel-Shaded Cartoon Hosts (Anthony & Prof. Jen Locke)** | **ON HOLD (CONSENT/PHOTO)** | Waiting on a reference photo from Anthony for his cartoon avatar; must ask Prof. Locke's permission before creating any cartoon likeness of her. |
 | S10 | **Coatings Thickness Mini-Game** (too thin → pinholes/holidays vs. too thick → curing stress & mud-cracking) | **NOT YET BUILT** | Pinned for Sprint 2 — great fit for M01 Bridge or M05 Pipeline |
 | S11 | **Bonus Mission: Candy / Chocolate & Teeth (Oral Bacteria Acid vs. Metallic MIC)** | **NOT YET BUILT** | Pinned — crevices, flossing, fluoride → fluorapatite; explicitly teaches that corrosion/chemical dissolution extends to **ceramics (hydroxyapatite enamel)** vs. metallic MIC |
 | S12 | **Natural, Expressive Voices & Accurate Electrochemistry Pronunciation** | Upgraded (Kokoro `af_bella` + lively `Qwen3-TTS` + paced VHS) | M02 Heat Exchanger needs richer explanatory narration describing *what* is happening physically; keep auditing every line |
@@ -34,14 +34,14 @@
 | ID | Mission | Topic (McCafferty / Jones) | Status | Known Gaps / Next Upgrades |
 |---|---|---|---|---|
 | **M01** | Coastal Suspension Bridge | Half-reactions, Faraday mass loss, Fe + amphoteric Al Pourbaix | Live | Add Reaction-Balancer mini-game & Coatings Thickness mini-game |
-| **M02** | Chemical Heat Exchanger | Tafel/Evans, O₂ diffusion $i_L$, Stern-Geary LPR, Erosion-Corrosion | Live | **Critique logged:** Art looks too AI-generated; voice/narration needs better physical explanation of what is happening; keep & expand subtle fluid/scale animation |
+| **M02** | Chemical Heat Exchanger | Tafel/Evans, O₂ diffusion $i_L$, Stern-Geary LPR, Erosion-Corrosion | **Rebuilt & Live** | Animated 2D shell-and-tube cutaway + 200× tube-wall inset, hands-on LPR sweep, `$240k` budget puzzle, 30s thermal/O₂ surge, explanatory voices |
 | **M03** | Offshore Oil Rig & BOP | Crevice corrosion, cathodic protection anode sizing, splash zone | **Undeveloped (Roadmap)** | Needs full mission design, art, mechanics, animated failure |
 | **M04** | RV Nernst Deep-Sea Submersible | Galvanic area ratio (10:1), coating pinhole trap, CPP hysteresis, active-passive potentiostat | Live | Voices upgraded (`af_bella` + lively Anthony); make passive-window control more fun than plain slider |
 | **M05** | Trans-Oceanic Subsea Pipeline | Impressed current CP, stray current, holiday detection, coatings | **Undeveloped (Roadmap)** | Great home for Coatings Thickness & Holiday Detector mini-game |
 | **M06** | Maritime Patrol Wing Spar | SCC triad, 7075-T6 vs T73 grain boundary microscope, shot peening, $da/dt$ vs $K_I$ | Live | Add interactive NDT eddy-current probe scan mini-game |
 | **M07** | Orbital Thermal Shield | High-temp oxidation, Pilling-Bedworth ratio, Wagner parabolic kinetics | **Undeveloped (Roadmap)** | Needs full mission design, art, mechanics, animated failure |
 | **M08** | Europa Subsurface Cryobot | Dual-world piloting, radiolytic O₂ → acidic H₂S hydrothermal vents, SSC | Live | Fixed Spacebar/beep capture; lively Anthony retake rendering |
-| **M09** | Electrochemical Jailbreak | Reverse Faraday dissolution, polarity trap, IR drop, 2mm kerf $i=I/A$ | Live | Add draggable alligator-clip wiring & insulating tape mini-game |
+| **M09** | Electrochemical Jailbreak | Reverse Faraday dissolution, polarity trap, IR drop, 2mm kerf $i=I/A$ | **Rebuilt & Live** | Animated 2D fortress window workbench with draggable red/black alligator clips, sliding cathode mesh (IR drop), draggable tape kerf ($i=I/A$), clickable salt/vinegar/heat bottles, and live guard-patrol + poultice re-wetting escape sequence |
 | **M10** | Naval Jet Landing Gear (Locke PhD!) | Urea/Cl⁻ hydrogen embrittlement, 300M vs AerMet 100, Cd vs LHE Zn-Ni, 190 °C bake-out | Live | Lively Anthony retakes rendering |
 | **M11** | RMS Titanic Rusticles | MIC (*Halomonas titanicae* / SRB), iron-oxidizing biofilms | **Undeveloped (Roadmap)** | Needs full mission design, art, mechanics |
 | **M12** | Coastal Roller Coaster Fatigue | Corrosion fatigue, S-N curves in salt spray vs air, crack initiation | **Undeveloped (Roadmap)** | Needs full mission design, art, mechanics |

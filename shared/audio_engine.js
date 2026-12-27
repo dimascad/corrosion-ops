@@ -176,11 +176,14 @@ window.CorrAudio = (function () {
     sfxComms()            { playCue("comms", 0.46, 1.0, false); },
     sfxDone()             { playCue("done", 0.54, 1.0, false); },
     sfxCritical()         { playCue("critical", 0.56, 1.0, false); },
+    sfxAlert()            { playCue("highWarn", 0.56, 1.05, false); },
+    sfxSnap()             { playCue("confirm", 0.58, 1.15, false); },
     speak,
     stopVoice,
     getSpeakingAmp()      { return speakingAmp; },
     getSpeaker()          { return currentSpeaker; },
     isCurrentlySpeaking() { return isSpeaking; },
+    isSpeaking()          { return isSpeaking; },
     isMentorClip(id)      { return MENTOR_CLIPS.has(id); },
     setEnabled(v)         { enabled = v; if (!v) stopVoice(); },
     setVoice(v)           { voiceOn = v; if (!v) stopVoice(); },
@@ -198,7 +201,7 @@ window.CorrAudio = (function () {
   if (proto.__corrSubPatched) return;
   proto.__corrSubPatched = true;
   const origFillText = proto.fillText;
-  const SUB_RE = /\b(E|i|I|K|C|A|R|v|β)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff|p|crit)\b/g;
+  const SUB_RE = /\b(E|i|I|K|C|A|R|V|v|β)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff|p|crit|sol|kerf|batt)\b/g;
 
   proto.fillText = function (text, x, y, maxWidth) {
     const str = String(text);
