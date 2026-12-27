@@ -259,7 +259,7 @@
           <div class="comms-left">
             <div class="comms-hdr">
               <span id="comms-speaker">CORR-COMP // CRYOBOT</span>
-              <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+              <span id="comms-state" style="color:var(--teal);">LAB VOICE</span>
             </div>
             <canvas id="wave-cv" width="180" height="40"></canvas>
           </div>
@@ -275,26 +275,29 @@
           <div class="scope-tabs">
             <button class="s-tab active" id="st-pourbaix" onclick="setScope('pourbaix')">POURBAIX (E–pH)</button>
             <button class="s-tab" id="st-pol" onclick="setScope('pol')">ACTIVE-PASSIVE</button>
-            <button class="s-tab" id="st-frac" onclick="setScope('frac')">K<sub>ISCC</sub></button>
+            <button class="s-tab" id="st-frac" onclick="setScope('frac')" title="Stress Corrosion Cracking: Crack-Tip Stress Intensity K_I vs Threshold K_ISCC">SCC (K<sub>I</sub> / K<sub>ISCC</sub>)</button>
           </div>
           <button class="expand-btn" onclick="toggleBigPlot()">⤢ EXPAND</button>
         </div>
         <div class="canvas-slot"><canvas id="scope-cv"></canvas></div>
+        <div id="scope-glossary" style="font-family:var(--mono);font-size:10px;line-height:1.38;color:#c7dcf8;background:rgba(7,14,32,0.86);border-top:1px solid rgba(56,214,255,0.25);padding:5px 8px;display:none;">
+          <b style="color:var(--gold);">K<sub>I</sub></b> = Mode-I Stress Intensity (MPa√m, tension prying open a crack tip) · <b style="color:var(--teal);">SCC</b> = Stress Corrosion Cracking · Keep <b style="color:#fff;">K<sub>I</sub> &lt; K<sub>ISCC</sub></b>!
+        </div>
       </div>
 
       <div class="rig-bay">
         <div class="rig-hdr">
           <span>HULL ALLOY &amp; SHIELDING</span>
-          <span id="rig-bias-lbl" style="font-family:var(--mono);color:var(--cyan);">E_op: +0.25V</span>
+          <span id="rig-bias-lbl" style="font-family:var(--mono);color:var(--cyan);">E<sub>op</sub>: +0.25V</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:#cfe2ff;display:flex;justify-content:space-between;padding:2px 2px 4px;border-bottom:1px solid rgba(110,165,255,0.18);">
+          <span id="rig-cr">CR: 0.02 mm/yr</span>
+          <span id="rig-k" title="K_I = Mode-I crack-tip stress intensity (MPa√m). K_ISCC = Stress Corrosion Cracking threshold. Keep K_I below K_ISCC!">K<sub>I</sub> / K<sub>ISCC</sub>: 20 / 74 MPa√m</span>
         </div>
         <div class="alloy-grid" id="alloy-grid"></div>
         <div style="display:flex;gap:5px;">
           <button class="mini-btn" id="btn-ceramic" style="flex:1;" onclick="toggleOpt('ceramic')">Ceramic H₂S / Alkali Barrier</button>
           <button class="mini-btn" id="btn-scan" style="flex:1;border-color:var(--gold);color:var(--gold);" onmousedown="setHoldScan(true)" onmouseup="setHoldScan(false)" onmouseleave="setHoldScan(false)">HOLD: FIRE BEAM [SPACE]</button>
-        </div>
-        <div style="font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;justify-content:space-between;">
-          <span id="rig-cr">CR: 0.02 mm/yr</span>
-          <span id="rig-k">K<sub>I</sub> / K<sub>ISCC</sub>: 20 / 74</span>
         </div>
       </div>
     </aside>
@@ -305,7 +308,7 @@
     <div class="modal">
       <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:900;letter-spacing:0.12em;">INTERACTIVE PILOTED EXPEDITION // EUROPA &amp; ENCELADUS</div>
       <h2>OCEAN-WORLD <span>CRYOBOT PILOT</span></h2>
-      <p>Take direct helm control of an articulated titanium-and-gold Cryobot! Pilot freely between Jupiter's glowing ice ceiling and erupting seafloor chimneys—or switch worlds to Saturn's alkaline moon <b>Enceladus</b>—while steering your live operating point across tall, crystal-clear textbook <b>Pourbaix</b>, <b>Active-Passive</b>, and <b>Fracture (<i>K</i><sub>ISCC</sub>)</b> plots!</p>
+      <p>Pilot an articulated titanium-and-gold Cryobot between Jupiter's glowing ice ceiling and erupting seafloor chimneys—or switch worlds to Saturn's alkaline moon <b>Enceladus</b>—while steering across textbook <b>Pourbaix (E–pH)</b>, <b>Active-Passive</b>, and <b>Stress Corrosion Cracking (SCC)</b> plots, where crack-tip stress intensity <b>K<sub>I</sub></b> (MPa√m) must stay below the cracking threshold <b>K<sub>ISCC</sub></b>!</p>
       <div class="pillar-row">
         <div class="pillar"><strong>1. TRUE HANDS-ON PILOTING</strong>Fly with <b>WASD / Click-to-Steer</b>, dodge superheated toxic vent bursts, and hold <b>SPACE</b> to fire your Raman sampling laser onto 3 glowing sites!</div>
         <div class="pillar"><strong>2. DUAL ALIEN CHEMISTRY</strong><b>Europa</b> flips from radiolytic O₂ ice to acidic pH 3.2 H₂S vents. <b>Enceladus</b> flips into alkaline pH 10.8 Na₂CO₃—dissolving amphoteric Al hulls!</div>
@@ -333,7 +336,7 @@
       <div style="display:flex;gap:6px;">
         <button class="lcars-btn cyan" onclick="setScope('pourbaix')">POURBAIX (E–pH)</button>
         <button class="lcars-btn teal" onclick="setScope('pol')">ACTIVE-PASSIVE</button>
-        <button class="lcars-btn amber" onclick="setScope('frac')">FRACTURE K<sub>ISCC</sub></button>
+        <button class="lcars-btn amber" onclick="setScope('frac')">SCC: K<sub>I</sub> vs K<sub>ISCC</sub></button>
         <button class="lcars-btn coral" onclick="toggleBigPlot()">✕ CLOSE</button>
       </div>
     </div>
@@ -341,11 +344,11 @@
   </div>
 </div>
 
-<script src="../shared/audio_engine.js?v=4"></script>
-<script src="../shared/curriculum.js"></script>
-<script src="../shared/echem_plots.js"></script>
+<script src="../shared/audio_engine.js?v=5"></script>
+<script src="../shared/curriculum.js?v=2"></script>
+<script src="../shared/echem_plots.js?v=3"></script>
 <script src="../shared/vhs_tv.js?v=4"></script>
 <script src="../shared/feedback_widget.js?v=3"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=3"></script>
 </body>
 </html>

@@ -190,7 +190,7 @@
     } else if (acidDissolve) {
       curLogI = -3.4; cr = 1.8; stateText = "⚠ ACIDIC ACTIVE DISSOLUTION!";
     } else if (scc) {
-      curLogI = -4.2; cr = 1.9; stateText = "⚠ H₂S SULFIDE STRESS CRACKING (K_I ≥ K_ISCC)!";
+      curLogI = -4.2; cr = 1.9; stateText = "⚠ H₂S STRESS CORROSION CRACKING (K<sub>I</sub> ≥ K<sub>ISCC</sub>)!";
     } else if (hydrideRisk) {
       curLogI = -4.0; cr = 0.9; stateText = "⚠ CATHODIC HYDRIDE CHARGING!";
     }
@@ -208,7 +208,7 @@
     const bay = document.getElementById("comms-bay");
     bay.classList.toggle("mentor-active", Boolean(isMentor));
     document.getElementById("comms-speaker").textContent = isMentor ? "ANTHONY // LEAD ENGINEER" : "CORR-COMP // CRYOBOT AI";
-    document.getElementById("comms-state").textContent = isMentor ? "MENTOR INTERCOM" : "af_alloy";
+    document.getElementById("comms-state").textContent = isMentor ? "MENTOR INTERCOM" : "LAB VOICE";
     document.getElementById("comms-state").style.color = isMentor ? "var(--gold)" : "var(--teal)";
     if (clipId) CorrAudio.speak(clipId);
   }
@@ -265,6 +265,18 @@
       const el = document.getElementById("st-" + k);
       if (el) el.classList.toggle("active", k === m);
     });
+    const gloss = document.getElementById("scope-glossary");
+    if (gloss) {
+      if (m === "frac") {
+        gloss.style.display = "block";
+        gloss.innerHTML = `<b style="color:var(--gold);">K<sub>I</sub></b> = Mode-I Stress Intensity (MPa√m, tension opening a crack tip) · <b style="color:var(--teal);">SCC</b> = Stress Corrosion Cracking · Keep <b style="color:#fff;">K<sub>I</sub> &lt; K<sub>ISCC</sub></b>!`;
+      } else if (m === "pol") {
+        gloss.style.display = "block";
+        gloss.innerHTML = `<b style="color:var(--gold);">E<sub>pp</sub></b> = Passivation Potential · <b style="color:var(--danger);">E<sub>pit</sub></b> = Pitting Breakdown · <b style="color:var(--teal);">E<sub>rp</sub></b> = Repassivation`;
+      } else {
+        gloss.style.display = "none";
+      }
+    }
   };
 
   window.toggleBigPlot = function () {
@@ -535,7 +547,7 @@
           } else if (r.scc && G.lastTrap !== "scc") {
             G.lastTrap = "scc"; G.trapCooldown = 8;
             CorrAudio.sfxPinhole();
-            say(`<b>Anthony (Mentor) — H₂S SULFIDE STRESS CRACKING!</b> Hot hydrothermal H₂S is slashing K<sub>ISCC</sub> below K<sub>I</sub>! Upgrade to Ti-Gr12 or C-276 + Ceramic Barrier, or pull out of the superheated plume burst!`, "m08_h2s_trap");
+            say(`<b>Anthony — STRESS CORROSION CRACKING (SCC)!</b> Hot hydrothermal H₂S pumps atomic hydrogen into the hull, dropping the cracking threshold <b>K<sub>ISCC</sub></b> below the crack-tip stress intensity <b>K<sub>I</sub></b> (${r.kApplied.toFixed(0)} MPa√m)! Switch to Ti-Gr12 + Ceramic Barrier, or pull clear of the plume!`, "m08_h2s_trap");
           }
         }
       }
@@ -550,12 +562,12 @@
     document.getElementById("wh-title").textContent = wd.name;
     document.getElementById("wh-chem").textContent = `Depth: ${r.env.depthKm.toFixed(1)} km · pH ${r.env.pH.toFixed(1)} · ${Math.round(r.env.tempC)} °C · ${G.world === "europa" ? "H₂S: " + Math.round(r.env.h2sPpm) + " ppm" : "Na₂CO₃ Brine"}`;
     const stEl = document.getElementById("wh-state");
-    stEl.textContent = r.stateText;
+    stEl.innerHTML = r.stateText;
     stEl.style.color = r.safe ? "var(--teal)" : "var(--danger)";
 
-    document.getElementById("rig-bias-lbl").textContent = `E_op: ${r.E >= 0 ? "+" : ""}${r.E.toFixed(2)} V SHE`;
+    document.getElementById("rig-bias-lbl").innerHTML = `E<sub>op</sub>: ${r.E >= 0 ? "+" : ""}${r.E.toFixed(2)} V SHE`;
     document.getElementById("rig-cr").textContent = `CR: ${r.cr.toFixed(2)} mm/yr`;
-    document.getElementById("rig-k").textContent = `K_I / K_ISCC: ${r.kApplied.toFixed(0)} / ${r.kIscc.toFixed(0)}`;
+    document.getElementById("rig-k").innerHTML = `K<sub>I</sub> / K<sub>ISCC</sub>: ${r.kApplied.toFixed(0)} / ${r.kIscc.toFixed(0)} MPa√m`;
     document.getElementById("pm-summary").textContent = `${ALLOYS[G.alloy].name} on ${G.world.toUpperCase()} — pH ${r.env.pH.toFixed(1)}, E = ${r.E >= 0 ? "+" : ""}${r.E.toFixed(2)} V SHE, CR = ${r.cr.toFixed(2)} mm/yr`;
 
     document.getElementById("sample-hud").innerHTML = wd.sites.map(s => `

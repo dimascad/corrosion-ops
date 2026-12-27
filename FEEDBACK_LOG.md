@@ -90,3 +90,15 @@
 - **Critique:** *"You need more personality!"*
 - **Action Queued:** Inject genuine warmth, humor, and character into the HQ welcome/briefing voices and add the planned *Magic School Bus*–style cartoon Anthony & Prof. Locke character hosts so the lab feels alive rather than purely clinical.
 - **Status:** `LOGGED & QUEUED`
+
+### FB-009 · Chat Critique (2026-12-26 19:59 EST)
+- **Page / Part:** Classroom VHS Manim Narrations + Europa Mission (`M08`)
+- **From:** Anthony (in-chat)
+- **Critique:**
+  1. VHS classroom narration is still not paced slowly enough on equations — needs true 3Blue1Brown-style spacing, pausing, and explicit spoken definitions of every variable (clearly saying `capital I` for total current vs. `lowercase i` for current density, `capital A` for surface area, and defining `E_corr`, `E_pit`, `E_rp`).
+  2. Europa mission drops `K_I` and `SCC` without specifying what `K_I` (Mode-I crack-tip stress intensity factor, MPa√m) and `SCC` (Stress Corrosion Cracking) actually mean.
+- **Action Taken:**
+  1. Re-recorded both classroom Manim VHS narrations (`scripts/gen_vhs_narration_paced.py`) with 3Blue1Brown-style pacing (`Tape 1: 80.2s`, `Tape 2: 84.8s`), atomic clauses, generous 1.5–2.8 s pauses, and explicit spoken definitions (`capital I` = total current in amps, `lowercase i` = current density in A/cm², `capital A` = surface area; `E_corr`, `E_pit`, `E_rp`).
+  2. Added an animated color-coded Variable Key to `scripts/manim_area_ratio.py` and wired both Manim scenes to sync directly to `/tmp/manim_vhs/vhs_timings.json`.
+  3. Updated Europa (`mission08_europa/index.html`, `mission08_europa/engine.js`, `shared/echem_plots.js`, `voices/m08_intro.mp3`, `voices/m08_h2s_trap.mp3`) to explicitly define **K<sub>I</sub>** (Mode-I crack-tip stress intensity factor, MPa√m), **SCC** (Stress Corrosion Cracking), and **K<sub>ISCC</sub>** (cracking threshold), fixed literal `_` underscores in live HUD readouts, moved `K_I / K_ISCC` clear of the feedback pill, and fixed `Pourbaix` pronunciation in `m08_intro.mp3`.
+- **Status:** `FIXED & PUSHED LIVE`

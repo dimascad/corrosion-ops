@@ -96,13 +96,13 @@ window.CorrVHSTV = (function () {
       code: "TAPE 01",
       label: "Area Ratio & Logarithm Shift",
       subHtml: "log I = log i + log A",
-      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4`
+      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=3`
     },
     hyst: {
       code: "TAPE 02",
       label: "CPP Hysteresis (+ vs −)",
       subHtml: "E<sub>pit</sub> vs E<sub>rp</sub> Repassivation",
-      mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4`
+      mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4?v=3`
     }
   };
 

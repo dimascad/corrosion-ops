@@ -1,4 +1,8 @@
-"""Mechanism-first Manim explainer: Positive vs. Negative CPP Hysteresis (true LaTeX subscripts, zero literal underscores)."""
+"""3Blue1Brown-paced Manim explainer: Positive vs. Negative CPP Hysteresis.
+Reads exact measured narration timestamps from /tmp/manim_vhs/vhs_timings.json so every
+axis definition, E_corr, E_pit, E_rp, and reverse-scan loop lands right on cue."""
+import json
+from pathlib import Path
 from manim import *
 import numpy as np
 
@@ -8,13 +12,26 @@ TEAL_OK = "#2EE8A5"
 GOLD_HI = "#FFD166"
 BG_DARK = "#070D19"
 
+TIMINGS_PATH = Path("/tmp/manim_vhs/vhs_timings.json")
+
+
+def load_beats():
+    data = json.loads(TIMINGS_PATH.read_text())["vhs_tape02_paced.wav"]
+    return {b["key"]: b for b in data["beats"]}, data["total"]
+
+
 class CPPHysteresisExplainer(Scene):
+    def wait_until(self, target_t):
+        delta = target_t - self.renderer.time
+        if delta > 0.04:
+            self.wait(delta)
+
     def construct(self):
         self.camera.background_color = BG_DARK
+        beats, total_dur = load_beats()
 
-        title = Text("Cyclic Polarization: Positive vs. Negative Hysteresis", font_size=34, weight=BOLD, color=WHITE).to_edge(UP, buff=0.30)
-        sub = Text("McCafferty Ch. 8  ·  Does a Pit Keep Growing, or Self-Heal?", font_size=20, color=GOLD_HI).next_to(title, DOWN, buff=0.10)
-        self.play(Write(title), FadeIn(sub), run_time=1.4)
+        title = Text("Cyclic Polarization: Positive vs. Negative Hysteresis", font_size=33, weight=BOLD, color=WHITE).to_edge(UP, buff=0.28)
+        sub = Text("McCafferty Ch. 8  ·  Does a Pit Keep Growing, or Self-Heal?", font_size=19, color=GOLD_HI).next_to(title, DOWN, buff=0.09)
 
         X_MIN, Y_MIN = -7.0, -0.3
         axes = Axes(
@@ -38,8 +55,8 @@ class CPPHysteresisExplainer(Scene):
             for val in [-0.2, 0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
         ])
 
-        x_lbl = MathTex(r"\log_{10}(i\text{ [A/cm}^2\text{]})", font_size=22, color=GREY_A).next_to(axes.x_axis, DOWN, buff=0.45)
-        y_lbl = MathTex(r"E\text{ (V)}", font_size=22, color=GREY_A).next_to(axes.y_axis, UP, buff=0.14)
+        x_lbl = MathTex(r"\log_{10}(i\text{ [A/cm}^2\text{]})", font_size=22, color="#59C8FF").next_to(axes.x_axis, DOWN, buff=0.45)
+        y_lbl = MathTex(r"E\text{ (V)}", font_size=22, color=GOLD_HI).next_to(axes.y_axis, UP, buff=0.14)
 
         ecorr_line = DashedLine(pt(-7.0, 0.12), pt(-2.1, 0.12), color=GOLD_HI, stroke_width=2.5)
         ecorr_lbl = MathTex(r"E_{\text{corr}}", font_size=23, color=GOLD_HI).next_to(ecorr_line, RIGHT, buff=0.08)
@@ -55,13 +72,26 @@ class CPPHysteresisExplainer(Scene):
         epit_dot = Dot(pt(-5.8, 0.55), color=ORANGE_A, radius=0.095)
         epit_lbl = MathTex(r"E_{\text{pit}}", font_size=24, color=ORANGE_A).next_to(epit_dot, UL, buff=0.10)
 
-        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), Create(ecorr_line), Write(ecorr_lbl), run_time=1.8)
-        self.wait(1.9)
+        # --- BEAT 1: HOOK ---
+        self.play(Write(title), FadeIn(sub), run_time=1.5)
+        self.wait_until(beats["axes"]["start"])
 
-        self.play(Create(fwd_curve), FadeIn(epit_dot), Write(epit_lbl), run_time=3.4)
-        self.wait(5.3)
+        # --- BEAT 2: EXPLAIN AXES (E and log lowercase i) ---
+        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), run_time=1.3)
+        self.play(Write(y_lbl), run_time=1.0)
+        self.play(Write(x_lbl), run_time=1.1)
+        self.wait_until(beats["ecorr"]["start"])
 
-        # PART 1: POSITIVE HYSTERESIS — true LaTeX MathTex subscripts inside the card!
+        # --- BEAT 3: E_corr LINE ---
+        self.play(Create(ecorr_line), Write(ecorr_lbl), run_time=1.6)
+        self.wait_until(beats["fwd_scan"]["start"])
+
+        # --- BEAT 4: FORWARD SCAN & E_pit ---
+        self.play(Create(fwd_curve), run_time=3.2)
+        self.play(FadeIn(epit_dot), Write(epit_lbl), run_time=1.2)
+        self.wait_until(beats["pos_hyst"]["start"])
+
+        # --- BEAT 5-7: POSITIVE HYSTERESIS ---
         pos_pts = [
             pt(-2.5, 0.86),
             pt(-2.8, 0.48),
@@ -80,10 +110,13 @@ class CPPHysteresisExplainer(Scene):
             MathTex(r"E_{\text{rp}} < E_{\text{corr}} \;\rightarrow\; \text{PITS GROW}", font_size=24, color=GOLD_HI).shift(DOWN * 1.3),
         ).move_to(RIGHT * 3.9 + DOWN * 0.25)
 
-        self.play(Create(pos_rev), FadeIn(erp_pos_dot), Write(erp_pos_lbl), FadeIn(card_pos, shift=LEFT * 0.3), run_time=3.8)
-        self.wait(12.6)
+        self.play(Create(pos_rev), FadeIn(card_pos, shift=LEFT * 0.3), run_time=2.8)
+        self.wait_until(beats["pos_erp"]["start"])
 
-        # PART 2: NEGATIVE HYSTERESIS — true LaTeX MathTex subscripts!
+        self.play(FadeIn(erp_pos_dot), Write(erp_pos_lbl), run_time=1.4)
+        self.wait_until(beats["neg_hyst"]["start"])
+
+        # --- BEAT 8-10: NEGATIVE HYSTERESIS (ALLOY 625) ---
         neg_pts = [
             pt(-2.5, 0.86),
             pt(-4.6, 0.72),
@@ -107,6 +140,8 @@ class CPPHysteresisExplainer(Scene):
             Transform(erp_pos_dot, erp_neg_dot),
             Transform(erp_pos_lbl, erp_neg_lbl),
             FadeTransform(card_pos, card_neg),
-            run_time=3.8
+            run_time=3.2
         )
-        self.wait(10.0)
+        self.wait_until(beats["neg_erp"]["start"])
+        self.play(erp_pos_lbl.animate.scale(1.12), rate_func=there_and_back, run_time=1.1)
+        self.wait_until(total_dur + 0.35)

@@ -28,7 +28,7 @@ window.EchemPlots = (function () {
   // ---------------------------------------------------------------------------
   function drawPourbaix(canvas, cfg) {
     const { ctx, w, h } = setupHiDPI(canvas);
-    const compact = w < 420;
+    const compact = w < 520;
     const pad = compact
       ? { l: 46, r: 16, t: 22, b: 30 }
       : { l: 68, r: 28, t: 34, b: 46 };
@@ -270,7 +270,7 @@ window.EchemPlots = (function () {
   // ---------------------------------------------------------------------------
   function drawPolarization(canvas, cfg) {
     const { ctx, w, h } = setupHiDPI(canvas);
-    const compact = w < 420;
+    const compact = w < 520;
     const pad = compact
       ? { l: 48, r: 16, t: 22, b: 30 }
       : { l: 68, r: 28, t: 34, b: 46 };
@@ -410,7 +410,7 @@ window.EchemPlots = (function () {
   // ---------------------------------------------------------------------------
   function drawFracture(canvas, cfg) {
     const { ctx, w, h } = setupHiDPI(canvas);
-    const compact = w < 420;
+    const compact = w < 520;
     const pad = compact
       ? { l: 50, r: 16, t: 22, b: 30 }
       : { l: 70, r: 28, t: 34, b: 46 };
@@ -486,10 +486,13 @@ window.EchemPlots = (function () {
     ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, pad.t + ph); ctx.lineTo(pad.l + pw, pad.t + ph); ctx.stroke();
 
-    ctx.fillStyle = "#d8c4ff"; ctx.font = `bold ${compact ? 9 : 11}px SF Mono, monospace`;
+    ctx.fillStyle = "#d8c4ff"; ctx.font = `bold ${compact ? 8.8 : 11}px SF Mono, monospace`;
     ctx.textAlign = "center";
-    for (let k = 0; k <= kMax; k += 15) ctx.fillText(String(k), kx(k), pad.t + ph + (compact ? 13 : 17));
-    ctx.fillText("Stress Intensity Factor K_I (MPa√m)", pad.l + pw / 2, h - (compact ? 4 : 8));
+    for (let k = 0; k <= kMax; k += 15) ctx.fillText(String(k), kx(k), pad.t + ph + (compact ? 12 : 17));
+    ctx.fillText(
+      compact ? "K_I = Mode-I Stress Intensity (MPa√m)" : "K_I = Mode-I Crack-Tip Stress Intensity Factor (MPa√m) · Keep K_I < K_ISCC",
+      pad.l + pw / 2, h - (compact ? 4 : 8)
+    );
 
     ctx.textAlign = "right";
     for (let l = -10; l <= -4; l += 2) ctx.fillText(`10${sup(l)}`, pad.l - 5, ly(l) + 3.5);
@@ -499,8 +502,11 @@ window.EchemPlots = (function () {
     ctx.restore();
 
     ctx.fillStyle = "#ffd166"; ctx.textAlign = "left";
-    ctx.font = `bold ${compact ? 10 : 12.5}px SF Mono, monospace`;
-    ctx.fillText(`ENVIRONMENTALLY ASSISTED CRACKING: K_I vs K_ISCC`, pad.l + 4, pad.t - (compact ? 7 : 11));
+    ctx.font = `bold ${compact ? 9.2 : 12}px SF Mono, monospace`;
+    ctx.fillText(
+      compact ? "SCC (STRESS CORROSION CRACKING): K_I vs K_ISCC" : "STRESS CORROSION CRACKING (SCC): Crack-Tip Stress K_I vs Threshold K_ISCC",
+      pad.l + 4, pad.t - (compact ? 7 : 11)
+    );
   }
 
   return { drawPourbaix, drawPolarization, drawFracture };
