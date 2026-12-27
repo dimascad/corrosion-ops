@@ -30,10 +30,10 @@ MODEL_ID = str(Path.home() / ".cache/huggingface/hub/models--mlx-community--Qwen
 # Clean natural punctuation, zero ALL-CAPS acronym traps, crisp energetic cadence!
 MENTOR_CLIPS = {
     "m04_03_mismatch": ("Hold on! Check that galvanic series again! Carbon steel is more active, so it oxidizes at the anode, while aerated seawater drives oxygen reduction right on the bronze cathode!", 1.05),
-    "m04_04_pinhole": ("Whoa, classic coating pinhole trap! Painting only the steel bolts crams all that cathodic current from the bare bronze right into one tiny scratch! Coat the cathode instead, or break the galvanic couple!", 1.06),
+    "m04_04_pinhole": ("Whoa, classic coating pinhole trap! Painting only the steel bolts crams all that ca-thaw-dic current from the bare bronze right into one tiny scratch! Coat the cathode instead, or break the galvanic couple!", 1.06),
     "m04_07_overbudget": ("Hey, we blew right past the budget! Let's get clever and mix smarter, lower-cost fixes instead of gold-plating every single zone!", 1.05),
     "m04_09_win": ("Yes, nice work! You held every single zone inside its passive window all the way down to four hundred twenty meters. Now that is real corrosion engineering!", 1.05),
-    "m04_10_fail": ("Whoa, hull breach! Don't sweat it, though. Check the polarization curve to see which wall gave out: either pitting potential dropped below your setpoint, or you drifted right into the active nose!", 1.05),
+    "m04_10_fail": ("Whoa, hull breach! Good thing this is just a simulation so zero crew were harmed while practicing. Check the polarization curve to see which wall gave out: either pitting potential dropped below your setpoint, or you drifted right into the active nose!", 1.05),
     "m01_amphoteric_trap": ("Whoa, watch that pour-bay chart! Raising the P H passivates the carbon steel, sure, but aluminum is amphoteric! Go too alkaline, and its oxide film dissolves right into aluminate ions!", 1.05),
     "m01_h2_trap": ("Easy on that rectifier! Driving the potential that negative pumps out hydrogen gas, blistering coatings and embrittling your high-strength bolts!", 1.05),
     "m01_win": ("Awesome job stabilizing the bridge! You nailed the half reactions, checked Faraday mass loss, and kept both steel and aluminum safely inside their pour-bay windows!", 1.06),

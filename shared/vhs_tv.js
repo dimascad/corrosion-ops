@@ -8,7 +8,7 @@
 // =============================================================================
 
 window.CorrVHSTV = (function () {
-  const isSubdir = /\/(mission|bonus)\d+[^/]*\//i.test(window.location.pathname);
+  const isSubdir = /\/(mission|bonus|fontana)[a-z0-9_]*\//i.test(window.location.pathname);
   const BASE = isSubdir ? ".." : ".";
 
   let mounted = false;
@@ -105,7 +105,7 @@ window.CorrVHSTV = (function () {
       code: "TAPE 01",
       label: "Area Ratio & Logarithm Shift",
       subHtml: "log I = log i + log A",
-      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=6`
+      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=7`
     },
     hyst: {
       code: "TAPE 02",
@@ -585,15 +585,15 @@ window.CorrVHSTV = (function () {
             <canvas id="board-live-cv" width="640" height="310"></canvas>
             <span class="c-tip">🖍 Draw Directly on Chalkboard!</span>
           </div>
-          <div class="c-hotspot" style="left:54.2%;top:8.2%;width:29.5%;height:12.4%;" onclick="CorrVHSTV._clickIntlBanner()">
-            <canvas id="intl-banner-cv" width="460" height="145"></canvas>
+          <div class="c-hotspot" style="left:27.5%;top:7.8%;width:57.5%;height:12.8%;pointer-events:auto;" onclick="CorrVHSTV._clickIntlBanner()">
+            <canvas id="intl-banner-cv" width="900" height="150"></canvas>
             <span class="prop-ping"></span>
-            <span class="c-tip">🌍🏳️‍🌈 Global &amp; Pride Classroom Flag Banner</span>
+            <span class="c-tip">🌍🏳️‍🌈 20-Flag Global &amp; Pride Classroom Banner</span>
           </div>
-          <div class="c-hotspot" style="left:89.4%;top:50.6%;width:4.4%;height:9.0%;" onclick="CorrVHSTV._clickSharpener()">
+          <div class="c-hotspot" style="left:72.4%;top:46.8%;width:4.4%;height:8.8%;" onclick="CorrVHSTV._clickSharpener()">
             <canvas id="sharpener-cv" width="110" height="140"></canvas>
             <span class="prop-ping"></span>
-            <span class="c-tip">✏️ Crank Pencil Sharpener (Right Wall)</span>
+            <span class="c-tip">✏️ Crank Pencil Sharpener (Under Periodic Table)</span>
           </div>
           <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;" onclick="CorrVHSTV._clickGlobe()">
             <canvas id="globe-spin-cv" width="140" height="140"></canvas>
@@ -645,6 +645,7 @@ window.CorrVHSTV = (function () {
           <span id="vhs-now-playing">Click the Globe, Periodic Table, Galvanic Chart, Apple, or Flag to explore.</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          <a class="v-btn teal" href="${BASE}/fontana_labs/index.html" style="text-decoration:none;">🔬 Fontana Labs (1–5)</a>
           <button class="v-btn" id="btn-vhs-park" onclick="CorrVHSTV.togglePark()">↕ Park Cart Back</button>
           <button class="v-btn cyan" id="btn-vhs-zoom" onclick="CorrVHSTV.toggleZoom()">⤢ Zoom Into TV</button>
           <button class="v-btn red" onclick="CorrVHSTV.close()">✕ Leave Classroom</button>
@@ -1275,108 +1276,107 @@ window.CorrVHSTV = (function () {
     const w = c.width, h = c.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Warm gouache-matched muted classroom flag garland (matches the room's sunlit paper/fabric art style!)
-    const flags = [
-      { kind: "pride" },      // Classic 6-stripe Pride Flag
-      { kind: "jp" },         // Japan
-      { kind: "br" },         // Brazil
-      { kind: "de" },         // Germany
-      { kind: "in" },         // India
-      { kind: "fr" },         // France
-      { kind: "mx" },         // Mexico
-      { kind: "ua" },         // Ukraine
-      { kind: "ca" }          // Canada
-    ];
+    // Full 20-flag two-swag Global & Pride classroom garland draping on BOTH sides of the wall clock!
+    // Muted warm gouache paper/fabric palette matching the sunlit 1990s classroom art style.
+    const leftSwag = ["us", "ca", "mx", "br", "ar", "gb", "fr", "pride"];
+    const rightSwag = ["pride", "de", "it", "es", "ua", "pl", "ng", "ke", "in", "jp", "kr", "au"];
 
-    // Gentle catenary twine string pinned to upper wall
-    const x0 = 14, x1 = w - 14, yPin = 18, sag = 34;
-    const stringY = u => yPin + 4 * sag * u * (1 - u);
-
-    // Soft cast shadow on cream wall
-    ctx.strokeStyle = "rgba(82, 58, 34, 0.24)"; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    for (let i = 0; i <= 32; i++) {
-      const u = i / 32, x = x0 + u * (x1 - x0), y = stringY(u) + 5;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    // Twine string
-    ctx.strokeStyle = "#7a5e42"; ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i <= 32; i++) {
-      const u = i / 32, x = x0 + u * (x1 - x0), y = stringY(u);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    // Brass tacks at both ends
-    [x0, x1].forEach(px => {
-      ctx.fillStyle = "#b58b4c"; ctx.beginPath(); ctx.arc(px, yPin, 3.5, 0, Math.PI * 2); ctx.fill();
-    });
-
-    const fw = 36, fh = 26;
-    flags.forEach((f, idx) => {
-      const u = (idx + 0.5) / flags.length;
-      const fx = x0 + u * (x1 - x0);
-      const fy = stringY(u);
-      const slope = Math.atan2(4 * sag * (1 - 2 * u), (x1 - x0));
-      const sway = Math.sin(sec * 1.45 + idx * 0.7) * 0.035;
-
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(slope * 0.65 + sway);
-
-      // Soft warm paper drop shadow
-      ctx.fillStyle = "rgba(72, 52, 32, 0.22)";
-      ctx.fillRect(-fw / 2 + 2.5, 4, fw, fh);
-
-      // Muted warm gouache fabric base (softly tinted so it blends with sunlit classroom wall!)
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-fw / 2, 1, fw, fh);
-      ctx.clip();
-
-      if (f.kind === "pride") {
-        const cols = ["#c94a44", "#d98236", "#d9be48", "#4d9458", "#3f72a8", "#7d5494"];
-        cols.forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(-fw / 2, 1 + k * (fh / 6), fw, fh / 6 + 0.6); });
-      } else if (f.kind === "jp") {
-        ctx.fillStyle = "#f2ead8"; ctx.fillRect(-fw / 2, 1, fw, fh);
-        ctx.fillStyle = "#b83b3b"; ctx.beginPath(); ctx.arc(0, 1 + fh / 2, 6.2, 0, Math.PI * 2); ctx.fill();
-      } else if (f.kind === "br") {
-        ctx.fillStyle = "#3c8551"; ctx.fillRect(-fw / 2, 1, fw, fh);
-        ctx.fillStyle = "#d9ba43";
-        ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(fw * 0.36, 1 + fh / 2); ctx.lineTo(0, fh - 2); ctx.lineTo(-fw * 0.36, 1 + fh / 2); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#2d4c85"; ctx.beginPath(); ctx.arc(0, 1 + fh / 2, 4.5, 0, Math.PI * 2); ctx.fill();
-      } else if (f.kind === "de") {
-        ["#2f2d2a", "#b83c34", "#d9b445"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(-fw / 2, 1 + k * (fh / 3), fw, fh / 3 + 0.6); });
-      } else if (f.kind === "in") {
-        ["#d47f3b", "#f2ead8", "#468252"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(-fw / 2, 1 + k * (fh / 3), fw, fh / 3 + 0.6); });
-        ctx.strokeStyle = "#2d4c85"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 1 + fh / 2, 3.2, 0, Math.PI * 2); ctx.stroke();
-      } else if (f.kind === "fr") {
-        ["#36558f", "#f2ead8", "#b84440"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(-fw / 2 + k * (fw / 3), 1, fw / 3 + 0.6, fh); });
-      } else if (f.kind === "mx") {
-        ["#3d7a52", "#f2ead8", "#b5403b"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(-fw / 2 + k * (fw / 3), 1, fw / 3 + 0.6, fh); });
-        ctx.fillStyle = "#7a5735"; ctx.beginPath(); ctx.arc(0, 1 + fh / 2, 2.8, 0, Math.PI * 2); ctx.fill();
-      } else if (f.kind === "ua") {
-        ctx.fillStyle = "#487bb0"; ctx.fillRect(-fw / 2, 1, fw, fh / 2);
-        ctx.fillStyle = "#d9ba43"; ctx.fillRect(-fw / 2, 1 + fh / 2, fw, fh / 2);
-      } else if (f.kind === "ca") {
-        ctx.fillStyle = "#b8403b"; ctx.fillRect(-fw / 2, 1, fw * 0.27, fh); ctx.fillRect(fw * 0.23, 1, fw * 0.27, fh);
-        ctx.fillStyle = "#f2ead8"; ctx.fillRect(-fw * 0.23, 1, fw * 0.46, fh);
-        ctx.fillStyle = "#b8403b"; ctx.beginPath(); ctx.arc(0, 1 + fh / 2, 4, 0, Math.PI * 2); ctx.fill();
+    function drawOneFlag(kind, fw, fh) {
+      const x = -fw / 2, y = 1;
+      if (kind === "pride") {
+        ["#c94a44", "#d98236", "#d9be48", "#4d9458", "#3f72a8", "#7d5494"].forEach((col, k) => {
+          ctx.fillStyle = col; ctx.fillRect(x, y + k * (fh / 6), fw, fh / 6 + 0.6);
+        });
+      } else if (kind === "us") {
+        for (let k = 0; k < 7; k++) { ctx.fillStyle = k % 2 === 0 ? "#b5423d" : "#f2ead8"; ctx.fillRect(x, y + k * (fh / 7), fw, fh / 7 + 0.5); }
+        ctx.fillStyle = "#2d4c85"; ctx.fillRect(x, y, fw * 0.45, fh * 0.54);
+      } else if (kind === "ca") {
+        ctx.fillStyle = "#b8403b"; ctx.fillRect(x, y, fw * 0.27, fh); ctx.fillRect(x + fw * 0.73, y, fw * 0.27, fh);
+        ctx.fillStyle = "#f2ead8"; ctx.fillRect(x + fw * 0.27, y, fw * 0.46, fh);
+        ctx.fillStyle = "#b8403b"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 3.6, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === "mx") {
+        ["#3d7a52", "#f2ead8", "#b5403b"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x + k * (fw / 3), y, fw / 3 + 0.6, fh); });
+        ctx.fillStyle = "#7a5735"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === "br") {
+        ctx.fillStyle = "#3c8551"; ctx.fillRect(x, y, fw, fh);
+        ctx.fillStyle = "#d9ba43"; ctx.beginPath(); ctx.moveTo(0, y + 3); ctx.lineTo(fw * 0.36, y + fh / 2); ctx.lineTo(0, y + fh - 3); ctx.lineTo(-fw * 0.36, y + fh / 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#2d4c85"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === "ar") {
+        ["#6fa8d6", "#f2ead8", "#6fa8d6"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x, y + k * (fh / 3), fw, fh / 3 + 0.6); });
+        ctx.fillStyle = "#d9a938"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 2.8, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === "gb") {
+        ctx.fillStyle = "#2d4c85"; ctx.fillRect(x, y, fw, fh);
+        ctx.strokeStyle = "#f2ead8"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + fw, y + fh); ctx.moveTo(x + fw, y); ctx.lineTo(x, y + fh); ctx.stroke();
+        ctx.fillStyle = "#f2ead8"; ctx.fillRect(-3.2, y, 6.4, fh); ctx.fillRect(x, y + fh / 2 - 3.2, fw, 6.4);
+        ctx.fillStyle = "#b8403b"; ctx.fillRect(-1.8, y, 3.6, fh); ctx.fillRect(x, y + fh / 2 - 1.8, fw, 3.6);
+      } else if (kind === "fr") {
+        ["#36558f", "#f2ead8", "#b84440"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x + k * (fw / 3), y, fw / 3 + 0.6, fh); });
+      } else if (kind === "de") {
+        ["#2f2d2a", "#b83c34", "#d9b445"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x, y + k * (fh / 3), fw, fh / 3 + 0.6); });
+      } else if (kind === "it") {
+        ["#3c8252", "#f2ead8", "#b84440"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x + k * (fw / 3), y, fw / 3 + 0.6, fh); });
+      } else if (kind === "es") {
+        ctx.fillStyle = "#b8403b"; ctx.fillRect(x, y, fw, fh);
+        ctx.fillStyle = "#d9ba43"; ctx.fillRect(x, y + fh * 0.25, fw, fh * 0.5);
+      } else if (kind === "ua") {
+        ctx.fillStyle = "#487bb0"; ctx.fillRect(x, y, fw, fh / 2);
+        ctx.fillStyle = "#d9ba43"; ctx.fillRect(x, y + fh / 2, fw, fh / 2);
+      } else if (kind === "pl") {
+        ctx.fillStyle = "#f2ead8"; ctx.fillRect(x, y, fw, fh / 2);
+        ctx.fillStyle = "#b8403b"; ctx.fillRect(x, y + fh / 2, fw, fh / 2);
+      } else if (kind === "ng") {
+        ["#3c8252", "#f2ead8", "#3c8252"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x + k * (fw / 3), y, fw / 3 + 0.6, fh); });
+      } else if (kind === "ke") {
+        ["#2f2d2a", "#b5403b", "#3d7a52"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x, y + k * (fh / 3), fw, fh / 3 + 0.6); });
+      } else if (kind === "in") {
+        ["#d47f3b", "#f2ead8", "#468252"].forEach((col, k) => { ctx.fillStyle = col; ctx.fillRect(x, y + k * (fh / 3), fw, fh / 3 + 0.6); });
+        ctx.strokeStyle = "#2d4c85"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, y + fh / 2, 3, 0, Math.PI * 2); ctx.stroke();
+      } else if (kind === "jp") {
+        ctx.fillStyle = "#f2ead8"; ctx.fillRect(x, y, fw, fh);
+        ctx.fillStyle = "#b83b3b"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 5.5, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === "kr") {
+        ctx.fillStyle = "#f2ead8"; ctx.fillRect(x, y, fw, fh);
+        ctx.fillStyle = "#b8403b"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 4.8, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#2d4c85"; ctx.beginPath(); ctx.arc(0, y + fh / 2, 4.8, 0, Math.PI); ctx.fill();
+      } else if (kind === "au") {
+        ctx.fillStyle = "#2d4c85"; ctx.fillRect(x, y, fw, fh);
+        ctx.fillStyle = "#b8403b"; ctx.fillRect(x, y, fw * 0.42, fh * 0.45);
+        ctx.fillStyle = "#f2ead8"; ctx.beginPath(); ctx.arc(fw * 0.24, y + fh * 0.62, 2.2, 0, Math.PI * 2); ctx.fill();
       }
+    }
 
-      // Warm afternoon sunlight wash so fabric matches room's painterly lighting!
-      ctx.fillStyle = "rgba(255, 232, 185, 0.14)";
-      ctx.fillRect(-fw / 2, 1, fw, fh);
-      ctx.restore();
+    function renderSwag(list, sx0, sx1, yPin, sag) {
+      const sy = u => yPin + 4 * sag * u * (1 - u);
+      ctx.strokeStyle = "rgba(82, 58, 34, 0.22)"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) { const u = i / 28; const x = sx0 + u * (sx1 - sx0), y = sy(u) + 4; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+      ctx.strokeStyle = "#7a5e42"; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) { const u = i / 28; const x = sx0 + u * (sx1 - sx0), y = sy(u); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+      [sx0, sx1].forEach(px => { ctx.fillStyle = "#b58b4c"; ctx.beginPath(); ctx.arc(px, yPin, 3.2, 0, Math.PI * 2); ctx.fill(); });
 
-      // Delicate sepia-ink outline matching classroom inkwork
-      ctx.strokeStyle = "rgba(72, 50, 30, 0.55)"; ctx.lineWidth = 1.2;
-      ctx.strokeRect(-fw / 2, 1, fw, fh);
-      ctx.restore();
-    });
+      const fw = 32, fh = 23;
+      list.forEach((kind, idx) => {
+        const u = (idx + 0.5) / list.length;
+        const fx = sx0 + u * (sx1 - sx0), fy = sy(u);
+        const slope = Math.atan2(4 * sag * (1 - 2 * u), (sx1 - sx0));
+        const sway = Math.sin(sec * 1.45 + idx * 0.65) * 0.032;
+        ctx.save(); ctx.translate(fx, fy); ctx.rotate(slope * 0.62 + sway);
+        ctx.fillStyle = "rgba(72, 52, 32, 0.20)"; ctx.fillRect(-fw / 2 + 2, 3.5, fw, fh);
+        ctx.save(); ctx.beginPath(); ctx.rect(-fw / 2, 1, fw, fh); ctx.clip();
+        drawOneFlag(kind, fw, fh);
+        ctx.fillStyle = "rgba(255, 232, 185, 0.14)"; ctx.fillRect(-fw / 2, 1, fw, fh);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(72, 50, 30, 0.55)"; ctx.lineWidth = 1.1; ctx.strokeRect(-fw / 2, 1, fw, fh);
+        ctx.restore();
+      });
+    }
+
+    // Left swag (between USA flag & wall clock) + Right swag (between wall clock & right corner)
+    renderSwag(leftSwag, 10, 315, 16, 26);
+    renderSwag(rightSwag, 445, w - 10, 16, 30);
   }
 
   function drawSharpener(dt) {

@@ -138,6 +138,9 @@
     document.getElementById("ov-start").classList.add("hidden");
     renderWorkBay();
     say(`<b>NASA Glenn Arc-Jet Bench Online.</b> Pick any candidate metal below and fire a <b>2.5s Arc-Jet Coupon Test</b> to measure its real PBR &amp; oxide behavior — or launch any build straight into orbital re-entry!`);
+    if (window.CorrChars) {
+      CorrChars.show("glenn", "<b>Welcome to NASA Glenn in Cleveland, Ohio!</b> Before we fly off Earth, test these six candidate metals in the Arc-Jet torch to discover their real Pilling-Bedworth Ratios — or launch any build and see what happens!", "cheer", 8500);
+    }
   };
 
   window.setScope = function (m) {
@@ -332,6 +335,9 @@
     O.failTimer = 0;
     O.tested[O.alloy] = true; // You definitely learned how this alloy behaves!
     CorrAudio.sfxCritical();
+    if (window.CorrChars) {
+      CorrChars.show("gremlin", "<b>MWAHAHA!</b> Hot plasma ate right through that shroud! Let's see Sherlock Holmes piece together THAT wreckage!", "panic", 5500);
+    }
 
     // Spawn bespoke physical failure debris burst!
     for (let i = 0; i < 45; i++) {
@@ -365,6 +371,7 @@
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">FLIGHT HARDWARE QUALIFIED // MODULE ADDED TO SPACECRAFT HANGAR!</div>
         <h2>RE-ENTRY SHROUD <span>CERTIFIED!</span></h2>
+        ${window.CorrChars ? CorrChars.inlineCard("glenn", "<b>Zero-G salute from Ohio!</b> Dense parabolic α-Al₂O₃ + ceramic thermal barrier held Mach-22 re-entry without spalling — this spacecraft is cleared for the outer solar system!") : ""}
         <p>Your <b>${al.name}</b> shroud (${O.wallMm.toFixed(1)} mm wall + ${O.tbcUm} µm YSZ TBC, <b>${kg} kg / ${MASS_CAP} kg</b>) rode Mach-22 down to Mach-4 with <b>${wallLeft.toFixed(2)} mm intact structural wall</b> (Score: <b>${score}</b>)!</p>
         <div class="autopsy-grid">
           <div class="autopsy-box" style="border-color:rgba(46,232,165,0.5);">
@@ -418,6 +425,7 @@
     document.getElementById("end-modal-body").innerHTML = `
       <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">FORENSIC FAILURE AUTOPSY // MACH ${O.mach.toFixed(1)} LOSS OF VEHICLE</div>
       <h2><span style="color:var(--danger)">${info.title}</span></h2>
+      ${window.CorrChars ? CorrChars.inlineCard("sherlock", `<b>Elementary, Engineer!</b> I examined the scorched debris under the lens — <b>${al.name} (${al.oxide}, PBR = ${al.pbr})</b> tells the entire story below!`) : ""}
       <div class="autopsy-grid">
         <div class="autopsy-box">
           <strong style="color:#ff9eb0;display:block;margin-bottom:4px;">WHAT HAPPENED TO YOUR SHROUD</strong>

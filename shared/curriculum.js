@@ -57,21 +57,21 @@ window.CorrCurriculum = (function () {
       code: "M03",
       act: 2,
       actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
-      story: "DISPATCH — GULF SHELF BOP: Cut-Corners painted the carbon steel bolts and left the massive stainless manifold bare — textbook 100:1 galvanic pinhole disaster.",
-      chapters: "McCafferty Ch. 6 · Jones Ch. 6",
-      title: "Offshore Oil Rig & BOP",
-      subtitle: "Galvanic Series, Cathode/Anode Area Ratios & Electrolyte IR Drop",
-      system: "Continental-Shelf Blowout Preventer & Subsea Manifold",
+      story: "DISPATCH — PLATFORM LEO-1 (OIL RIG): Unlock a tight 3,000 m silicate reservoir using 12% HCl + 3% HF mud acid, heavy CaBr<sub>2</sub> kill brine, sour H<sub>2</sub>S Alloy 825 tubing, and Monel-400 splash-zone sheathing!",
+      chapters: "McCafferty Ch. 6 · Oil & Gas Extraction",
+      title: "Offshore Oil Rig & Extraction",
+      subtitle: "OIL RIG / LEO says GER, Splash Zone, HCl+HF Mud Acid & Kill Brine",
+      system: "Offshore Platform Splash Zone, BOP & 3,000 m Sour Wellbore",
       zoneLabel: "CONTINENTAL SHELF",
       mapX: 36, mapY: 85,
       color: "#38d6ff",
       art: "assets/m03_oilrig_thumb.jpg",
       playable: true,
       url: "mission03_oilrig/index.html",
-      tools: ["Galvanic Series Comparator", "Area-Ratio Multiplier", "IR-Drop Potential Mapper"],
+      tools: ["OIL RIG / LEO says GER", "Splash Zone Monel-400", "12% HCl + 3% HF Inhibitor", "CaBr₂ Kill Brine & Sour CRA"],
       outcomes: [
-        "LO 6.1: Predict galvanic acceleration from unfavorable A<sub>cathode</sub> / A<sub>anode</sub> ratios.",
-        "LO 6.2: Diagnose anode-coating holiday failure traps and dielectric isolation."
+        "LO 6.1: Apply OIL RIG / LEO says GER redox fundamentals and explain why subsea CP stops working in the offshore splash zone.",
+        "LO 6.2: Balance silicate mud-acidizing (HCl+HF) with organic inhibitors, heavy kill brines, and sour H₂S CRA selection."
       ]
     },
     {
@@ -314,6 +314,28 @@ window.CorrCurriculum = (function () {
       ]
     },
     {
+      id: "m15",
+      code: "M15",
+      act: 1,
+      actLabel: "ACT I · GREAT LAKES FORENSICS",
+      story: "DISPATCH — FLINT, MICHIGAN (2014): Switching to the Flint River without $140/day orthophosphate and adding FeCl<sub>3</sub> stripped lead service-line passivation scale past 100+ ppb Pb<sup>2+</sup>. Stop the crisis!",
+      chapters: "Real-World Case · Water Chemistry & Passivation",
+      title: "Flint, MI Lead Pipes",
+      subtitle: "Orthophosphate Pb₅(PO₄)₃OH Scale, CSMR (Cl⁻/SO₄²⁻) & Cu-Pb Galvanic Trap",
+      system: "Municipal Water Plant & 300× Lead Service-Line Scale",
+      zoneLabel: "FLINT, MICHIGAN",
+      mapX: 36, mapY: 61,
+      color: "#ff7058",
+      art: "assets/m15_flint_thumb.jpg",
+      playable: true,
+      url: "mission15_flint/index.html",
+      tools: ["300× Pipe Scale Scope", "Orthophosphate Dosing", "Larson-Skold CSMR", "Partial Cu-Pb Galvanic Trap"],
+      outcomes: [
+        "LO B11: Explain how orthophosphate precipitates insoluble hydroxylpyromorphite (Pb₅(PO₄)₃OH) inside municipal lead pipes.",
+        "LO B12: Diagnose how FeCl₃ coagulant raises CSMR ([Cl⁻]/[SO₄²⁻]) and why partial copper replacement accelerates lead leaching."
+      ]
+    },
+    {
       id: "b01",
       code: "B01",
       act: 1,
@@ -458,6 +480,7 @@ window.CorrCurriculum = (function () {
     M12: `<circle cx="18" cy="18" r="7" fill="none" stroke-width="2"/><path d="M7 25 H29" stroke-width="2"/>`,
     M13: `<circle cx="18" cy="20" r="6" fill="none" stroke-width="2"/><path d="M18 14 L15 8 M18 14 L18 7 M18 14 L21 8" stroke-width="1.8"/>`,
     M14: `<circle cx="18" cy="14" r="6" fill="none" stroke-width="2"/><path d="M15 20 L16 25 H20 L21 20" fill="none" stroke-width="1.8"/>`,
+    M15: `<path d="M18 8 C18 8 11 17 11 21 A7 7 0 0 0 25 21 C25 17 18 8 18 8 Z" fill="none" stroke-width="2"/>`,
     B01: `<path d="M12 12 Q18 9 24 12 Q26 19 22 26 Q19 23 18 21 Q17 23 14 26 Q10 19 12 12 Z" fill="none" stroke-width="1.9"/>`
   };
 

@@ -31,16 +31,16 @@ TAPES = {
         ("ctx3",      "The steel bolt is the anode that corrodes, while the bronze flange is the cathode reducing dissolved oxygen.", 1.60),
         ("hook1",     "Now here is the surprising part.", 0.65),
         ("hook2",     "When you make that bronze flange larger,", 0.48),
-        ("hook3",     "why does its cathodic Evans curve shift to the right?", 1.90),
+        ("hook3",     "why does its cathoddic Evans curve shift to the right?", 1.90),
         ("def_I",     "First, let's check the symbols. Capital I is total current, measured in amps.", 1.45),
         ("def_i",     "Lowercase i is current density — the current per unit area, in amps per square centimeter.", 1.55),
         ("def_A",     "And capital A is the exposed surface area of the bronze.", 1.45),
-        ("eq1",       "So total cathodic current, capital I, equals lowercase i multiplied by capital A.", 2.35),
+        ("eq1",       "So total cathoddic current, capital I, equals lowercase i multiplied by capital A.", 2.35),
         ("prop1",     "Now remember, the horizontal axis on an Evans diagram is logarithmic.", 1.10),
         ("prop2",     "By the product rule of logarithms, the log of a product equals the sum of the logs.", 1.90),
         ("eq2",       "So log of capital I... equals log of lowercase i... plus log of capital A.", 2.75),
         ("morph_10",  "Watch what happens as that bronze flange grows ten times wider than the steel bolt.", 1.25),
-        ("log_10",    "Since the base-ten log of ten is plus one, that entire cathodic line shifts one full decade to the right.", 2.55),
+        ("log_10",    "Since the base-ten log of ten is plus one, that entire cathoddic line shifts one full decade to the right.", 2.55),
         ("morph_100", "At one hundred times the area, log of one hundred is plus two — two full decades to the right.", 1.65),
         ("takeaway",  "That pulls the steel bolt to a higher coupled potential, driving it to dissolve about twelve times faster.", 2.70),
     ],
@@ -72,8 +72,12 @@ def main():
         ref_np = resample_poly(ref_np, model.sample_rate // g, ref_sr // g).astype(np.float32)
     ref_mx = mx.array(ref_np)
 
-    timings = {}
+    timings_path = OUT_DIR / "vhs_timings.json"
+    timings = json.loads(timings_path.read_text()) if timings_path.exists() else {}
+    only = set(sys.argv[1:])
     for fname, beats in TAPES.items():
+        if only and fname not in only:
+            continue
         parts = []
         sr = model.sample_rate
         t_cur = 0.0

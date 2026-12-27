@@ -576,11 +576,12 @@
     if (won) {
       CorrAudio.sfxDone();
       CorrAudio.speak("m09_win");
+      const faradayNote = window.CorrChars ? CorrChars.inlineCard("faraday", `<b>"Splendid electrolysis!"</b> Look at what you just engineered from scavenged contraband (maintenance-cart 9V lantern battery, copper drain mesh, mess-hall salt, kitchen vinegar, and electrical tape):<br>1) Wiring <b>Red (+) to the steel bar</b> forced it to be the <b>ANODE</b> (Fe → Fe²⁺ + 2e⁻ dissolves iron!).<br>2) Squeezing insulating tape to a <b>2 mm kerf</b> forced all current <b>I</b> through a tiny exposed area <b>A</b> so current density <b>i = I / A</b> skyrocketed at one razor slice!<br>3) Pushing the copper mesh close in warm salty vinegar crushed electrolyte resistance <b>R = L / (σA)</b>!`) : "";
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">BREAKOUT COMPLETE // FARADAY'S LAW MASTERED</div>
         <h2>FREEDOM BY <span>FARADAY!</span></h2>
         <p>The 12.0 mm steel window bar snapped in two after <b>${J.simHours.toFixed(1)} hours</b> — with <b>${(8.0 - J.simHours).toFixed(1)} hours</b> to spare before the 6:00 AM inspection (Score: <b>${score}</b>)!</p>
-        <p style="font-size:12px;color:var(--teal);"><b>Concepts Proven:</b> Anodic Polarity (Bar = +) · Electrolyte Conductivity &amp; IR Drop (R = L / σA) · Reverse Area-Ratio Focus (<i>i = I / A</i>).</p>
+        ${faradayNote}
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="window.location.href='../mission10_landing_gear/index.html'">NEXT: M10 JET LANDING GEAR ▶</button>
           <button class="cta-glow cyan" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>

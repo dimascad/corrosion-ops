@@ -3,54 +3,80 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CORROSION OPS // Mission 03: Offshore Oil Rig &amp; BOP</title>
-<link rel="stylesheet" href="../shared/lcars_theme.css?v=20261226c" />
+<title>CORROSION OPS // Mission 03: Offshore Oil Rig &amp; Wellbore Extraction</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css?v=20261226d" />
 <style>
   body { display: flex; align-items: center; justify-content: center; }
   sub, sup { font-size: 0.72em; line-height: 0; }
-  .m03-cabinet { grid-template-rows: 58px 1fr 282px; border-color: rgba(56, 214, 255, 0.78); }
+  .m03-cabinet { grid-template-rows: 58px 1fr 292px; border-color: rgba(56, 214, 255, 0.78); }
   .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #061428; }
   #rig-cv { width: 100%; height: 100%; display: block; cursor: crosshair; user-select: none; touch-action: none; }
   .stage-stepper .st-chip { white-space: nowrap; padding: 3px 7px; font-size: 9.5px; }
   .mission-title-text { white-space: nowrap; flex-shrink: 0; font-size: 13px !important; }
   .lcars-header-right { gap: 4px; }
   .hud-pill { padding: 3px 7px; font-size: 10px; }
-  .status-bar-float { position: absolute; top: 10px; left: 12px; background: rgba(10,16,34,0.88); border: 1.5px solid rgba(56,214,255,0.65); border-left: 6px solid var(--cyan); border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 10px; font-weight: 800; pointer-events: none; }
+  .status-bar-float {
+    position: absolute; top: 10px; left: 12px;
+    background: rgba(10,16,34,0.90); border: 1.5px solid rgba(56,214,255,0.65); border-left: 6px solid var(--cyan);
+    border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 11px;
+    font-family: var(--mono); font-size: 10px; font-weight: 800; pointer-events: none;
+  }
   .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
-  .hud-box { position: absolute; top: 10px; right: 12px; background: linear-gradient(160deg, rgba(16,32,52,0.92), rgba(8,14,30,0.94)); border: 2px solid var(--cyan); border-right: 7px solid var(--gold); border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 10.5px; display: flex; flex-direction: column; gap: 3px; min-width: 245px; pointer-events: none; }
-  .console { background: linear-gradient(180deg, #132244 0%, #091024 100%); border-top: 3px solid var(--cyan); padding: 10px 12px; display: grid; grid-template-columns: 295px 1fr 460px; gap: 12px; min-height: 0; }
-  .comms-bay { background: linear-gradient(180deg, rgba(12,22,46,0.95), rgba(7,12,28,0.98)); border: 1.5px solid rgba(56,214,255,0.5); border-left: 8px solid var(--cyan); border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .hud-box {
+    position: absolute; top: 10px; right: 12px;
+    background: linear-gradient(160deg, rgba(16,32,52,0.93), rgba(8,14,30,0.95));
+    border: 2px solid var(--cyan); border-right: 7px solid var(--gold);
+    border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 10.5px;
+    display: flex; flex-direction: column; gap: 3px; min-width: 260px; pointer-events: none;
+  }
+  .console {
+    background: linear-gradient(180deg, #132244 0%, #091024 100%);
+    border-top: 3px solid var(--cyan);
+    padding: 9px 11px; display: grid; grid-template-columns: 280px 1fr 445px; gap: 10px; min-height: 0;
+  }
+  .comms-bay { background: linear-gradient(180deg, rgba(12,22,46,0.95), rgba(7,12,28,0.98)); border: 1.5px solid rgba(56,214,255,0.5); border-left: 8px solid var(--cyan); border-radius: 18px 10px 18px 10px; padding: 9px 11px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
   .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--cyan); }
-  #wave-cv { width: 100%; height: 36px; background: #060d1c; border: 1.5px solid rgba(56,214,255,0.32); border-radius: 10px; }
-  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  #wave-cv { width: 100%; height: 28px; background: #060d1c; border: 1.5px solid rgba(56,214,255,0.32); border-radius: 9px; }
+  .comms-msg { font-size: 11.5px; line-height: 1.4; color: #e8f1ff; flex: 1; overflow-y: auto; }
   .comms-msg b { color: var(--gold); }
-  .work-bay { background: linear-gradient(180deg, rgba(18,30,58,0.95), rgba(10,16,36,0.98)); border: 1.5px solid rgba(56,214,255,0.48); border-top: 4px solid var(--cyan); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
-  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(56,214,255,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
-  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--cyan); border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .work-bay { background: linear-gradient(180deg, rgba(18,30,58,0.95), rgba(10,16,36,0.98)); border: 1.5px solid rgba(56,214,255,0.48); border-top: 4px solid var(--cyan); border-radius: 14px; padding: 8px 11px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(56,214,255,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 11.5px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--cyan); border-radius: 10px; padding: 6px 9px; display: flex; flex-direction: column; gap: 4px; }
   .ctrl-card.warm { border-left-color: var(--amber); }
-  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
-  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10px; }
-  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-card.teal { border-left-color: var(--teal); }
+  .ctrl-card.coral { border-left-color: var(--coral); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 9.8px; }
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
   .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
-  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9px; font-weight: 900; padding: 4px 8px; border-radius: 99px; cursor: pointer; }
   .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
-  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
-  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(56,214,255,0.32); border-radius: 8px; padding: 4px 8px; }
-  .tele-cell span { display: block; color: var(--cyan); font-size: 8.5px; font-weight: 800; }
-  .tele-cell strong { font-size: 11px; color: #fff; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 9.8px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(56,214,255,0.32); border-radius: 8px; padding: 4px 7px; }
+  .tele-cell span { display: block; color: var(--cyan); font-size: 8.2px; font-weight: 800; }
+  .tele-cell strong { font-size: 10.8px; color: #fff; }
   #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041214; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
-  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.86); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.88); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
   .overlay.hidden { display: none; }
-  .modal { width: min(710px, 92%); background: linear-gradient(165deg, #16284d 0%, #0a1228 100%); border: 2.5px solid var(--cyan); border-left: 10px solid var(--gold); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
-  .modal h2 { font-family: var(--display); font-size: 27px; color: #fff; margin: 6px 0; }
+  .modal { width: min(760px, 94%); background: linear-gradient(165deg, #16284d 0%, #0a1228 100%); border: 2.5px solid var(--cyan); border-left: 10px solid var(--gold); border-radius: 24px 12px 24px 12px; padding: 22px 26px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); max-height: 92vh; overflow-y: auto; }
+  .modal h2 { font-family: var(--display); font-size: 25px; color: #fff; margin: 4px 0 8px; }
   .modal h2 span { color: var(--cyan); }
-  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
-  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
-  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(56,214,255,0.35); border-top: 4px solid var(--cyan); border-radius: 12px; padding: 10px; font-size: 11.5px; line-height: 1.44; color: #dbe7fb; }
+  .modal p { font-size: 13px; color: #d5e3fa; line-height: 1.48; margin-bottom: 12px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 14px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(56,214,255,0.35); border-top: 4px solid var(--cyan); border-radius: 12px; padding: 9px; font-size: 11px; line-height: 1.42; color: #dbe7fb; }
   .pillar:nth-child(2) { border-top-color: var(--amber); }
   .pillar:nth-child(3) { border-top-color: var(--teal); }
-  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10px; color: var(--gold); margin-bottom: 3px; }
+  .autopsy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; margin: 10px 0 12px; }
+  .autopsy-box { background: rgba(6,11,26,0.88); border: 1.5px solid rgba(255,71,105,0.45); border-radius: 12px; padding: 9px 11px; font-size: 11.2px; color: #e2e8f0; line-height: 1.44; }
+  .autopsy-box.eq { border-color: rgba(56,214,255,0.48); font-family: var(--mono); font-size: 10.5px; }
+  .oilrig-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(46,232,165,0.14); border: 1.5px solid rgba(46,232,165,0.6);
+    border-radius: 99px; padding: 4px 12px; font-family: var(--mono); font-size: 10.5px;
+    font-weight: 900; color: var(--teal); margin-bottom: 8px;
+  }
 </style>
 </head>
 <body>
@@ -60,17 +86,17 @@
     <div class="lcars-header-mid">
       <div class="mission-title-block">
         <div class="lcars-stripe"></div>
-        <div class="mission-title-text">OIL RIG <span>&amp; BOP</span></div>
+        <div class="mission-title-text">OFFSHORE <span>OIL RIG &amp; EXTRACTION</span></div>
       </div>
       <div class="stage-stepper">
-        <span class="st-chip active" id="step-1">1. AREA RATIO TRAP</span>
-        <span class="st-chip" id="step-2">2. ISOLATE &amp; CP</span>
-        <span class="st-chip" id="step-3">3. 20s SURGE</span>
+        <span class="st-chip active" id="step-1">1. OIL RIG REDOX</span>
+        <span class="st-chip" id="step-2">2. ACIDIZE &amp; SPLASH</span>
+        <span class="st-chip" id="step-3">3. 20s EXTRACTION</span>
       </div>
     </div>
     <div class="lcars-header-right">
-      <div class="hud-pill"><span>BOLTS</span><strong id="hud-hp" style="color:var(--teal);">100%</strong></div>
-      <div class="hud-pill"><span>A<sub>c</sub>/A<sub>a</sub></span><strong id="hud-ar" style="color:var(--coral);">100:1</strong></div>
+      <div class="hud-pill"><span>RIG HP</span><strong id="hud-hp" style="color:var(--teal);">100%</strong></div>
+      <div class="hud-pill"><span>OIL FLOW</span><strong id="hud-flow" style="color:var(--gold);">0 bbl/d</strong></div>
       <button class="lcars-btn" onclick="CorrVHSTV.open('area')">🏫 CLASSROOM</button>
       <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
       <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
@@ -80,27 +106,28 @@
   <div class="viewport">
     <canvas id="rig-cv" width="1280" height="460"></canvas>
     <div class="status-bar-float">
-      <span><i class="led" id="led-ar" style="background:#ff4769;color:#ff4769;"></i>A<sub>c</sub>/A<sub>a</sub> SAFE</span>
-      <span><i class="led" id="led-cp" style="background:#ff7058;color:#ff7058;"></i>E ≤ −0.80 V</span>
+      <span><i class="led" id="led-splash" style="background:#ff4769;color:#ff4769;"></i>SPLASH ZONE</span>
+      <span><i class="led" id="led-acid" style="background:#ffaa33;color:#ffaa33;"></i>HCl/HF INHIB</span>
+      <span><i class="led" id="led-well" style="background:#ff7058;color:#ff7058;"></i>KILL BRINE &amp; CRA</span>
     </div>
     <div class="hud-box">
-      <div style="color:var(--gold);font-weight:900;" id="rh-stage">ACT II · GULF SHELF BOP</div>
-      <div id="rh-e">Bolt Potential: −0.42 V vs Ag/AgCl</div>
-      <div id="rh-cr" style="color:var(--coral);font-weight:900;">Bolt CR: 6.40 mm/yr (PINHOLE!)</div>
-      <div id="rh-goal" style="color:var(--teal);">DRAG Ag/AgCl PROBE ALONG MANIFOLD</div>
+      <div style="color:var(--gold);font-weight:900;" id="rh-stage">OFFSHORE RIG // 3,000 m RESERVOIR</div>
+      <div id="rh-splash">Splash Zone CR: 3.80 mm/yr (NO SHEATHING!)</div>
+      <div id="rh-acid" style="color:var(--coral);font-weight:900;">Downhole Acid CR: — · Reservoir: LOCKED</div>
+      <div id="rh-goal" style="color:var(--teal);">OIL RIG: Oxidation Is Loss · Reduction Is Gain</div>
     </div>
 
     <div class="overlay" id="ov-start">
       <div class="modal">
-        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:900;letter-spacing:0.12em;">ACT II · CONTINENTAL SHELF // McCAFFERTY CH. 6 — GALVANIC AREA RATIO &amp; IR DROP</div>
-        <h2>MISSION 03: <span>OFFSHORE RIG &amp; BOP</span></h2>
-        <p>Apex Cut-Corners coated ONLY the carbon-steel blowout preventer (BOP) bolts and left the huge nickel-alloy manifold bare. One tiny wrench scratch created a <b>100:1 cathode-to-anode pinhole trap</b>! Diagnose the area ratio, isolate or coat the cathode, size sacrificial Zn anodes, and map IR drop with a draggable <b>Ag/AgCl reference probe</b>!</p>
+        <div class="oilrig-pill">🦁 LEO SAYS GER · OIL RIG = Oxidation Is Loss (Anode), Reduction Is Gain (Cathode)</div>
+        <h2>MISSION 03: <span>OFFSHORE OIL RIG &amp; EXTRACTION</span></h2>
+        <p>Welcome to Deepwater Platform <b>LEO-1</b>! Unlock a tight sandstone reservoir 3,000 meters down while defending every zone of the rig — from the violent <b>Offshore Splash Zone</b> (where submerged cathodic protection stops working!) down to <b>12% HCl + 3% HF mud-acidizing</b>, <b>heavy CaBr<sub>2</sub> kill brine</b>, and <b>sour H<sub>2</sub>S / sweet CO<sub>2</sub></b> production tubing. You can pump <i>any</i> recipe right now — watch what dissolves, cracks, or blows out!</p>
         <div class="pillar-row">
-          <div class="pillar"><strong>1. AREA RATIO (A<sub>c</sub>/A<sub>a</sub>)</strong>Coating the anode alone shrinks A<sub>a</sub> at any holiday, concentrating all cathodic O<sub>2</sub> reduction into one pinhole!</div>
-          <div class="pillar"><strong>2. DIELECTRIC &amp; CATHODE</strong>Break the couple with PTFE dielectric bolt sleeves, coat the massive cathode manifold, and add sacrificial Zn/Al anodes.</div>
-          <div class="pillar"><strong>3. IR-DROP PROBE</strong>Drag the glowing Ag/AgCl probe across the seabed manifold to verify potential stays ≤ <b>−0.80 V</b> even far from the anode!</div>
+          <div class="pillar"><strong>1. OFFSHORE SPLASH ZONE</strong>Underwater Zn anodes can't reach wave-splashed steel legs in air! Arm the splash zone with <b>Monel-400 sheathing</b> or epoxy-glass barrier.</div>
+          <div class="pillar"><strong>2. MUD ACID (HCl + HF) &amp; INHIBITOR</strong>Locked silicate rock needs <b>12% HCl + 3% HF</b> to dissolve the mineral plug — but WITHOUT organic acidizing inhibitor, HF eats straight through your steel tubing!</div>
+          <div class="pillar"><strong>3. KILL BRINE &amp; SOUR H<sub>2</sub>S CRA</strong>Balance formation kick pressure with dense <b>CaBr<sub>2</sub> kill brine</b> (not aerated seawater!), and pick <b>CRA tubing (Alloy 825)</b> for sour H<sub>2</sub>S + CO<sub>2</sub>!</div>
         </div>
-        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ DIVE TO SUBSEA BOP</button>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ BOARD PLATFORM LEO-1</button>
       </div>
     </div>
     <div class="overlay hidden" id="ov-end"><div class="modal" id="end-modal-body"></div></div>
@@ -108,37 +135,40 @@
 
   <div class="console">
     <div class="comms-bay">
-      <div class="comms-hdr"><span>CORR-COMP // SUBSEA BOP LAB</span><span style="color:var(--teal);">GALVANIC &amp; IR</span></div>
-      <canvas id="wave-cv" width="270" height="36"></canvas>
-      <div class="comms-msg" id="comms-msg">Cut-Corners painted only the carbon steel BOP bolts! Look at the Evans diagram and diagnose why bolt dissolution spiked to 6.4 mm/yr.</div>
-      <div style="display:flex;gap:6px;border-top:1px solid rgba(56,214,255,0.28);padding-top:7px;">
-        <button class="tactile-btn" style="flex:1;" onclick="setScope('evans')">GALVANIC EVANS</button>
-        <button class="tactile-btn" style="flex:1;" onclick="setScope('ir')">SEABED IR-DROP</button>
+      <div class="comms-hdr"><span>LEO-1 // EXTRACTION &amp; CORROSION LOG</span><span style="color:var(--teal);">OIL RIG LAB</span></div>
+      <canvas id="wave-cv" width="265" height="28"></canvas>
+      <div class="comms-msg" id="comms-msg"><b>Platform LEO-1 online.</b> First answer Leo's quick <b>OIL RIG / LEO says GER</b> check, or engineer your Splash Zone, HF Mud-Acid, Kill Brine &amp; CRA Tubing and start extraction!</div>
+      <div style="display:flex;gap:5px;border-top:1px solid rgba(56,214,255,0.28);padding-top:6px;">
+        <button class="tactile-btn" style="flex:1;padding:5px;" onclick="setScope('splash')">SPLASH PROFILE</button>
+        <button class="tactile-btn" style="flex:1;padding:5px;" onclick="setScope('acid')">HCl/HF CURVE</button>
+        <button class="tactile-btn" style="flex:1;padding:5px;" onclick="setScope('evans')">OIL RIG EVANS</button>
       </div>
     </div>
     <div class="work-bay" id="work-bay"></div>
     <div class="scope-bay">
       <div class="scope-hdr">
-        <div style="display:flex;gap:5px;">
-          <button class="s-tab active" id="st-evans" onclick="setScope('evans')">GALVANIC AREA RATIO</button>
-          <button class="s-tab" id="st-ir" onclick="setScope('ir')">IR-DROP PROFILE (E vs x)</button>
+        <div style="display:flex;gap:4px;">
+          <button class="s-tab active" id="st-splash" onclick="setScope('splash')">SPLASH ZONE CR</button>
+          <button class="s-tab" id="st-acid" onclick="setScope('acid')">HCl+HF INHIBITION</button>
+          <button class="s-tab" id="st-evans" onclick="setScope('evans')">OIL RIG EVANS</button>
         </div>
-        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">log I = log i + log A</span>
+        <span style="font-family:var(--mono);font-size:9.5px;font-weight:900;color:var(--gold);">LEO says GER</span>
       </div>
       <div class="tele-row">
-        <div class="tele-cell"><span>RATIO A<sub>c</sub>/A<sub>a</sub></span><strong id="tl-ar">100:1</strong></div>
-        <div class="tele-cell"><span>PROBE E</span><strong id="tl-e">−0.42 V</strong></div>
-        <div class="tele-cell"><span>BOLT CR</span><strong id="tl-cr">6.40 mm/yr</strong></div>
+        <div class="tele-cell"><span>SPLASH CR</span><strong id="tl-sp">3.80 mm/yr</strong></div>
+        <div class="tele-cell"><span>WELL TUBING CR</span><strong id="tl-ac">0.40 mm/yr</strong></div>
+        <div class="tele-cell"><span>RESERVOIR FLOW</span><strong id="tl-fl">LOCKED</strong></div>
       </div>
-      <canvas id="scope-cv" width="445" height="175"></canvas>
+      <canvas id="scope-cv" width="430" height="162"></canvas>
     </div>
   </div>
 </div>
-<script src="../shared/audio_engine.js?v=20261226c"></script>
-<script src="../shared/curriculum.js?v=20261226c"></script>
-<script src="../shared/fx_engine.js?v=20261226c"></script>
-<script src="../shared/vhs_tv.js?v=20261226c"></script>
-<script src="../shared/feedback_widget.js?v=20261226c"></script>
-<script src="engine.js?v=20261226c"></script>
+<script src="../shared/audio_engine.js?v=20261226d"></script>
+<script src="../shared/curriculum.js?v=20261226d"></script>
+<script src="../shared/fx_engine.js?v=20261226d"></script>
+<script src="../shared/vhs_tv.js?v=20261226d"></script>
+<script src="../shared/characters.js?v=20261226d"></script>
+<script src="../shared/feedback_widget.js?v=20261226d"></script>
+<script src="engine.js?v=20261226d"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ window.CorrAudio = (function () {
   let warnCooldown = 0;
   let viewFlip = false;
 
-  const isSubdir = /\/(mission|bonus)\d+[^/]*\//i.test(window.location.pathname);
+  const isSubdir = /\/(mission|bonus|fontana)[a-z0-9_]*\//i.test(window.location.pathname);
   const BASE = isSubdir ? ".." : ".";
 
   const SOUNDS = {
