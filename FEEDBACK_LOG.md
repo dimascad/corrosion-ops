@@ -131,3 +131,13 @@
   6. **Buckeye Stickers:** Currently look boring and resemble a marijuana leaf — brainstorm stronger badge/emblem designs with Anthony.
   7. **Hybrid Art Pipeline:** Combine rich illustrated/AI artwork with live interactive animations across all missions.
 - **Status:** `ADDRESSED & PUSHED LIVE (Stickers brainstorm & additional active gameplay/hybrid art passes ongoing)`
+
+
+### FB-012 · Core Game-Design & Pedagogy Breakthrough (2026-12-26 22:01 EST)
+- **Page / Part:** Whole Campaign Architecture, Pedagogy, Failure Mechanics & Mission Depth (`M07` reference)
+- **From:** Anthony (in-chat)
+- **Critique & Vision:**
+  1. **Let Players Fail Spectacularly & Learn From Failure:** Stop pre-spoiling answers or blocking Launch when a build will fail! Every bad engineering choice should run, animate its true physical failure mechanism dramatically, and teach through a visual Forensic Autopsy connecting the broken hardware to the electrochemistry/equation.
+  2. **Connected "Road Off Earth" Hardware-Assembly Campaign:** Missions should feel like qualifying real engineering components you actually need later to leave Earth and survive outer-solar-system worlds (Ohio lab → Launch/Airframe → Orbital Thermal Shield → Venus/Europa/Enceladus Cryobot). Also replaces the weak "leaf stickers" with real **Qualified Flight Hardware / Spacecraft Assembly Modules**!
+  3. **Break the Monotonic "Click 4 Buttons Below" Template:** Too many missions share identical 4-button consoles with too few meaningful choices and shallow pedagogy. Deepen missions with genuine engineering trade-offs (mass, cost, strength, thermal/chemical envelope), distinct gameplay mechanics per mission, and real Predict → Test → Fail/Diagnose → Redesign learning loops.
+- **Status:** `DESIGN ARCHITECTURE PROPOSED`

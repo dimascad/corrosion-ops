@@ -443,20 +443,32 @@ window.CorrCurriculum = (function () {
     return { title: "OSU MSE Lab Tech", tier: 1, count: n };
   }
 
-  function buckeyeStickerSVG(earned, code = "", size = 24) {
-    const fill = earned ? "#1fb85a" : "#22304d";
-    const stroke = earned ? "#d9ffea" : "#4a5f85";
-    const ring = earned ? "#ba0c2f" : "#334155";
-    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" title="${code} ${earned ? 'Mastered' : 'Pending'}" style="flex-shrink:0;">
-      <circle cx="18" cy="18" r="16.5" fill="${earned ? '#0d1b2e' : '#0a1224'}" stroke="${ring}" stroke-width="2.2"/>
-      <g fill="${fill}" stroke="${stroke}" stroke-width="0.9" transform="translate(18,20)">
-        <ellipse cx="0" cy="-9" rx="3.2" ry="7.8"/>
-        <ellipse cx="-6.5" cy="-5.2" rx="2.9" ry="7.2" transform="rotate(-42 -6.5 -5.2)"/>
-        <ellipse cx="6.5" cy="-5.2" rx="2.9" ry="7.2" transform="rotate(42 6.5 -5.2)"/>
-        <ellipse cx="-8.2" cy="1.8" rx="2.5" ry="5.8" transform="rotate(-84 -8.2 1.8)"/>
-        <ellipse cx="8.2" cy="1.8" rx="2.5" ry="5.8" transform="rotate(84 8.2 1.8)"/>
-        <line x1="0" y1="0" x2="0" y2="8.5" stroke="${stroke}" stroke-width="1.6"/>
-      </g>
+  const PATCH_GLYPHS = {
+    M01: `<path d="M7 24 L29 24 M9 24 Q18 10 27 24 M13 18 L13 24 M18 15 L18 24 M23 18 L23 24" fill="none" stroke-width="2"/>`,
+    M02: `<path d="M9 13 H25 Q28 13 28 16 Q28 19 25 19 H11 Q8 19 8 22 Q8 25 11 25 H27" fill="none" stroke-width="2.1"/>`,
+    M03: `<path d="M18 8 L11 26 H25 Z M13 19 H23 M18 8 V26" fill="none" stroke-width="1.9"/>`,
+    M04: `<ellipse cx="18" cy="20" rx="10" ry="5" fill="none" stroke-width="2"/><path d="M15 15 V11 H21 V15" fill="none" stroke-width="1.9"/>`,
+    M05: `<path d="M7 18 H29 M12 13 V23 M24 13 V23" fill="none" stroke-width="2.2"/>`,
+    M06: `<path d="M8 22 L18 10 L28 22 L18 18 Z" fill="none" stroke-width="2"/>`,
+    M07: `<path d="M9 18 Q18 9 27 18 Q18 27 9 18 Z M18 12 V24" fill="none" stroke-width="2"/>`,
+    M08: `<ellipse cx="18" cy="18" rx="9" ry="4.5" fill="none" stroke-width="2"/><path d="M27 18 L30 15 M27 18 L30 21 M9 18 L6 18" stroke-width="1.8"/>`,
+    M09: `<path d="M11 10 V26 M18 10 V16 M18 20 V26 M25 10 V26 M9 18 H27" fill="none" stroke-width="2"/>`,
+    M10: `<path d="M18 9 V20 M12 20 H24" fill="none" stroke-width="2.2"/><circle cx="18" cy="24" r="3.5" fill="none" stroke-width="2"/>`,
+    M11: `<path d="M8 22 L14 14 H26 L23 22 Z M16 14 V10 H20 V14" fill="none" stroke-width="1.9"/>`,
+    M12: `<circle cx="18" cy="18" r="7" fill="none" stroke-width="2"/><path d="M7 25 H29" stroke-width="2"/>`,
+    M13: `<circle cx="18" cy="20" r="6" fill="none" stroke-width="2"/><path d="M18 14 L15 8 M18 14 L18 7 M18 14 L21 8" stroke-width="1.8"/>`,
+    M14: `<circle cx="18" cy="14" r="6" fill="none" stroke-width="2"/><path d="M15 20 L16 25 H20 L21 20" fill="none" stroke-width="1.8"/>`,
+    B01: `<path d="M12 12 Q18 9 24 12 Q26 19 22 26 Q19 23 18 21 Q17 23 14 26 Q10 19 12 12 Z" fill="none" stroke-width="1.9"/>`
+  };
+
+  function missionPatchSVG(earned, code = "", size = 24, accent = "#ffd166") {
+    const bg = earned ? "#122244" : "#0a1122";
+    const border = earned ? accent : "#33476b";
+    const stroke = earned ? "#fff7d6" : "#4b6289";
+    const glyph = PATCH_GLYPHS[code] || `<circle cx="18" cy="18" r="6" fill="none" stroke-width="2"/>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" title="${code} Flight Hardware Patch — ${earned ? 'QUALIFIED' : 'PENDING'}" style="flex-shrink:0;">
+      <polygon points="18,2 32,10 32,26 18,34 4,26 4,10" fill="${bg}" stroke="${border}" stroke-width="2.4"/>
+      <g stroke="${stroke}" stroke-linecap="round" stroke-linejoin="round">${glyph}</g>
     </svg>`;
   }
 
@@ -465,7 +477,8 @@ window.CorrCurriculum = (function () {
     load,
     save,
     getRank,
-    buckeyeStickerSVG,
+    missionPatchSVG,
+    buckeyeStickerSVG: missionPatchSVG,
     recordMisconception,
     recordCompletion,
     toggleChapterLock,
