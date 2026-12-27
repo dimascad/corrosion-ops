@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 05: Trans-Oceanic Subsea Pipeline</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+  sub, sup { font-size: 0.72em; line-height: 0; }
+  .m05-cabinet { grid-template-rows: 58px 1fr 282px; border-color: rgba(0, 153, 238, 0.78); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #051326; }
+  #pipe-cv { width: 100%; height: 100%; display: block; cursor: crosshair; user-select: none; touch-action: none; }
+  .stage-stepper .st-chip { white-space: nowrap; padding: 3px 7px; font-size: 9.5px; }
+  .mission-title-text { white-space: nowrap; flex-shrink: 0; font-size: 13px !important; }
+  .lcars-header-right { gap: 4px; }
+  .hud-pill { padding: 3px 7px; font-size: 10px; }
+  .status-bar-float { position: absolute; top: 10px; left: 12px; background: rgba(10,16,34,0.88); border: 1.5px solid rgba(56,214,255,0.65); border-left: 6px solid #0099ee; border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 10px; font-weight: 800; pointer-events: none; }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+  .hud-box { position: absolute; top: 10px; right: 12px; background: linear-gradient(160deg, rgba(12,28,50,0.92), rgba(8,14,30,0.94)); border: 2px solid #0099ee; border-right: 7px solid var(--teal); border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 10.5px; display: flex; flex-direction: column; gap: 3px; min-width: 245px; pointer-events: none; }
+  .console { background: linear-gradient(180deg, #132244 0%, #091024 100%); border-top: 3px solid #0099ee; padding: 10px 12px; display: grid; grid-template-columns: 295px 1fr 460px; gap: 12px; min-height: 0; }
+  .comms-bay { background: linear-gradient(180deg, rgba(12,22,46,0.95), rgba(7,12,28,0.98)); border: 1.5px solid rgba(56,214,255,0.5); border-left: 8px solid #0099ee; border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--cyan); }
+  #wave-cv { width: 100%; height: 36px; background: #060d1c; border: 1.5px solid rgba(56,214,255,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  .comms-msg b { color: var(--gold); }
+  .work-bay { background: linear-gradient(180deg, rgba(18,30,58,0.95), rgba(10,16,36,0.98)); border: 1.5px solid rgba(56,214,255,0.48); border-top: 4px solid #0099ee; border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(56,214,255,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid #0099ee; border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card.warm { border-left-color: var(--amber); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10px; }
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(56,214,255,0.32); border-radius: 8px; padding: 4px 8px; }
+  .tele-cell span { display: block; color: var(--cyan); font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11px; color: #fff; }
+  #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041214; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.86); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay.hidden { display: none; }
+  .modal { width: min(710px, 92%); background: linear-gradient(165deg, #13264d 0%, #0a1228 100%); border: 2.5px solid #0099ee; border-left: 10px solid var(--teal); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 27px; color: #fff; margin: 6px 0; }
+  .modal h2 span { color: var(--cyan); }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(56,214,255,0.35); border-top: 4px solid #0099ee; border-radius: 12px; padding: 10px; font-size: 11.5px; line-height: 1.44; color: #dbe7fb; }
+  .pillar:nth-child(2) { border-top-color: var(--amber); }
+  .pillar:nth-child(3) { border-top-color: var(--teal); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m05-cabinet">
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html"><span>◀ HQ MAP</span><span class="lcars-elbow-sub">M05</span></a>
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">SUBSEA <span>PIPELINE</span></div>
+      </div>
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. HOLIDAY WAND</span>
+        <span class="st-chip" id="step-2">2. ICCP &amp; STRAY DC</span>
+        <span class="st-chip" id="step-3">3. 20s RAIL SURGE</span>
+      </div>
+    </div>
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>PIPE</span><strong id="hud-hp" style="color:var(--teal);">100%</strong></div>
+      <div class="hud-pill"><span>HOLIDAYS</span><strong id="hud-hol" style="color:var(--coral);">0 / 3</strong></div>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')">🏫 CLASSROOM</button>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <canvas id="pipe-cv" width="1280" height="460"></canvas>
+    <div class="status-bar-float">
+      <span><i class="led" id="led-hol" style="background:#ffaa33;color:#ffaa33;"></i>PATCHED</span>
+      <span><i class="led" id="led-far" style="background:#ff7058;color:#ff7058;"></i>FAR ≤ −0.85V</span>
+      <span><i class="led" id="led-near" style="background:#2ee8a5;color:#2ee8a5;"></i>NO H<sub>2</sub> DISBOND</span>
+    </div>
+    <div class="hud-box">
+      <div style="color:var(--gold);font-weight:900;" id="ph-stage">ACT II · 120 km TRUNKLINE</div>
+      <div id="ph-ends">Near: −0.90 V · Far: −0.66 V (CSE)</div>
+      <div id="ph-ref" style="color:var(--cyan);font-weight:900;">CSE = Ag/AgCl − 0.06 V = SHE − 0.32 V</div>
+      <div id="ph-goal" style="color:var(--teal);">HOLD ALL 120 km BETWEEN −0.85 &amp; −1.20 V CSE</div>
+    </div>
+
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);font-weight:900;letter-spacing:0.12em;">ACT II · DEEP SEAFLOOR // McCAFFERTY CH. 9 — ICCP ATTENUATION &amp; STRAY CURRENT</div>
+        <h2>MISSION 05: <span>SUBSEA PIPELINE</span></h2>
+        <p>Protect a <b>120 km natural gas trunkline</b>! Sweep the glowing <b>Holiday Detector Wand</b> along the coated pipe to patch 3 pinholes, then tune the <b>ICCP Rectifier</b>, mid-line Zn bracelet, and <b>Stray-Current Drainage Bond</b> so every kilometer stays safely between <b>−0.85 V and −1.20 V vs. Cu/CuSO<sub>4</sub> (CSE)</b>!</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. HOLIDAY DETECTOR</strong>Drag the high-voltage detector ring across the pipeline to locate and patch 3 hidden coating holidays before energizing ICCP!</div>
+          <div class="pillar"><strong>2. ICCP ATTENUATION</strong>Crank the rectifier too high to reach km 120 and the near end crosses <b>−1.20 V CSE</b> (H<sub>2</sub> cathodic disbondment!). Add a mid-line Zn booster!</div>
+          <div class="pillar"><strong>3. STRAY DC RAIL TRAP</strong>At km 78, a coastal DC rail line leaks stray current off the pipe (localized anodic discharge!) — wire a <b>drainage bond</b> to stop it!</div>
+        </div>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ DEPLOY HOLIDAY DETECTOR</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="ov-end"><div class="modal" id="end-modal-body"></div></div>
+  </div>
+
+  <div class="console">
+    <div class="comms-bay">
+      <div class="comms-hdr"><span>CORR-COMP // PIPELINE CP</span><span style="color:var(--teal);">ICCP &amp; STRAY DC</span></div>
+      <canvas id="wave-cv" width="270" height="36"></canvas>
+      <div class="comms-msg" id="comms-msg">Drag the glowing yellow <b>Holiday Detector Ring</b> along the 120 km pipeline to find and patch all 3 coating pinholes!</div>
+      <div style="display:flex;gap:6px;border-top:1px solid rgba(56,214,255,0.28);padding-top:7px;">
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('atten')">ICCP ATTENUATION</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('ref')">REF CONVERTER</button>
+      </div>
+    </div>
+    <div class="work-bay" id="work-bay"></div>
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div style="display:flex;gap:5px;">
+          <button class="s-tab active" id="st-atten" onclick="setScope('atten')">ICCP ATTENUATION (E vs km)</button>
+          <button class="s-tab" id="st-ref" onclick="setScope('ref')">REF ELECTRODE SCALE</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">−0.85 to −1.20 V CSE</span>
+      </div>
+      <div class="tele-row">
+        <div class="tele-cell"><span>NEAR (0 km)</span><strong id="tl-near">—</strong></div>
+        <div class="tele-cell"><span>STRAY (78 km)</span><strong id="tl-stray">—</strong></div>
+        <div class="tele-cell"><span>FAR (120 km)</span><strong id="tl-far">—</strong></div>
+      </div>
+      <canvas id="scope-cv" width="445" height="175"></canvas>
+    </div>
+  </div>
+</div>
+<script src="../shared/audio_engine.js?v=7"></script>
+<script src="../shared/curriculum.js?v=3"></script>
+<script src="../shared/fx_engine.js"></script>
+<script src="../shared/vhs_tv.js?v=6"></script>
+<script src="../shared/feedback_widget.js?v=3"></script>
+<script src="engine.js?v=1"></script>
+</body>
+</html>

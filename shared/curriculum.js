@@ -65,9 +65,9 @@ window.CorrCurriculum = (function () {
       zoneLabel: "CONTINENTAL SHELF",
       mapX: 41, mapY: 89,
       color: "#38d6ff",
-      art: "assets/deep_sea_bg.jpg",
-      playable: false,
-      url: null,
+      art: "assets/m03_oilrig_thumb.jpg",
+      playable: true,
+      url: "mission03_oilrig/index.html",
       tools: ["Galvanic Series Comparator", "Area-Ratio Multiplier", "IR-Drop Potential Mapper"],
       outcomes: [
         "LO 6.1: Predict galvanic acceleration from unfavorable A<sub>cathode</sub> / A<sub>anode</sub> ratios.",
@@ -110,9 +110,9 @@ window.CorrCurriculum = (function () {
       zoneLabel: "DEEP SEAFLOOR",
       mapX: 67, mapY: 78,
       color: "#0099ee",
-      art: "assets/deep_sea_bg.jpg",
-      playable: false,
-      url: null,
+      art: "assets/m05_pipeline_thumb.jpg",
+      playable: true,
+      url: "mission05_pipeline/index.html",
       tools: ["Cu/CuSO₄ & Ag/AgCl Reference Converter", "ICCP Attenuation Curve", "Stray-Current Tracer"],
       outcomes: [
         "LO 9.1: Size sacrificial Zn/Al anodes and ICCP rectifier beds to reach -850 mV vs. CSE.",
@@ -263,9 +263,9 @@ window.CorrCurriculum = (function () {
       zoneLabel: "LAKEFRONT PARK",
       mapX: 16, mapY: 66,
       color: "#ff7058",
-      art: "assets/coastal_bridge_bg.jpg",
-      playable: false,
-      url: null,
+      art: "assets/m12_coaster_thumb.jpg",
+      playable: true,
+      url: "mission12_coaster/index.html",
       tools: ["Paris-Law da/dN Scope", "Weld Crevice NDT Scanner", "Zn-Rich Primer & Drainage"],
       outcomes: [
         "LO B6: Separate pure mechanical fatigue limits from aqueous corrosion-fatigue acceleration."

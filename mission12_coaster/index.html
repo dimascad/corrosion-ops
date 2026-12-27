@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CORROSION OPS // Mission 12: Lake Erie Roller Coaster Fatigue</title>
+<link rel="stylesheet" href="../shared/lcars_theme.css" />
+<style>
+  body { display: flex; align-items: center; justify-content: center; }
+  sub, sup { font-size: 0.72em; line-height: 0; }
+  .m12-cabinet { grid-template-rows: 58px 1fr 282px; border-color: rgba(255, 112, 88, 0.78); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0a1528; }
+  #coaster-cv { width: 100%; height: 100%; display: block; cursor: crosshair; user-select: none; touch-action: none; }
+  .stage-stepper .st-chip { white-space: nowrap; padding: 3px 7px; font-size: 9.5px; }
+  .mission-title-text { white-space: nowrap; flex-shrink: 0; font-size: 13px !important; }
+  .lcars-header-right { gap: 4px; }
+  .hud-pill { padding: 3px 7px; font-size: 10px; }
+  .status-bar-float { position: absolute; top: 10px; left: 12px; background: rgba(10,14,32,0.88); border: 1.5px solid rgba(255,112,88,0.65); border-left: 6px solid var(--coral); border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 10px; font-weight: 800; pointer-events: none; }
+  .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+  .hud-box { position: absolute; top: 10px; right: 12px; background: linear-gradient(160deg, rgba(44,18,28,0.92), rgba(10,14,32,0.94)); border: 2px solid var(--coral); border-right: 7px solid var(--gold); border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 10.5px; display: flex; flex-direction: column; gap: 3px; min-width: 245px; pointer-events: none; }
+  .console { background: linear-gradient(180deg, #172042 0%, #0a1024 100%); border-top: 3px solid var(--coral); padding: 10px 12px; display: grid; grid-template-columns: 295px 1fr 460px; gap: 12px; min-height: 0; }
+  .comms-bay { background: linear-gradient(180deg, rgba(16,22,46,0.95), rgba(7,12,28,0.98)); border: 1.5px solid rgba(255,112,88,0.5); border-left: 8px solid var(--coral); border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--coral); }
+  #wave-cv { width: 100%; height: 36px; background: #080d1d; border: 1.5px solid rgba(255,112,88,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  .comms-msg b { color: var(--gold); }
+  .work-bay { background: linear-gradient(180deg, rgba(22,30,58,0.95), rgba(10,16,36,0.98)); border: 1.5px solid rgba(255,170,51,0.48); border-top: 4px solid var(--amber); border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(255,170,51,0.3); padding-bottom: 4px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--coral); border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card.cool { border-left-color: var(--cyan); }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10px; }
+  .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
+  .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
+  .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(255,112,88,0.32); border-radius: 8px; padding: 4px 8px; }
+  .tele-cell span { display: block; color: var(--coral); font-size: 8.5px; font-weight: 800; }
+  .tele-cell strong { font-size: 11px; color: #fff; }
+  #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041214; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.86); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay.hidden { display: none; }
+  .modal { width: min(710px, 92%); background: linear-gradient(165deg, #271a3e 0%, #0c1228 100%); border: 2.5px solid var(--coral); border-left: 10px solid var(--gold); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 27px; color: #fff; margin: 6px 0; }
+  .modal h2 span { color: var(--gold); }
+  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
+  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(255,112,88,0.35); border-top: 4px solid var(--coral); border-radius: 12px; padding: 10px; font-size: 11.5px; line-height: 1.44; color: #dbe7fb; }
+  .pillar:nth-child(2) { border-top-color: var(--cyan); }
+  .pillar:nth-child(3) { border-top-color: var(--teal); }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="lcars-cabinet m12-cabinet">
+  <header class="lcars-header">
+    <a class="lcars-elbow-left" href="../hq.html"><span>◀ HQ MAP</span><span class="lcars-elbow-sub">M12</span></a>
+    <div class="lcars-header-mid">
+      <div class="mission-title-block">
+        <div class="lcars-stripe"></div>
+        <div class="mission-title-text">LAKE ERIE <span>COASTER</span></div>
+      </div>
+      <div class="stage-stepper">
+        <span class="st-chip active" id="step-1">1. NDT WELD SCAN</span>
+        <span class="st-chip" id="step-2">2. FIX FATIGUE</span>
+        <span class="st-chip" id="step-3">3. 1000-CYCLE RUN</span>
+      </div>
+    </div>
+    <div class="lcars-header-right">
+      <div class="hud-pill"><span>CRACK a</span><strong id="hud-a" style="color:var(--coral);">3.2 mm</strong></div>
+      <div class="hud-pill"><span>CAPEX</span><strong id="hud-cap" style="color:var(--gold);">$0/$140k</strong></div>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')">🏫 CLASSROOM</button>
+      <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
+      <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
+    </div>
+  </header>
+
+  <div class="viewport">
+    <canvas id="coaster-cv" width="1280" height="460"></canvas>
+    <div class="status-bar-float">
+      <span><i class="led" id="led-ndt" style="background:#ffaa33;color:#ffaa33;"></i>NDT FOUND</span>
+      <span><i class="led" id="led-env" style="background:#ff7058;color:#ff7058;"></i>WELD DRAINED</span>
+      <span><i class="led" id="led-dk" style="background:#ff7058;color:#ff7058;"></i>ΔK &lt; ΔK<sub>th</sub></span>
+    </div>
+    <div class="hud-box">
+      <div style="color:var(--gold);font-weight:900;" id="ch-stage">ACT I · SANDUSKY, OHIO</div>
+      <div id="ch-load">Peak Loop Load: 4.2 G · ΔK = 14.5 MPa√m</div>
+      <div id="ch-rate" style="color:var(--coral);font-weight:900;">Crack Growth: 4.8×10⁻⁷ m/cycle</div>
+      <div id="ch-goal" style="color:var(--teal);">KEEP CRACK a &lt; 8.0 mm OVER 1,000 CYCLES</div>
+    </div>
+
+    <div class="overlay" id="ov-start">
+      <div class="modal">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--coral);font-weight:900;letter-spacing:0.12em;">ACT I · LAKE ERIE PENINSULA (OHIO) // CORROSION FATIGUE &amp; PARIS LAW</div>
+        <h2>MISSION 12: <span>LAKE ERIE COASTER</span></h2>
+        <p>In dry air, carbon steel has a classic <b>fatigue endurance limit</b>. In Lake Erie salt mist with trapped water inside tubular track welds, that endurance limit <b>vanishes</b>! Scan the welds with an ultrasonic NDT probe, fix the crevice &amp; stress under a <b>$140k budget</b>, and pass 1,000 opening-weekend cycles!</p>
+        <div class="pillar-row">
+          <div class="pillar"><strong>1. DRAG NDT PROBE</strong>Sweep the handheld ultrasonic probe over all 4 support welds on the track to pinpoint the hidden <b>3.2 mm fatigue crack</b> inside the high-G loop weld.</div>
+          <div class="pillar"><strong>2. PARIS LAW (da/dN)</strong>Salty crevice water accelerates crack growth per cycle by <b>10×</b>! Combine weep-hole drainage, Zn-rich primer, and shot peening under <b>$140k</b>.</div>
+          <div class="pillar"><strong>3. LIVE 1,000-CYCLE RUN</strong>Watch the coaster train hammer the vertical loop at 4.2 G while tracking real-time crack length <b>a</b> against critical fracture <b>a<sub>crit</sub> = 8.0 mm</b>!</div>
+        </div>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ START NDT TRACK INSPECTION</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="ov-end"><div class="modal" id="end-modal-body"></div></div>
+  </div>
+
+  <div class="console">
+    <div class="comms-bay">
+      <div class="comms-hdr"><span>CORR-COMP // OHIO TRACK LAB</span><span style="color:var(--teal);">NDT &amp; FATIGUE</span></div>
+      <canvas id="wave-cv" width="270" height="36"></canvas>
+      <div class="comms-msg" id="comms-msg">Drag your ultrasonic NDT probe across the 4 glowing weld joints on the roller coaster spine to locate the hidden corrosion-fatigue crack!</div>
+      <div style="display:flex;gap:6px;border-top:1px solid rgba(255,112,88,0.28);padding-top:7px;">
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('paris')">PARIS LAW (da/dN)</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('sn')">S–N CURVE (AIR vs SALT)</button>
+      </div>
+    </div>
+    <div class="work-bay" id="work-bay"></div>
+    <div class="scope-bay">
+      <div class="scope-hdr">
+        <div style="display:flex;gap:5px;">
+          <button class="s-tab active" id="st-paris" onclick="setScope('paris')">PARIS LAW da/dN vs ΔK</button>
+          <button class="s-tab" id="st-sn" onclick="setScope('sn')">S–N ENDURANCE CURVE</button>
+        </div>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">da/dN = C(ΔK)<sup>m</sup></span>
+      </div>
+      <div class="tele-row">
+        <div class="tele-cell"><span>STRESS ΔK</span><strong id="tl-dk">—</strong></div>
+        <div class="tele-cell"><span>CRACK a</span><strong id="tl-a">3.2 mm</strong></div>
+        <div class="tele-cell"><span>CYCLES N</span><strong id="tl-n">0 / 1000</strong></div>
+      </div>
+      <canvas id="scope-cv" width="445" height="175"></canvas>
+    </div>
+  </div>
+</div>
+<script src="../shared/audio_engine.js?v=7"></script>
+<script src="../shared/curriculum.js?v=3"></script>
+<script src="../shared/fx_engine.js"></script>
+<script src="../shared/vhs_tv.js?v=6"></script>
+<script src="../shared/feedback_widget.js?v=3"></script>
+<script src="engine.js?v=1"></script>
+</body>
+</html>
