@@ -116,12 +116,10 @@
   window.setRefUnit = function (u) { P.refUnit = u; CorrAudio.sfxPick(); renderWorkBay(); };
 
   window.startSurge = function () {
+    // Allow energizing ANY ICCP setup — let stray current or H2 cathodic disbondment rupture the trunkline!
     const r = evaluate();
     if (!r.safe) {
-      CorrAudio.sfxDeny();
-      const why = !r.nearOk ? "Near-end km 0 is below −1.20 V (H₂ cathodic disbondment!)" : !r.strayOk ? "Stray DC current at km 78 is discharging anodically!" : "Far-end km 120 is above −0.85 V CSE!";
-      say(`<b>Cannot Energize Surge:</b> ${why}`);
-      return;
+      say(`<b>⚠ Energizing Unbalanced ICCP Line!</b> Watch where stray DC current or cathodic disbondment eats the pipeline!`);
     }
     P.running = true; P.ended = false; P.surgeT = 0; P.pipeHP = 100;
     document.getElementById("step-2").className = "st-chip done";

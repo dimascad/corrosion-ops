@@ -233,11 +233,10 @@
     }
   }
   window.launchStorm = function () {
+    // Allow launching ANY design so players can watch real corrosion/amphoteric/H2 failures!
     const r = evaluate();
     if (!r.bothSafe) {
-      CorrAudio.sfxDeny();
-      say(`<b>Not Stabilized Yet!</b> Keep Steel in Immunity or Passivity (no H<sub>2</sub> overprotection) AND Aluminum passive or isolated before starting the 25s road-salt storm.`);
-      return;
+      say(`<b>⚠ Launching Unprotected Bridge into Road-Salt Storm!</b> Watch what happens to Steel &amp; Aluminum on the live Pourbaix diagram!`);
     }
     S.stormActive = true;
     S.stormTime = 0;

@@ -92,12 +92,7 @@
   window.toggleAP = function () { V.anodicProt = !V.anodicProt; CorrAudio.sfxInstall(); renderWorkBay(); };
 
   window.launchFlight = function () {
-    const r = evaluate();
-    if (!r.budgetOk || !V.ptfe) {
-      CorrAudio.sfxDeny();
-      say(!r.budgetOk ? `<b>Over $280k NASA Budget ($${r.cost}k)!</b> Combine Tantalum + PTFE ($270k) OR Alloy 20 + PTFE + Anodic Protection ($245k)!` : `<b>Balloon Envelope Unprotected!</b> Add the <b>PTFE Fluoropolymer Liner ($60k)</b> so H<sub>2</sub>SO<sub>4</sub> droplets don't dissolve the balloon!`);
-      return;
-    }
+    // Allow launching ANY aerobot design — bare envelopes or 316L masts visibly dissolve in Venus's H2SO4 clouds!
     V.running = true; V.ended = false; V.flightT = 0; V.mastHP = 100;
     document.getElementById("step-1").className = "st-chip done";
     document.getElementById("step-2").className = "st-chip done";
@@ -190,8 +185,9 @@
     if (V.running && !V.ended) {
       V.flightT += dt;
       if (r.cr > 0.25) V.mastHP = Math.max(0, V.mastHP - r.cr * 8 * dt);
+      if (!V.ptfe) V.mastHP = Math.max(0, V.mastHP - 16 * dt); // Unprotected balloon dissolves in H2SO4!
       if (V.mastHP <= 0) { finish(false); return; }
-      if (V.flightT >= V.flightDur) { finish(true); return; }
+      if (V.flightT >= V.flightDur) { finish(r.budgetOk); return; }
     }
     document.getElementById("hud-hp").textContent = `${Math.round(V.mastHP)}%`;
     document.getElementById("hud-acid").textContent = `${Math.round(r.acidPct)}%`;

@@ -1399,34 +1399,40 @@ window.CorrVHSTV = (function () {
       if (p.life <= 0) sharpShavings.splice(i, 1);
     }
 
-    // Wall mount plate
+    // Flip horizontally so the wall mount screws onto the RIGHT-side classroom wall
+    // and the #2 yellow pencil inserts cleanly from the left (room side)!
+    ctx.save();
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+
+    // Wall mount plate (anchored to right wall!)
     ctx.fillStyle = "#475569";
-    ctx.beginPath(); ctx.roundRect(12, 34, 14, 54, 4); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(8, 34, 14, 54, 4); ctx.fill();
 
     // Classic gray cast-metal vacuum/crank housing
-    const bodyG = ctx.createLinearGradient(22, 32, 22, 88);
+    const bodyG = ctx.createLinearGradient(20, 32, 20, 88);
     bodyG.addColorStop(0, "#cbd5e1");
     bodyG.addColorStop(0.5, "#94a3b8");
     bodyG.addColorStop(1, "#475569");
     ctx.fillStyle = bodyG;
     ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.roundRect(22, 34, 52, 52, [6, 22, 22, 6]); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(18, 34, 52, 52, [6, 22, 22, 6]); ctx.fill(); ctx.stroke();
 
     // Clear shavings drawer seam
     ctx.strokeStyle = "rgba(30,41,59,0.5)"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(40, 35); ctx.lineTo(40, 85); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(36, 35); ctx.lineTo(36, 85); ctx.stroke();
 
-    // Yellow #2 pencil inserted while sharpening!
+    // Yellow #2 pencil inserted cleanly from room side while sharpening!
     if (sharpSpin > 0) {
       const vib = Math.sin(sharpAngle * 2.5) * 1.6;
       ctx.fillStyle = "#f59e0b";
-      ctx.fillRect(68, 55 + vib, 38, 10);
+      ctx.fillRect(64, 55 + vib, 38, 10);
       ctx.fillStyle = "#f472b6"; // pink eraser
-      ctx.fillRect(101, 55 + vib, 7, 10);
+      ctx.fillRect(97, 55 + vib, 8, 10);
     }
 
     // Spinning silver crank arm & black knob!
-    const hx = 46, hy = 60;
+    const hx = 42, hy = 60;
     const kx = hx + Math.cos(sharpAngle) * 20;
     const ky = hy + Math.sin(sharpAngle) * 24;
     ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
@@ -1440,6 +1446,7 @@ window.CorrVHSTV = (function () {
       ctx.fillStyle = `rgba(217, 155, 78, ${Math.max(0, p.life / 0.7).toFixed(2)})`;
       ctx.beginPath(); ctx.ellipse(p.x, p.y, 4, 2, p.life * 6, 0, Math.PI * 2); ctx.fill();
     });
+    ctx.restore();
   }
 
   function initWallChalkboard() {

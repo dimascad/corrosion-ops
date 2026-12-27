@@ -90,11 +90,10 @@
   window.setZn = function (n) { R.znAnodes = n; CorrAudio.sfxInstall(); renderWorkBay(); };
 
   window.startSurge = function () {
+    // Allow launching ANY BOP config — let players witness the 100:1 galvanic pinhole blowout!
     const r = evaluate();
     if (!r.safe) {
-      CorrAudio.sfxDeny();
-      say(`<b>BOP Not Protected Yet!</b> Eliminate the 100:1 anode-coating pinhole trap (coat the cathode or install PTFE dielectric sleeves) and add enough Zn anodes so far-end potential stays ≤ −0.80 V vs Ag/AgCl.`);
-      return;
+      say(`<b>⚠ Pressurizing Vulnerable BOP Manifold!</b> Watch how galvanic area ratio &amp; far-end IR drop shear the bolts!`);
     }
     R.running = true; R.ended = false; R.surgeT = 0; R.boltHP = 100;
     document.getElementById("step-2").className = "st-chip done";

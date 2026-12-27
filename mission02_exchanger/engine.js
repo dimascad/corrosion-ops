@@ -241,12 +241,10 @@
   };
 
   window.launchSurge = function () {
+    // Allow launching ANY design — watch erosion/oxygen corrosion rupture the tubes if unsafe!
     const r = evaluate();
     if (!r.safe) {
-      CorrAudio.sfxDeny();
-      const why = !r.budgetOk ? `over the $240k budget ($${r.costK}k)` : !r.dutyOk ? `cooling duty is below 85% (${r.dutyPct}%)` : `tube corrosion exceeds 0.15 mm/yr or is eroding`;
-      say(`<b>Not Ready for Surge:</b> Currently ${why}. Tune your design so Q ≥ 85%, CR ≤ 0.15 mm/yr, and Cost ≤ $240k.`);
-      return;
+      say(`<b>⚠ Launching Unqualified Exchanger into Surge!</b> Watch the 200× tube-wall inset to see how the tubes degrade!`);
     }
     X.stage = 3;
     X.surgeActive = true;

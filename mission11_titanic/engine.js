@@ -117,12 +117,7 @@
   };
 
   window.startSim = function () {
-    const r = evaluate();
-    if (!M.biocide || !M.srbCP) {
-      CorrAudio.sfxDeny();
-      say(`<b>Defense Incomplete!</b> Enable <b>Biocide Coat</b> and <b>−0.95 V CSE SRB CP</b> first — then click erupting rusticles on the bow to blast them with your ROV jet while holding CP between −0.95 and −1.15 V CSE!`);
-      return;
-    }
+    // Allow running ANY MIC defense (even unprotected!) so players see SRB biofilms perforate the hull!
     M.running = true; M.ended = false; M.simT = 0; M.hullHP = 100; M.blastedCount = 0;
     M.outbreaks.forEach((o, i) => { o.level = 0.25 + (i % 2) * 0.2; });
     document.getElementById("step-2").className = "st-chip done";
