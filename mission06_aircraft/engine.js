@@ -107,7 +107,7 @@
     document.getElementById("step-2").className = "st-chip active";
     renderWorkBay();
     say(
-      `<b>Metallography Live!</b> Look at the microscope inset: <b>7075-T6</b> has continuous anodic MgZn₂ films along its grain boundaries—K_I exceeds K_ISCC! Break the SCC Triad, then test the wing in a 3.2g coastal salt storm.`,
+      `<b>Metallography Live!</b> Look at the microscope inset: <b>7075-T6</b> has continuous anodic MgZn₂ films along its grain boundaries—K<sub>I</sub> exceeds K<sub>ISCC</sub>! Break the SCC Triad, then test the wing in a 3.2g coastal salt storm.`,
       "m06_intro"
     );
   };
@@ -179,21 +179,21 @@
         <div class="ctrl-card" style="grid-column:span 2;">
           <div class="ctrl-top">Heat-Treatment Temper (Grain-Boundary Microstructure) <span>${tp.name}</span></div>
           <div class="btn-row">
-            <button class="tactile-btn ${A.temper==='t6'?'trap':''}" style="flex:1;" onclick="setTemper('t6')">7075-T6 (K_ISCC 11 · 505 MPa)</button>
-            <button class="tactile-btn ${A.temper==='t76'?'on':''}" style="flex:1;" onclick="setTemper('t76')">7075-T76 (K_ISCC 24 · 470 MPa)</button>
-            <button class="tactile-btn ${A.temper==='t73'?'good':''}" style="flex:1;" onclick="setTemper('t73')">7075-T73 (K_ISCC 35 · 435 MPa)</button>
+            <button class="tactile-btn ${A.temper==='t6'?'trap':''}" style="flex:1;" onclick="setTemper('t6')">7075-T6 (K<sub>ISCC</sub> 11 · 505 MPa)</button>
+            <button class="tactile-btn ${A.temper==='t76'?'on':''}" style="flex:1;" onclick="setTemper('t76')">7075-T76 (K<sub>ISCC</sub> 24 · 470 MPa)</button>
+            <button class="tactile-btn ${A.temper==='t73'?'good':''}" style="flex:1;" onclick="setTemper('t73')">7075-T73 (K<sub>ISCC</sub> 35 · 435 MPa)</button>
           </div>
         </div>
         <div class="ctrl-card warm">
           <div class="ctrl-top">Mechanical Stress Relief <span>Compressive &amp; Load</span></div>
           <div class="btn-row">
-            <button class="tactile-btn ${A.shotPeen?'on':''}" style="flex:1;" onclick="toggleMod('shotPeen')">${A.shotPeen?'✓ ':''}Shot Peening (−9.5 K_I)</button>
+            <button class="tactile-btn ${A.shotPeen?'on':''}" style="flex:1;" onclick="toggleMod('shotPeen')">${A.shotPeen?'✓ ':''}Shot Peening (−9.5 K<sub>I</sub>)</button>
             <button class="tactile-btn ${A.ribReinforce?'on':''}" style="flex:1;" onclick="toggleMod('ribReinforce')">${A.ribReinforce?'✓ ':''}Spar Rib (−18% σ)</button>
           </div>
         </div>
         <div class="ctrl-card">
           <div class="ctrl-top">Cl⁻ Barrier &amp; Test Load <span id="lbl-g">${A.gLoad.toFixed(1)} g</span></div>
-          <button class="tactile-btn ${A.inhibitor?'on':''}" onclick="toggleMod('inhibitor')">${A.inhibitor?'✓ CERIUM INHIBITOR PRIMER ACTIVE':'APPLY CERIUM/CHROMATE PRIMER (+45% K_ISCC)'}</button>
+          <button class="tactile-btn ${A.inhibitor?'on':''}" onclick="toggleMod('inhibitor')">${A.inhibitor?'✓ CERIUM INHIBITOR PRIMER ACTIVE':'APPLY CERIUM/CHROMATE PRIMER (+45% K<sub>ISCC</sub>)'}</button>
           ${!A.flightActive ? `<input class="lcars-slider" type="range" min="1.0" max="3.2" step="0.1" value="${A.gLoad}" oninput="setGLoad(this.value)" />` : ''}
         </div>
       </div>
@@ -231,7 +231,7 @@
       CorrAudio.sfxCritical();
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">WING SPAR FAILURE // INTERGRANULAR SCC FRACTURE</div>
-        <h2>FAST FRACTURE <span style="color:var(--danger)">(K_I ≥ K_IC)</span></h2>
+        <h2>FAST FRACTURE <span style="color:var(--danger)">(K<sub>I</sub> ≥ K<sub>IC</sub>)</span></h2>
         <p>Intergranular SCC grew past critical crack length during the storm pull-up! Switch out of susceptible <b>7075-T6</b> to <b>7075-T73</b>, add <b>Shot Peening</b> + <b>Spar Rib Reinforcement</b>, and re-test!</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="location.reload()">↻ RE-ENGINEER &amp; RETRY</button>
@@ -255,7 +255,7 @@
           A.trapSpoken = true;
           CorrAudio.sfxPinhole();
           if (window.CorrCurriculum) CorrCurriculum.recordMisconception("scc_triad_failure", "m06", `${A.temper} K=${r.kEff.toFixed(1)}`);
-          say(`<b>Anthony (Mentor) — INTERGRANULAR SCC GROWING!</b> Look at the grain boundaries—7075-T6's continuous MgZn₂ precipitates let chloride cracks zip right through when K_I passes K_ISCC. Overaging to T73 and shot peening break the triad!`, "m06_scc_trap");
+          say(`<b>Anthony (Mentor) — INTERGRANULAR SCC GROWING!</b> Look at the grain boundaries—7075-T6's continuous MgZn₂ precipitates let chloride cracks zip right through when K<sub>I</sub> passes K<sub>ISCC</sub>. Overaging to T73 and shot peening break the triad!`, "m06_scc_trap");
         }
       }
       if (r.yieldOverload) A.crackMm += dt * 0.55;

@@ -310,7 +310,7 @@
     </div>
 
     <div class="lcars-header-right">
-      <button class="lcars-btn" onclick="CorrVHSTV.open('area')" title="Roll out 90s Classroom CRT TV VHS Explainer">📺 VHS TV</button>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')" title="Visit Prof. Locke's Classroom & Reference Lab">🏫 CLASSROOM</button>
       <button class="lcars-btn cyan" onclick="playWelcome()">BRIEFING VOICE</button>
       <button class="lcars-btn amber" id="btn-instructor" onclick="toggleInstructor()">INSTRUCTOR MODE</button>
       <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
@@ -357,7 +357,7 @@
 
       <div class="map-footer-bar">
         <div class="voice-strip">
-          <span class="voice-badge" id="hq-voice-badge">CORR-COMP // af_alloy</span>
+          <span class="voice-badge" id="hq-voice-badge">CORR-COMP // LAB AI</span>
           <span class="voice-status" id="hq-voice-msg">Click <b>M01 Coastal Bridge</b> or <b>M04 RV Nernst</b> to launch live quantitative missions with dual-voice guidance.</span>
         </div>
         <button class="lcars-btn coral" onclick="auditionMentor()">HEAR ANTHONY MENTOR</button>
@@ -410,9 +410,9 @@
   </section>
 </div>
 
-<script src="shared/audio_engine.js"></script>
+<script src="shared/audio_engine.js?v=4"></script>
 <script src="shared/curriculum.js"></script>
-<script src="shared/vhs_tv.js?v=3"></script>
+<script src="shared/vhs_tv.js?v=4"></script>
 <script src="shared/feedback_widget.js?v=3"></script>
 <script>
 (function () {
@@ -426,7 +426,7 @@
     "anode_cathode_swap":        "Anode / Cathode Half-Reaction Reversal",
     "active_nose_drift":         "Active-Passive Nose Drift (Potentiostat)",
     "erosion_corrosion_trap":    "Velocity-Induced Erosion-Corrosion Threshold",
-    "scc_triad_failure":         "7075-T6 Intergranular SCC (K_I > K_ISCC)",
+    "scc_triad_failure":         "7075-T6 Intergranular SCC (K<sub>I</sub> > K<sub>ISCC</sub>)",
     "europa_h2s_cracking":       "Europa Hydrothermal H₂S Sulfide Stress Cracking",
     "cathodic_jailbar_trap":     "Wired Jail Bar Backwards (Cathodically Protected It!)",
     "landing_gear_he":           "Jet Landing Gear Urea/Cl⁻ Hydrogen Embrittlement",
@@ -607,7 +607,7 @@
     CorrAudio.sfxOpenPanel();
     const badge = document.getElementById("hq-voice-badge");
     badge.className = "voice-badge";
-    badge.textContent = "CORR-COMP // af_alloy";
+    badge.textContent = "CORR-COMP // LAB AI";
     document.getElementById("hq-voice-msg").innerHTML = "<b>CORR-COMP:</b> Welcome to Professor Locke's Corrosion Engineering Laboratory. Select a mission sector on the planetary map, or open Instructor Mode for curriculum telemetry.";
     setTimeout(() => CorrAudio.speak("hq_welcome", "computer"), 260);
   };

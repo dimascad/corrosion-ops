@@ -85,7 +85,7 @@
     document.getElementById("step-1").className = "st-chip done";
     document.getElementById("step-2").className = "st-chip active";
     renderWorkBay();
-    say(`<b>Flight-Line Forensics Live!</b> Legacy Cadmium plating + skipped bake-out + urea/chloride splash has loaded <b>4.5 ppm diffusible hydrogen</b> into the 300M strut! Cut C_H so <b>K_IH exceeds 34 MPa√m</b> before carrier touchdown!`, "m10_intro");
+    say(`<b>Flight-Line Forensics Live!</b> Legacy Cadmium plating + skipped bake-out + urea/chloride splash has loaded <b>4.5 ppm diffusible hydrogen</b> into the 300M strut! Cut C<sub>H</sub> so <b>K<sub>IH</sub> exceeds 34 MPa√m</b> before carrier touchdown!`, "m10_intro");
   };
 
   window.setScope = function (m) {
@@ -103,7 +103,7 @@
     document.getElementById("step-2").className = "st-chip done";
     document.getElementById("step-3").className = "st-chip active";
     CorrAudio.sfxDiveStart();
-    say(`<b>CARRIER ARRESTED TOUCHDOWN SEQUENCE!</b> Running 5 slam-landings at K_I = 34 MPa√m—hold onto your strut!`);
+    say(`<b>CARRIER ARRESTED TOUCHDOWN SEQUENCE!</b> Running 5 slam-landings at K<sub>I</sub> = 34 MPa√m—hold onto your strut!`);
     renderWorkBay();
   };
 
@@ -126,8 +126,8 @@
   function renderWorkBay() {
     document.getElementById("work-bay").innerHTML = `
       <div class="bay-hdr">
-        <span>HYDROGEN EMBRITTLEMENT MITIGATION // BEAT K_I = 34 MPa√m</span>
-        <span style="font-family:var(--mono);font-size:10px;color:var(--cyan);">GOAL: K_IH &gt; 34 MPa√m</span>
+        <span>HYDROGEN EMBRITTLEMENT MITIGATION // BEAT K<sub>I</sub> = 34 MPa√m</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--cyan);">GOAL: K<sub>IH</sub> &gt; 34 MPa√m</span>
       </div>
       <div class="ctrl-grid">
         <div class="ctrl-card">
@@ -179,7 +179,7 @@
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">MISSION 10 CERTIFIED // CARRIER FLIGHT LINE CLEARED</div>
         <h2>ALL 5 TRAPS <span>SURVIVED!</span></h2>
-        <p>Your <b>${r.st.name}</b> strut with <b>${r.ct.name}</b> held diffusible hydrogen down to <b>${r.totalH.toFixed(2)} ppm</b>, raising <b>K_IH to ${r.kIH.toFixed(1)} MPa√m</b>—crushing all 5 carrier touchdowns (Score: <b>${score}</b>)!</p>
+        <p>Your <b>${r.st.name}</b> strut with <b>${r.ct.name}</b> held diffusible hydrogen down to <b>${r.totalH.toFixed(2)} ppm</b>, raising <b>K<sub>IH</sub> to ${r.kIH.toFixed(1)} MPa√m</b>—crushing all 5 carrier touchdowns (Score: <b>${score}</b>)!</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="location.reload()">↻ REPLAY MISSION 10</button>
           <button class="cta-glow cyan" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>
@@ -195,7 +195,7 @@
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">STRUT FRACTURE ON TOUCHDOWN // HYDROGEN EMBRITTLEMENT</div>
         <h2>BRITTLE <span style="color:var(--danger)">SNAP!</span></h2>
-        <p>${r.ct.rustRisk ? "Bare steel pitted deeply in urea + chloride splash!" : `Diffusible hydrogen (${r.totalH.toFixed(2)} ppm) slashed K_IH to ${r.kIH.toFixed(1)} MPa√m—below the 34 MPa√m touchdown load!`} Switch to <b>LHE Zn-Ni</b>, run the <b>190 °C Bake-Out</b>, and add washdown sealing (or upgrade to <b>AerMet 100</b>)!</p>
+        <p>${r.ct.rustRisk ? "Bare steel pitted deeply in urea + chloride splash!" : `Diffusible hydrogen (${r.totalH.toFixed(2)} ppm) slashed K<sub>IH</sub> to ${r.kIH.toFixed(1)} MPa√m—below the 34 MPa√m touchdown load!`} Switch to <b>LHE Zn-Ni</b>, run the <b>190 °C Bake-Out</b>, and add washdown sealing (or upgrade to <b>AerMet 100</b>)!</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="location.reload()">↻ RE-ENGINEER &amp; RE-TEST</button>
           <button class="cta-glow cyan" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>

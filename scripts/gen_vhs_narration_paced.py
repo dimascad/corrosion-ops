@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generate naturally paced, sentence-by-sentence Anthony Qwen3-TTS narration for VHS Manim tapes,
-with authentic teaching pauses between concepts (per ~/AGENTS.md Manim teaching pauses standard)."""
-import os, sys
+"""Generate plain, natural, unhurried Anthony Qwen3-TTS narration for classroom Manim videos.
+No AI-slop filler words; short conversational clauses with real breathing pauses."""
+import os
 from math import gcd
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["HF_HUB_OFFLINE"] = "1"
+import sys
 from pathlib import Path
 shim = Path("/tmp/mlx_audio_shim")
 sys.path.append(str(shim if shim.exists() else Path.home() / "Documents/VoiceLab/.venv/lib/python3.12/site-packages"))
@@ -20,21 +21,21 @@ LIVELY_WAV = Path("/Users/anthonydimascio/Projects/corrosion-game/voices/m04_09_
 LIVELY_TXT = "Yes, nice work! You held every single zone inside its passive window all the way down to four hundred twenty meters. Now that is real corrosion engineering!"
 MODEL_ID = str(Path.home() / ".cache/huggingface/hub/models--mlx-community--Qwen3-TTS-12Hz-1.7B-Base-bf16/snapshots/a6eb4f68e4b056f1215157bb696209bc82a6db48")
 
-# Each entry is a list of (sentence, pause_after_seconds) so cadence is calm, natural, and unhurried!
+# Natural, conversational clauses — no rushing, no AI-slop ("cleanly", "straight to", etc.)
 TAPES = {
     "vhs_tape01_paced.wav": [
-        ("Ever wonder why making the bronze cathode bigger shifts the Evans curve straight to the right?", 1.35),
-        ("Look at total current: capital I equals current density little i, times area A.", 1.40),
-        ("Take the base-ten logarithm, and multiplication turns into addition: log I equals log i, plus log A.", 1.65),
-        ("Now watch the bronze flange grow ten times wider. Log of ten is plus one, so the whole cathodic line slides one full decade to the right.", 1.70),
-        ("Scale it up to one hundred times the bolt's area, and it shifts two full decades right, driving the steel bolt to dissolve more than twelve times faster.", 2.20),
+        ("So why does making a bronze cathode larger shift the Evans curve to the right?", 1.55),
+        ("Start with total current. Capital I equals current density little i, multiplied by surface area A.", 1.55),
+        ("When you take the base-ten logarithm, multiplication becomes addition: log I equals log i, plus log A.", 1.70),
+        ("Watch what happens as the bronze flange grows ten times wider. Since log of ten is plus one, the whole cathodic curve shifts one full decade right.", 1.75),
+        ("At one hundred times the bolt area, it shifts two full decades right, pushing the steel bolt to corrode about twelve times faster.", 2.40),
     ],
     "vhs_tape02_paced.wav": [
-        ("Here is how to read a cyclic polarization loop in five seconds flat.", 1.35),
-        ("On the forward scan, passive current stays tiny, until chloride finally breaks the oxide film at the pitting potential, E pit.", 1.60),
-        ("Now reverse the scan. If the dashed return curve swings to the right with higher current, that is positive hysteresis.", 1.65),
-        ("Acidic chloride trapped inside the pit keeps it from healing, so the loop closes below E corr, and the pits keep growing.", 1.75),
-        ("Switch to a molybdenum-rich alloy, and the reverse scan drops cleanly to the left: negative hysteresis. E repassivation stays well above E corr, so scratches self-heal.", 2.20),
+        ("Let's walk through how to read a cyclic polarization loop.", 1.45),
+        ("During the forward scan, passive current stays very small, until chloride breaks through the oxide film at the pitting potential, E pit.", 1.65),
+        ("Now reverse the scan. If the dashed return curve swings to the right with higher current, that's positive hysteresis.", 1.70),
+        ("Acidic chloride trapped inside the pit prevents repassivation, so the loop closes below E corr, and pits keep growing.", 1.75),
+        ("With a molybdenum-bearing alloy, the reverse scan drops to the left instead: negative hysteresis. E repassivation stays well above E corr, so small scratches self-heal.", 2.40),
     ]
 }
 
@@ -54,11 +55,10 @@ def main():
         print(f"--- Generating {fname} ---", flush=True)
         for idx, (text, pause_s) in enumerate(beats):
             chunks = []
-            for res in model.generate(text=text, ref_audio=ref_mx, ref_text=LIVELY_TXT, lang_code="English", temperature=0.98):
+            for res in model.generate(text=text, ref_audio=ref_mx, ref_text=LIVELY_TXT, lang_code="English", temperature=0.96):
                 chunks.append(np.asarray(res.audio))
                 sr = res.sample_rate
             seg = np.concatenate(chunks)
-            # Gentle 15ms fade in/out to avoid clicks around pauses
             f = min(int(sr * 0.015), len(seg) // 4)
             if f > 0:
                 seg[:f] *= np.linspace(0, 1, f)

@@ -1,6 +1,7 @@
 .DS_Store
 __pycache__/
 *.pyc
+.feedback_seen.json
 voices/*.wav
 audition_voices/
 assets/chief_portrait.jpg

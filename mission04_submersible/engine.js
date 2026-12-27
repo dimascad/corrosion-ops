@@ -321,7 +321,7 @@
     if (res.ok) {
       CorrAudio.sfxLockChime();
       computerSay(
-        `<b>Bow Weld Protected!</b> E_pit is now <b>+${res.ePit.toFixed(2)} V SHE</b> (safely above E_corr). Click <b>Run CPP Scan</b> to verify hysteresis!`,
+        `<b>Bow Weld Protected!</b> E<sub>pit</sub> is now <b>+${res.ePit.toFixed(2)} V SHE</b> (safely above E<sub>corr</sub>). Click <b>Run CPP Scan</b> to verify hysteresis!`,
         "m04_06_bow_ok"
       );
     }
@@ -370,7 +370,7 @@
     selectZone("stern");
     CorrAudio.sfxDiveStart();
     computerSay(
-      `<b>DIVE STRESS TEST ACTIVE!</b> Descending to 420m! Watch <b>E_pit drop</b> on the polarization plot as Cl⁻ and temperature surge—adjust your <b>Stern Potentiostat (Q/E or slider)</b> to stay inside the shrinking Passive Window!`,
+      `<b>DIVE STRESS TEST ACTIVE!</b> Descending to 420m! Watch <b>E<sub>pit</sub> drop</b> on the polarization plot as Cl⁻ and temperature surge—adjust your <b>Stern Potentiostat (Q/E or slider)</b> to stay inside the shrinking Passive Window!`,
       "m04_08_dive_start"
     );
     renderWorkBay();
@@ -455,11 +455,11 @@
       body = `
         <div class="bay-hdr">
           <span>BOW WELD // LOCALIZED CHLORIDE PITTING &amp; CPP HYSTERESIS</span>
-          <span style="color:${bRes.ok ? "var(--teal)" : "var(--danger)"}">${bRes.ok ? "E_corr < E_pit ✓" : "PITTING RISK!"}</span>
+          <span style="color:${bRes.ok ? "var(--teal)" : "var(--danger)"}">${bRes.ok ? "E<sub>corr</sub> < E<sub>pit</sub> ✓" : "PITTING RISK!"}</span>
         </div>
         <div class="levers-grid">
           <div class="lever-card">
-            <div class="lever-top">Weld Alloy (PREN / E_pit)<span>E_pit ${bRes.ePit.toFixed(2)}V</span></div>
+            <div class="lever-top">Weld Alloy (PREN / E<sub>pit</sub>)<span>E<sub>pit</sub> ${bRes.ePit.toFixed(2)}V</span></div>
             <div class="btn-row">
               <button class="t-btn ${M.bow.alloy==="ss304"?"on":""}" onclick="setBow('alloy','ss304')">304 SS ($0)</button>
               <button class="t-btn ${M.bow.alloy==="ss316"?"on":""}" onclick="setBow('alloy','ss316')">316L ($3.4k)</button>
@@ -485,7 +485,7 @@
         <div class="levers-grid">
           <div class="lever-card" style="grid-column:span 2;">
             <div class="lever-top">
-              <span>Applied Protection Potential (Hold between E_pass &amp; E_pit!)</span>
+              <span>Applied Protection Potential (Hold between E<sub>pass</sub> &amp; E<sub>pit</sub>!)</span>
               <span id="lbl-pot-v" style="color:var(--amber);">${disp >= 0 ? "+" : ""}${disp.toFixed(2)} V (${M.refScale})</span>
             </div>
             <input type="range" min="-0.65" max="0.80" step="0.02" value="${M.stern.potV}" oninput="setSternPot(this.value)" />
@@ -655,7 +655,7 @@
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">MISSION 04 CERTIFIED // LOCKE LAB RECORD</div>
         <h2>DIVE <span>COMPLETE!</span></h2>
         <p><b>RV Nernst</b> cleared the 420m Hydrothermal Brine Trench (47,000 ppm Cl⁻, 62 °C) with <b>${minHp}% minimum hull integrity</b> at a total engineering cost of <b>$${cost.toLocaleString()}</b> (Score: <b>${score}</b>).</p>
-        <p style="font-size:12px;color:var(--teal);"><b>Learning Outcomes Verified:</b> Half-Reaction Identification · Galvanic Area Ratios &amp; Isolation · Chloride E_pit / CPP Hysteresis · Active-Passive Potentiostat Control.</p>
+        <p style="font-size:12px;color:var(--teal);"><b>Learning Outcomes Verified:</b> Half-Reaction Identification · Galvanic Area Ratios &amp; Isolation · Chloride E<sub>pit</sub> / CPP Hysteresis · Active-Passive Potentiostat Control.</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="location.reload()">↻ REPLAY MISSION 04</button>
           <button class="cta-glow cyan" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>
@@ -665,8 +665,8 @@
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">STRESS TEST FAILURE // FORENSIC REVIEW</div>
         <h2>HULL <span style="color:var(--danger)">BREACHED</span></h2>
-        <p>At <b>${M.depthM}m (${M.clPpm.toLocaleString()} ppm Cl⁻, ${M.tempC} °C)</b>, rising chloride and temperature depressed <b>E_pit</b> and accelerated corrosion beyond structural limits.</p>
-        <p style="font-size:12px;color:#cbd5e1;">Tip: Upgrade Bow Weld to 316L/625 before diving, isolate Port Intake, and trim Stern Potentiostat [Q/E] down as E_pit drops!</p>
+        <p>At <b>${M.depthM}m (${M.clPpm.toLocaleString()} ppm Cl⁻, ${M.tempC} °C)</b>, rising chloride and temperature depressed <b>E<sub>pit</sub></b> and accelerated corrosion beyond structural limits.</p>
+        <p style="font-size:12px;color:#cbd5e1;">Tip: Upgrade Bow Weld to 316L/625 before diving, isolate Port Intake, and trim Stern Potentiostat [Q/E] down as E<sub>pit</sub> drops!</p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="location.reload()">↻ RE-ENGINEER &amp; RETRY</button>
           <button class="cta-glow cyan" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>

@@ -535,7 +535,7 @@
           } else if (r.scc && G.lastTrap !== "scc") {
             G.lastTrap = "scc"; G.trapCooldown = 8;
             CorrAudio.sfxPinhole();
-            say(`<b>Anthony (Mentor) — H₂S SULFIDE STRESS CRACKING!</b> Hot hydrothermal H₂S is slashing K_ISCC below K_I! Upgrade to Ti-Gr12 or C-276 + Ceramic Barrier, or pull out of the superheated plume burst!`, "m08_h2s_trap");
+            say(`<b>Anthony (Mentor) — H₂S SULFIDE STRESS CRACKING!</b> Hot hydrothermal H₂S is slashing K<sub>ISCC</sub> below K<sub>I</sub>! Upgrade to Ti-Gr12 or C-276 + Ceramic Barrier, or pull out of the superheated plume burst!`, "m08_h2s_trap");
           }
         }
       }

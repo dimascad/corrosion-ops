@@ -310,7 +310,7 @@
           <button class="rxn-btn ${S.cathode==='acid'?'picked':''}" onclick="pickRxn('ca','acid')">CATHODE: 2H⁺ + 2e⁻ → H₂ (pH 1)</button>
         </div>
         <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-family:var(--mono);font-size:10.5px;color:var(--gold);">Faraday: CR = 0.00327 · i_corr · EW / ρ</span>
+          <span style="font-family:var(--mono);font-size:10.5px;color:var(--gold);">Faraday: CR = 0.00327 · i<sub>corr</sub> · EW / ρ</span>
           <button class="cta-glow" onclick="verifyStage1()">VERIFY REACTIONS ▶</button>
         </div>
       `;

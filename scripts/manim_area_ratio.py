@@ -1,10 +1,9 @@
-"""Real mechanism-first Manim explainer: Why Area Ratio Shifts Evans Curves (log I = log i + log A)."""
+"""Mechanism-first Manim explainer: Why Area Ratio Shifts Evans Curves (true LaTeX subscripts, zero literal underscores)."""
 from manim import *
 import numpy as np
 
 BLUE_C = "#0077BB"
 ORANGE_A = "#EE7733"
-PURPLE_H = "#AA3377"
 TEAL_OK = "#2EE8A5"
 GOLD_HI = "#FFD166"
 BG_DARK = "#070D19"
@@ -17,12 +16,15 @@ class AreaRatioLogShift(Scene):
         sub = Text("McCafferty Ch. 6  ·  Logarithm Law of Galvanic Couples", font_size=20, color=GOLD_HI).next_to(title, DOWN, buff=0.10)
         self.play(Write(title), FadeIn(sub, shift=UP * 0.2), run_time=1.3)
 
-        # LEFT SIDE: Physical Anode bolt (fixed A_a = 1) + Growing Cathode flange (A_c = 1 -> 10 -> 100)
         ratio_tracker = ValueTracker(1.0)
 
         anode_box = Rectangle(width=0.60, height=1.55, fill_color=ORANGE_A, fill_opacity=0.88, stroke_color=WHITE, stroke_width=2)
         anode_box.move_to(LEFT * 5.65 + DOWN * 0.55)
-        anode_lbl = Text("Steel Bolt\n(Anode)\nA_a = 1", font_size=16, color=ORANGE_A).next_to(anode_box, DOWN, buff=0.18)
+        anode_lbl = VGroup(
+            Text("Steel Bolt", font_size=16, color=ORANGE_A),
+            Text("(Anode)", font_size=15, color=ORANGE_A),
+            MathTex(r"A_a = 1", font_size=22, color=ORANGE_A)
+        ).arrange(DOWN, buff=0.06).next_to(anode_box, DOWN, buff=0.16)
 
         def make_cathode():
             r = ratio_tracker.get_value()
@@ -34,13 +36,13 @@ class AreaRatioLogShift(Scene):
 
         cathode_box = always_redraw(make_cathode)
         cathode_lbl = always_redraw(
-            lambda: Text(
-                f"Bronze Flange\n(Cathode)\nA_c = {int(round(ratio_tracker.get_value()))}x",
-                font_size=16, color="#59C8FF"
-            ).next_to(cathode_box, DOWN, buff=0.18)
+            lambda: VGroup(
+                Text("Bronze Flange", font_size=16, color="#59C8FF"),
+                Text("(Cathode)", font_size=15, color="#59C8FF"),
+                MathTex(rf"A_c = {int(round(ratio_tracker.get_value()))}\times", font_size=22, color="#59C8FF")
+            ).arrange(DOWN, buff=0.06).next_to(cathode_box, DOWN, buff=0.16)
         )
 
-        # Equation block above physical plates
         eq1 = MathTex(r"I_c = i_c \cdot A_c", font_size=34, color=WHITE).move_to(LEFT * 3.8 + UP * 1.65)
         eq2 = MathTex(r"\log_{10}(I_c) = \log_{10}(i_c) + \log_{10}(A_c)", font_size=28, color="#59C8FF").next_to(eq1, DOWN, buff=0.22)
 
@@ -48,11 +50,10 @@ class AreaRatioLogShift(Scene):
             lambda: MathTex(
                 rf"\Delta(\log I_c) = +\log_{{10}}({int(round(ratio_tracker.get_value()))}) = +{np.log10(max(1.0, ratio_tracker.get_value())):.2f}\text{{ dec}}",
                 font_size=26, color=TEAL_OK
-            ).move_to(LEFT * 3.8 + DOWN * 2.68)
+            ).move_to(LEFT * 3.8 + DOWN * 2.75)
         )
 
-        # RIGHT SIDE: True Textbook L-Frame Evans Diagram using [0, 5] x [0, 1.2] (origin at bottom-left!)
-        # Mapping: u = logI - (-6.0) in [0, 5],  v = E - (-0.8) in [0, 1.2]
+        # True L-Frame Evans Diagram using [0, 5] x [0, 1.2]
         X_MIN, Y_MIN = -6.0, -0.8
         axes = Axes(
             x_range=[0, 5, 1],
@@ -63,7 +64,6 @@ class AreaRatioLogShift(Scene):
             axis_config={"color": GREY_B, "include_numbers": False},
         ).move_to(RIGHT * 3.25 + DOWN * 0.22)
 
-        # Clean textbook tick labels along bottom & left axes
         x_ticks = VGroup(*[
             Text(str(val), font_size=16, color=GREY_A).next_to(axes.c2p(val - X_MIN, 0), DOWN, buff=0.18)
             for val in [-6, -5, -4, -3, -2, -1]
@@ -116,10 +116,11 @@ class AreaRatioLogShift(Scene):
         inter_dot = always_redraw(
             lambda: Dot(pt(*inter_coords()), radius=0.11, color=GOLD_HI, stroke_color=WHITE, stroke_width=2)
         )
+        # TRUE LaTeX subscript E_{\text{couple}} — ZERO literal underscores!
         inter_tag = always_redraw(
-            lambda: Text(
-                f"E_couple = {inter_coords()[1]:+.2f}V",
-                font_size=17, weight=BOLD, color=GOLD_HI
+            lambda: MathTex(
+                rf"E_{{\text{{couple}}}} = {inter_coords()[1]:+.2f}\text{{ V}}",
+                font_size=24, color=GOLD_HI
             ).next_to(pt(*inter_coords()), DOWN, buff=0.22)
         )
 
@@ -135,27 +136,21 @@ class AreaRatioLogShift(Scene):
 
         shift_arrow = always_redraw(make_arrow)
 
-        # Synchronized to paced Anthony Qwen3-TTS beats (total ~39.74s):
-        # Beat 1 (0.0 - 5.83s): Intro title + axes + plates + initial 1:1 Evans curves
-        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), run_time=1.4)
-        self.play(FadeIn(anode_box), FadeIn(anode_lbl), FadeIn(cathode_box), FadeIn(cathode_lbl), run_time=1.1)
-        self.play(Create(anodic_line), FadeIn(anodic_tag), Create(cath_ref), Create(cath_live), FadeIn(cath_tag), FadeIn(inter_dot), FadeIn(inter_tag), run_time=1.6)
-        self.wait(0.45)
+        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), run_time=1.5)
+        self.play(FadeIn(anode_box), FadeIn(anode_lbl), FadeIn(cathode_box), FadeIn(cathode_lbl), run_time=1.2)
+        self.play(Create(anodic_line), FadeIn(anodic_tag), Create(cath_ref), Create(cath_live), FadeIn(cath_tag), FadeIn(inter_dot), FadeIn(inter_tag), run_time=1.7)
+        self.wait(1.2)
 
-        # Beat 2 (5.83 - 12.27s): Total current I_c = i_c * A_c + quiet absorb hold
         self.play(Write(eq1), run_time=1.6)
-        self.wait(4.8)
+        self.wait(5.0)
 
-        # Beat 3 (12.27 - 20.80s): Logarithm law log10(I_c) = log10(i_c) + log10(A_c) + quiet hold
         self.play(FadeIn(eq2, shift=DOWN * 0.18), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=1.8)
-        self.wait(6.7)
+        self.wait(6.8)
 
-        # Beat 4 (20.80 - 30.18s): Bronze flange grows 1x -> 10x (+1.0 decade right!) + hold
         self.play(ratio_tracker.animate.set_value(10.0), run_time=4.4, rate_func=smooth)
         self.wait(5.0)
 
-        # Beat 5 (30.18 - 39.74s): Scale to 100x (+2.0 decades right -> ~12x faster dissolution!) + teaching hold
         self.play(ratio_tracker.animate.set_value(100.0), run_time=4.2, rate_func=smooth)
-        takeaway = Text("100× Cathode Area  →  +2.0 Decades Right  →  ~12× Faster Bolt Dissolution!", font_size=21, weight=BOLD, color=ORANGE_A).to_edge(DOWN, buff=0.20)
+        takeaway = Text("100× Cathode Area  →  +2.0 Decades Right  →  ~12× Faster Bolt Dissolution", font_size=21, weight=BOLD, color=ORANGE_A).to_edge(DOWN, buff=0.20)
         self.play(FadeIn(takeaway, shift=UP * 0.2), run_time=1.1)
         self.wait(4.6)

@@ -94,7 +94,7 @@
       <div class="hud-pill"><span>COOLING</span><strong id="hud-q" style="color:var(--cyan);">72%</strong></div>
       <div class="hud-pill"><span>TUBE WALL</span><strong id="hud-wall" style="color:var(--teal);">100%</strong></div>
       <button class="lcars-btn coral" id="btn-time" onclick="toggleTime()" title="Slow surge to 0.1x (Press T)">⏱ 1.0×</button>
-      <button class="lcars-btn" onclick="CorrVHSTV.open('mixed')" title="90s CRT TV Explainer">📺 VHS</button>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('mixed')" title="Visit Prof. Locke's Classroom & Reference Lab">🏫 CLASSROOM</button>
       <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
       <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
     </div>
@@ -118,11 +118,11 @@
       <div class="modal">
         <div style="font-family:var(--mono);font-size:11px;color:var(--coral);font-weight:900;letter-spacing:0.12em;">CORROSION OPS // McCAFFERTY CH. 4–5 · DENNY JONES CH. 3</div>
         <h2>MISSION 02: <span>HEAT EXCHANGER</span></h2>
-        <p>Keep this shell-and-tube reactor cooler above <b>85% thermal duty</b> while slashing copper-alloy tube corrosion below <b>0.15 mm/yr</b>! Watch how flow velocity raises <b>O₂ limiting diffusion current (i_L)</b> and triggers <b>erosion-corrosion</b> when shear strips the protective Cu₂O film!</p>
+        <p>Keep this shell-and-tube reactor cooler above <b>85% thermal duty</b> while slashing copper-alloy tube corrosion below <b>0.15 mm/yr</b>! Watch how flow velocity raises <b>O₂ limiting diffusion current (i<sub>L</sub>)</b> and triggers <b>erosion-corrosion</b> when shear strips the protective Cu₂O film!</p>
         <div class="pillar-row">
-          <div class="pillar"><strong>1. EVANS &amp; TAFEL SLOPES</strong>Watch anodic (βa) and cathodic (βc) Tafel lines intersect at (E_corr, i_corr)—and see vertical O₂ diffusion limiting current i_L!</div>
+          <div class="pillar"><strong>1. EVANS &amp; TAFEL SLOPES</strong>Watch anodic (βa) and cathodic (βc) Tafel lines intersect at (E<sub>corr</sub>, i<sub>corr</sub>)—and see vertical O₂ diffusion limiting current i<sub>L</sub>!</div>
           <div class="pillar"><strong>2. VELOCITY TRADE-OFF</strong>Higher coolant flow boosts heat transfer, yet thins the boundary layer and rips Cu₂O off above critical velocity!</div>
-          <div class="pillar"><strong>3. STERN-GEARY LPR</strong>Use real-time Linear Polarization Resistance (R_p = B / i_corr) to verify inhibitor &amp; deaeration performance!</div>
+          <div class="pillar"><strong>3. STERN-GEARY LPR</strong>Use real-time Linear Polarization Resistance (R_p = B / i<sub>corr</sub>) to verify inhibitor &amp; deaeration performance!</div>
         </div>
         <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ START EXCHANGER TELEMETRY</button>
       </div>
@@ -140,7 +140,7 @@
         <span id="comms-state" style="color:var(--teal);">af_alloy</span>
       </div>
       <canvas id="wave-cv" width="270" height="42"></canvas>
-      <div class="comms-msg" id="comms-msg">Shell-and-tube heat exchanger online. Observe the vertical O₂ diffusion-limiting line (i_L) on the Tafel/Evans scope as you adjust coolant flow and deaeration!</div>
+      <div class="comms-msg" id="comms-msg">Shell-and-tube heat exchanger online. Observe the vertical O₂ diffusion-limiting line (i<sub>L</sub>) on the Tafel/Evans scope as you adjust coolant flow and deaeration!</div>
       <div style="display:flex;gap:6px;border-top:1px solid rgba(255,112,88,0.28);padding-top:7px;">
         <button class="tactile-btn" style="flex:1;" onclick="setScope('tafel')">TAFEL / EVANS</button>
         <button class="tactile-btn" style="flex:1;" onclick="setScope('lpr')">STERN-GEARY LPR</button>
@@ -152,14 +152,14 @@
     <div class="scope-bay">
       <div class="scope-hdr">
         <div style="display:flex;gap:5px;">
-          <button class="s-tab active" id="st-tafel" onclick="setScope('tafel')">TAFEL / EVANS (i_L DIFFUSION)</button>
+          <button class="s-tab active" id="st-tafel" onclick="setScope('tafel')">TAFEL / EVANS (i<sub>L</sub> DIFFUSION)</button>
           <button class="s-tab" id="st-lpr" onclick="setScope('lpr')">STERN-GEARY LPR (R_p)</button>
         </div>
-        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">βa / βc / i_L</span>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">βa / βc / i<sub>L</sub></span>
       </div>
       <canvas id="scope-cv" width="435" height="175"></canvas>
       <div class="tele-row">
-        <div class="tele-cell"><span>E_corr / i_corr</span><strong id="tl-ei">—</strong></div>
+        <div class="tele-cell"><span>E<sub>corr</sub> / i<sub>corr</sub></span><strong id="tl-ei">—</strong></div>
         <div class="tele-cell"><span>CORR. RATE</span><strong id="tl-cr">—</strong></div>
         <div class="tele-cell"><span>CONTROL MODE</span><strong id="tl-mode">—</strong></div>
       </div>
@@ -167,10 +167,10 @@
   </div>
 </div>
 
-<script src="../shared/audio_engine.js"></script>
+<script src="../shared/audio_engine.js?v=4"></script>
 <script src="../shared/curriculum.js"></script>
 <script src="../shared/fx_engine.js"></script>
-<script src="../shared/vhs_tv.js?v=3"></script>
+<script src="../shared/vhs_tv.js?v=4"></script>
 <script src="../shared/feedback_widget.js?v=3"></script>
 <script src="engine.js"></script>
 </body>

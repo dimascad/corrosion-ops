@@ -95,7 +95,7 @@
       <div class="hud-pill"><span>CRACK a</span><strong id="hud-a" style="color:var(--teal);">1.2 mm</strong></div>
       <div class="hud-pill"><span>YIELD</span><strong id="hud-ys" style="color:var(--gold);">505 MPa</strong></div>
       <button class="lcars-btn coral" id="btn-time" onclick="toggleTime()" title="Slow storm to 0.1x (Press T)">⏱ 1.0×</button>
-      <button class="lcars-btn" onclick="CorrVHSTV.open('hyst')" title="90s CRT TV Explainer">📺 VHS</button>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('hyst')" title="Visit Prof. Locke's Classroom & Reference Lab">🏫 CLASSROOM</button>
       <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
       <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
     </div>
@@ -105,13 +105,13 @@
     <canvas id="air-cv" width="1280" height="460"></canvas>
     <div class="status-bar-float">
       <span><i class="led" id="led-micro" style="background:#ff4769;color:#ff4769;"></i>MICROSTRUCTURE</span>
-      <span><i class="led" id="led-stress" style="background:#ffaa33;color:#ffaa33;"></i>TENSILE K_I</span>
+      <span><i class="led" id="led-stress" style="background:#ffaa33;color:#ffaa33;"></i>TENSILE K<sub>I</sub></span>
       <span><i class="led" id="led-env" style="background:#ff7058;color:#ff7058;"></i>Cl⁻ MIST</span>
     </div>
     <div class="flight-hud">
       <div style="color:var(--gold);font-weight:900;" id="fh-mode">HANGAR BENCH // METALLOGRAPHY</div>
       <div id="fh-load">Flight Load: 1.5g · Cl⁻ Coastal Mist</div>
-      <div id="fh-k" style="color:var(--cyan);font-weight:900;">K_I: 18.0 vs K_ISCC: 11.0 MPa√m</div>
+      <div id="fh-k" style="color:var(--cyan);font-weight:900;">K<sub>I</sub>: 18.0 vs K<sub>ISCC</sub>: 11.0 MPa√m</div>
       <div id="fh-time" style="color:var(--teal);">CRACK ARREST REQUIRED BEFORE FLIGHT</div>
     </div>
 
@@ -121,9 +121,9 @@
         <h2>MISSION 06: <span>AIRCRAFT WING SPAR</span></h2>
         <p>A coastal patrol aircraft's <b>7075-T6</b> aluminum wing spar shows intergranular cracking in salt-mist flight! Watch live grain-boundary cracks branch in the metallographic microscope, break the <b>SCC Triad</b> (Microstructure × Tensile Stress × Cl⁻), and survive a 3.2g storm-gust pull-up!</p>
         <div class="pillar-row">
-          <div class="pillar"><strong>1. T6 vs T73 TEMPER</strong>Peak-aged 7075-T6 forms continuous anodic MgZn₂ at grain boundaries (K_ISCC = 11!). Overaging to T73 arrests SCC at a small strength trade-off.</div>
-          <div class="pillar"><strong>2. COMPRESSIVE PEENING</strong>Shot peening injects compressive surface residual stress—cutting effective crack-tip tensile stress intensity K_I!</div>
-          <div class="pillar"><strong>3. STAGES I, II &amp; III</strong>Track log(da/dt) vs K_I live: stay below K_ISCC so cracks never race into Stage II plateau or catastrophic K_IC fracture!</div>
+          <div class="pillar"><strong>1. T6 vs T73 TEMPER</strong>Peak-aged 7075-T6 forms continuous anodic MgZn₂ at grain boundaries (K<sub>ISCC</sub> = 11!). Overaging to T73 arrests SCC at a small strength trade-off.</div>
+          <div class="pillar"><strong>2. COMPRESSIVE PEENING</strong>Shot peening injects compressive surface residual stress—cutting effective crack-tip tensile stress intensity K<sub>I</sub>!</div>
+          <div class="pillar"><strong>3. STAGES I, II &amp; III</strong>Track log(da/dt) vs K<sub>I</sub> live: stay below K<sub>ISCC</sub> so cracks never race into Stage II plateau or catastrophic K<sub>IC</sub> fracture!</div>
         </div>
         <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ INSPECT WING MICROSTRUCTURE</button>
       </div>
@@ -143,7 +143,7 @@
       <canvas id="wave-cv" width="270" height="42"></canvas>
       <div class="comms-msg" id="comms-msg">Wing spar mounted in coastal salt-fog fixture. Observe continuous grain-boundary precipitates in 7075-T6 on the live microscope inset!</div>
       <div style="display:flex;gap:6px;border-top:1px solid rgba(199,138,255,0.25);padding-top:7px;">
-        <button class="tactile-btn" style="flex:1;" onclick="setScope('dadt')">da/dt vs K_I</button>
+        <button class="tactile-btn" style="flex:1;" onclick="setScope('dadt')">da/dt vs K<sub>I</sub></button>
         <button class="tactile-btn" style="flex:1;" onclick="setScope('triad')">SCC TRIAD MARGIN</button>
       </div>
     </div>
@@ -153,14 +153,14 @@
     <div class="scope-bay">
       <div class="scope-hdr">
         <div style="display:flex;gap:5px;">
-          <button class="s-tab active" id="st-dadt" onclick="setScope('dadt')">FRACTURE: log(da/dt) vs K_I</button>
+          <button class="s-tab active" id="st-dadt" onclick="setScope('dadt')">FRACTURE: log(da/dt) vs K<sub>I</sub></button>
           <button class="s-tab" id="st-triad" onclick="setScope('triad')">SCC TRIAD AUDIT</button>
         </div>
-        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">K_ISCC / K_IC</span>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">K<sub>ISCC</sub> / K<sub>IC</sub></span>
       </div>
       <canvas id="scope-cv" width="435" height="175"></canvas>
       <div class="tele-row">
-        <div class="tele-cell"><span>K_I / K_ISCC</span><strong id="tl-k">—</strong></div>
+        <div class="tele-cell"><span>K<sub>I</sub> / K<sub>ISCC</sub></span><strong id="tl-k">—</strong></div>
         <div class="tele-cell"><span>CRACK VEL. da/dt</span><strong id="tl-v">—</strong></div>
         <div class="tele-cell"><span>SPAR STATUS</span><strong id="tl-st">—</strong></div>
       </div>
@@ -168,10 +168,10 @@
   </div>
 </div>
 
-<script src="../shared/audio_engine.js"></script>
+<script src="../shared/audio_engine.js?v=4"></script>
 <script src="../shared/curriculum.js"></script>
 <script src="../shared/fx_engine.js"></script>
-<script src="../shared/vhs_tv.js?v=3"></script>
+<script src="../shared/vhs_tv.js?v=4"></script>
 <script src="../shared/feedback_widget.js?v=3"></script>
 <script src="engine.js"></script>
 </body>

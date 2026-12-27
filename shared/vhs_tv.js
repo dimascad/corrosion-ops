@@ -1,14 +1,10 @@
 // =============================================================================
-// CORROSION OPS // Interactive Sunlit Classroom & Perspective-Rolling AV Cart
-// - True one-point perspective back-to-front aisle roll-in (no abrupt jump!)
-// - Zero self-describing meta labels; authentic diegetic classroom atmosphere
-// - Clickable interactive classroom props (pixel-locked to artwork cover-box!):
-//     * Spinning World Globe (inertia physics + global corrosion hotspots)
-//     * Periodic Table Poster (interactive oxidation states, E°, passive oxides)
-//     * Galvanic & EMF Series Chart (live 2-metal anode/cathode couple calculator)
-//     * Teacher's Desk Apple (organic acid & food-grade 316L/tinplate electrochem)
-//     * U.S. Flag (1986 Statue of Liberty Cu/Fe galvanic restoration case study)
-// - Real Manim MP4 explainers (paced Anthony Qwen3-TTS narration) + Live Lab!
+// CORROSION OPS // Interactive Classroom & Floor-Locked Perspective AV Cart
+// - AV cart sits INSIDE the pixel-locked 16:9 classroom coordinate frame so its
+//   caster wheels stay glued to the linoleum floor tiles at every screen size
+// - Real 3D rotating canvas World Globe (non-blocking info card so you watch it spin!)
+// - Authentic mechanical VHS, CRT, caster-roll, and classroom foley audio (no sci-fi beeps)
+// - High-contrast readable UI & proper HTML/Canvas subscripts everywhere (zero "_" leaks)
 // =============================================================================
 
 window.CorrVHSTV = (function () {
@@ -24,20 +20,21 @@ window.CorrVHSTV = (function () {
   let rafId = null;
   let dustMotes = [];
 
-  // True 1-point perspective aisle depth: 0.0 (back near chalkboard) -> 1.0 (front center)
+  // Perspective aisle depth: 0.0 (back on floor in front of chalkboard) -> 1.0 (front center)
   let depthZ = 0.0;
   let depthFrom = 0.0;
   let depthTarget = 1.0;
   let rollStartMs = 0;
   let rollDurMs = 2100;
+  let rollSoundPlayed = false;
   let lastFrameMs = 0;
   let wheelAngle = 0;
   let staticTimer = 0;
   let insertTimer = null;
 
-  // Spinning Globe physics state
-  let globeAngle = 0;
-  let globeVel = 0;
+  // Spinning 3D Globe physics state
+  let globeAngle = 0.4;
+  let globeVel = 0.0;
   let hotspotIdx = -1;
 
   // Interactive Lab state
@@ -47,66 +44,127 @@ window.CorrVHSTV = (function () {
   let galvA = "Carbon Steel";
   let galvB = "Al-Bronze";
 
+  // Authentic classroom mechanical foley audio (NO Star Trek sci-fi beeps in the classroom!)
+  const FOLEY = {
+    vhsLoad:   `${BASE}/assets/sfx/vhs_load.mp3`,
+    crtOn:     `${BASE}/assets/sfx/crt_on.mp3`,
+    cartRoll:  `${BASE}/assets/sfx/cart_roll.mp3`,
+    globeSpin: `${BASE}/assets/sfx/globe_spin.mp3`,
+    tap:       `${BASE}/assets/sfx/prop_tap.mp3`
+  };
+  function playFoley(key, vol = 0.55) {
+    if (window.CorrAudio && !CorrAudio.isEnabled()) return;
+    const src = FOLEY[key];
+    if (!src) return;
+    try {
+      const a = new Audio(src);
+      a.volume = vol;
+      a.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  // Canvas helper for real typeset subscripts (e.g., E_couple, E_pit, E_rp, E_corr)
+  function drawSubText(ctx, base, sub, rest, x, y, sizePx = 14, color = "#ffd166", align = "left") {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `bold ${sizePx}px "SF Mono", Menlo, monospace`;
+    const wBase = ctx.measureText(base).width;
+    ctx.font = `bold ${Math.round(sizePx * 0.72)}px "SF Mono", Menlo, monospace`;
+    const wSub = ctx.measureText(sub).width;
+    ctx.font = `bold ${sizePx}px "SF Mono", Menlo, monospace`;
+    const wRest = rest ? ctx.measureText(rest).width : 0;
+    const total = wBase + wSub + wRest;
+    let sx = x;
+    if (align === "center") sx = x - total / 2;
+    else if (align === "right") sx = x - total;
+
+    ctx.textAlign = "left";
+    ctx.font = `bold ${sizePx}px "SF Mono", Menlo, monospace`;
+    ctx.fillText(base, sx, y);
+    ctx.font = `bold ${Math.round(sizePx * 0.72)}px "SF Mono", Menlo, monospace`;
+    ctx.fillText(sub, sx + wBase + 0.5, y + Math.round(sizePx * 0.28));
+    if (rest) {
+      ctx.font = `bold ${sizePx}px "SF Mono", Menlo, monospace`;
+      ctx.fillText(rest, sx + wBase + wSub + 1, y);
+    }
+    ctx.restore();
+  }
+
   const TAPES = {
     area: {
       code: "TAPE 01",
       label: "Area Ratio & Logarithm Shift",
-      sub: "log I = log i + log A",
+      subHtml: "log I = log i + log A",
       mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4`
     },
     hyst: {
       code: "TAPE 02",
       label: "CPP Hysteresis (+ vs −)",
-      sub: "E_pit vs E_rp Self-Healing",
+      subHtml: "E<sub>pit</sub> vs E<sub>rp</sub> Repassivation",
       mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4`
     }
   };
 
   const HOTSPOTS = [
-    { name: "Golden Gate Bridge, USA", chem: "Marine Salt Fog + Steel", note: "Constant Pacific chloride mist demands a 3-coat inorganic zinc-rich primer + acrylic topcoat (International Orange) and continuous touch-up crews." },
-    { name: "RMS Titanic, North Atlantic (3,800 m)", chem: "MIC · Halomonas titanicae", note: "Iron-oxidizing & sulfate-reducing microbes build porous 'rusticles' that consume hundreds of pounds of wrought-iron hull plate every day." },
-    { name: "Trans-Alaska Pipeline, USA", chem: "Impressed-Current + Sacrificial Zn CP", note: "800 miles of carbon steel protected across permafrost using zinc ribbon sacrificial anodes and continuous potential monitoring." },
-    { name: "Statue of Liberty, New York Harbor", chem: "Galvanic Cu Skin / Iron Armature", note: "Shellac-soaked asbestos insulation degraded over 100 years, coupling noble copper to active iron ribs; restored in 1986 with 316L stainless & Ferralium 255." },
-    { name: "Europa & Enceladus Subsurface Oceans", chem: "Radiolytic O₂ vs. pH 10.5 Carbonate", note: "Planetary ocean worlds flip corrosion regimes completely: acidic H₂S hydrothermal vents on Europa vs. amphoteric Al-dissolving alkaline brines on Enceladus!" }
+    { name: "Golden Gate Bridge, USA", chem: "Marine Salt Fog + Carbon Steel", note: "Constant Pacific chloride mist requires a 3-coat inorganic zinc-rich primer and acrylic topcoat (International Orange), plus year-round maintenance painters." },
+    { name: "RMS Titanic, North Atlantic (3,800 m)", chem: "MIC · Halomonas titanicae", note: "Iron-oxidizing and sulfate-reducing bacteria form porous rusticles that slowly consume the wrought-iron hull plates on the seafloor." },
+    { name: "Trans-Alaska Pipeline, USA", chem: "Sacrificial Zn + Impressed-Current CP", note: "800 miles of carbon steel pipe protected across frozen ground using zinc ribbon sacrificial anodes and continuous potential monitoring." },
+    { name: "Statue of Liberty, New York Harbor", chem: "Galvanic Cu Skin / Iron Armature", note: "After a century of salty air broke down the original shellac-asbestos insulation, copper skin coupled to iron ribs accelerated rusting; restored in 1986 with 316L stainless and Ferralium 255." },
+    { name: "Europa & Enceladus Subsurface Oceans", chem: "Radiolytic O<sub>2</sub> vs. pH 10.5 Carbonate", note: "Planetary oceans flip corrosion regimes: acidic H<sub>2</sub>S vents on Europa vs. alkaline carbonate brines on Enceladus that dissolve amphoteric aluminum." }
   ];
 
-  // Key corrosion elements for interactive Periodic Table Explorer
+  // Simplified world landmass polygons (lon in deg, lat in deg) for real 3D globe rotation!
+  const LAND_BLOBS = [
+    // North America
+    [[-130,52],[-105,60],[-78,52],[-80,30],[-97,22],[-115,30],[-124,42]],
+    // South America
+    [[-78,8],[-60,4],[-38,-8],[-44,-24],[-64,-46],[-74,-38],[-79,-6]],
+    // Europe
+    [[-9,38],[10,56],[34,60],[38,46],[18,40],[4,42]],
+    // Africa
+    [[-16,16],[10,34],[34,30],[44,10],[32,-26],[18,-34],[10,-4],[-10,6]],
+    // Asia
+    [[42,58],[95,66],[138,54],[122,26],[98,14],[74,10],[58,24],[44,40]],
+    // Australia
+    [[114,-22],[136,-14],[152,-26],[144,-38],[122,-34]]
+  ];
+
   const ELEMENTS = [
-    { sym: "Mg", z: 12, name: "Magnesium", ox: "0, +2", e0: "-2.37 V", role: "Ultra-Active Sacrificial Anode", cat: "anode",
-      note: "Very negative E° makes Mg ideal for freshwater & high-resistivity soil sacrificial anodes protecting buried steel pipelines and hot water heaters." },
-    { sym: "Al", z: 13, name: "Aluminum", ox: "0, +3 (Al³⁺ / AlO₂⁻)", e0: "-1.66 V", role: "Amphoteric Passive Metal", cat: "passive",
-      note: "Protected by thin Al₂O₃ between pH ~4 and ~8.5. Dissolves rapidly in BOTH acid (Al³⁺) and alkali (AlO₂⁻ aluminate) — watch the Pourbaix diagram!" },
-    { sym: "Ti", z: 22, name: "Titanium", ox: "0, +2, +3, +4 (TiO₂)", e0: "-1.63 V", role: "Tenacious Self-Healing Passive Oxide", cat: "passive",
-      note: "Despite an active thermodynamic E°, Ti forms an ultra-stable TiO₂ film that resists seawater chlorides, H₂S, and alkaline brines." },
-    { sym: "Cr", z: 24, name: "Chromium", ox: "0, +2, +3 (Cr₂O₃), +6 (CrO₄²⁻)", e0: "-0.74 V", role: "Backbone of Stainless Steel", cat: "passive",
-      note: "≥10.5 wt% Cr forms a self-healing 2–3 nm Cr₂O₃ passive barrier. Over-polarizing too noble oxidizes Cr(III) to soluble Cr(VI) (transpassive dissolution)." },
-    { sym: "Zn", z: 30, name: "Zinc", ox: "0, +2", e0: "-0.76 V", role: "Galvanizing & Marine Sacrificial Anode", cat: "anode",
-      note: "Galvanized steel uses Zn as both barrier and sacrificial anode: even if scratched, Zn oxidizes preferentially to protect exposed Fe." },
-    { sym: "Fe", z: 26, name: "Iron", ox: "0, +2 (Fe²⁺), +3 (Fe³⁺ / Fe₂O₃)", e0: "-0.44 V", role: "Structural Steel Baseline", cat: "struct",
-      note: "Rust (hydrated Fe₂O₃·nH₂O) is porous and non-protective in neutral chloride water, unlike dense Cr₂O₃. Passivates cleanly above pH ~9 in alkaline concrete." },
-    { sym: "Ni", z: 28, name: "Nickel", ox: "0, +2", e0: "-0.25 V", role: "Austenite Stabilizer & Acid Resistance", cat: "noble",
-      note: "Stabilizes tough FCC austenite in 304/316 stainless and slows active dissolution in reducing acids; base of Alloy 625 & C-276 superalloys." },
-    { sym: "Mo", z: 42, name: "Molybdenum", ox: "0, +4, +6 (MoO₄²⁻)", e0: "-0.20 V", role: "Pitting & Crevice Terminator (PREN)", cat: "passive",
-      note: "3.3× more potent than Cr in PREN = %Cr + 3.3%Mo + 16%N! Molybdate species in the pit suppress acidic Cl⁻ breakdown and flip CPP hysteresis negative." },
-    { sym: "Sn", z: 50, name: "Tin", ox: "0, +2, +4", e0: "-0.14 V", role: "Tinplate Food Cans (Polarity Reversal)", cat: "struct",
-      note: "Nobler than Fe in open air, but inside sealed anaerobic fruit cans organic acid complexes invert Sn's potential so thin Sn sacrificially protects steel!" },
-    { sym: "H", z: 1, name: "Hydrogen", ox: "-1, 0 (H₂), +1 (H⁺)", e0: "0.00 V (SHE)", role: "Reference Electrode & Embrittler", cat: "env",
-      note: "Defines 0.000 V on the Standard Hydrogen Electrode scale. Over-protection or H₂S drives atomic H into high-strength steel, slashing fracture toughness K_IH!" },
-    { sym: "Cu", z: 29, name: "Copper", ox: "0, +1 (Cu₂O), +2 (Cu²⁺)", e0: "+0.34 V", role: "Noble Marine & Antifouling Metal", cat: "noble",
-      note: "Thermodynamically noble to H⁺ reduction; resists seawater via Cu₂O film until flow exceeds critical shear velocity (erosion-corrosion)." },
+    { sym: "Mg", z: 12, name: "Magnesium", ox: "0, +2", e0: "-2.37 V", role: "Active Sacrificial Anode", cat: "anode",
+      note: "A very negative standard potential makes Mg effective for sacrificial anodes protecting steel water heaters and buried pipelines in freshwater or soil." },
+    { sym: "Al", z: 13, name: "Aluminum", ox: "0, +3 (Al<sup>3+</sup> / AlO<sub>2</sub><sup>−</sup>)", e0: "-1.66 V", role: "Amphoteric Passive Metal", cat: "passive",
+      note: "Protected by a thin Al<sub>2</sub>O<sub>3</sub> film between pH ~4 and ~8.5. Dissolves rapidly in both acid (Al<sup>3+</sup>) and alkali (AlO<sub>2</sub><sup>−</sup> aluminate)." },
+    { sym: "Ti", z: 22, name: "Titanium", ox: "0, +2, +3, +4 (TiO<sub>2</sub>)", e0: "-1.63 V", role: "Self-Healing Passive Oxide", cat: "passive",
+      note: "Despite an active thermodynamic E°, Ti grows an adherent TiO<sub>2</sub> barrier that resists seawater chlorides, H<sub>2</sub>S, and alkaline brines." },
+    { sym: "Cr", z: 24, name: "Chromium", ox: "0, +2, +3 (Cr<sub>2</sub>O<sub>3</sub>), +6 (CrO<sub>4</sub><sup>2−</sup>)", e0: "-0.74 V", role: "Stainless Steel Passivator", cat: "passive",
+      note: "At least 10.5 wt% Cr forms a 2–3 nm self-healing Cr<sub>2</sub>O<sub>3</sub> film. Polarizing too noble oxidizes Cr(III) to soluble Cr(VI) (transpassive breakdown)." },
+    { sym: "Zn", z: 30, name: "Zinc", ox: "0, +2", e0: "-0.76 V", role: "Galvanizing & Marine Anode", cat: "anode",
+      note: "Galvanized steel uses Zn as both barrier and sacrificial anode: at a scratch, Zn oxidizes preferentially to protect exposed iron." },
+    { sym: "Fe", z: 26, name: "Iron", ox: "0, +2 (Fe<sup>2+</sup>), +3 (Fe<sup>3+</sup>)", e0: "-0.44 V", role: "Structural Steel Baseline", cat: "struct",
+      note: "Hydrated rust (Fe<sub>2</sub>O<sub>3</sub>·nH<sub>2</sub>O) is porous and non-protective in neutral salt water, unlike dense Cr<sub>2</sub>O<sub>3</sub>. Passivates above pH ~9 in alkaline concrete." },
+    { sym: "Ni", z: 28, name: "Nickel", ox: "0, +2", e0: "-0.25 V", role: "Austenite Stabilizer", cat: "noble",
+      note: "Stabilizes FCC austenite in 304 and 316 stainless steel and lowers active dissolution rates in reducing acids; base metal of Alloy 625 and C-276." },
+    { sym: "Mo", z: 42, name: "Molybdenum", ox: "0, +4, +6 (MoO<sub>4</sub><sup>2−</sup>)", e0: "-0.20 V", role: "Pitting Resistance (PREN)", cat: "passive",
+      note: "Weighted 3.3× in PREN = %Cr + 3.3%Mo + 16%N. Molybdate species inside nascent pits suppress acidic Cl<sup>−</sup> attack and help pits repassivate." },
+    { sym: "Sn", z: 50, name: "Tin", ox: "0, +2, +4", e0: "-0.14 V", role: "Tinplate Polarity Reversal", cat: "struct",
+      note: "Nobler than iron in open air, but inside sealed anaerobic fruit cans organic acid complexes shift Sn more active than Fe so thin tin sacrificially protects the steel." },
+    { sym: "H", z: 1, name: "Hydrogen", ox: "-1, 0 (H<sub>2</sub>), +1 (H<sup>+</sup>)", e0: "0.00 V (SHE)", role: "Reference Scale & Embrittler", cat: "env",
+      note: "Defines 0.000 V on the Standard Hydrogen Electrode scale. Over-protection or H<sub>2</sub>S drives atomic H into high-strength steel, dropping K<sub>IH</sub>." },
+    { sym: "Cu", z: 29, name: "Copper", ox: "0, +1 (Cu<sub>2</sub>O), +2 (Cu<sup>2+</sup>)", e0: "+0.34 V", role: "Marine & Antifouling Metal", cat: "noble",
+      note: "Thermodynamically noble to H<sup>+</sup> reduction; protected in seawater by Cu<sub>2</sub>O until fluid shear exceeds its critical velocity (erosion-corrosion)." },
     { sym: "Ag", z: 47, name: "Silver", ox: "0, +1", e0: "+0.80 V", role: "Ag/AgCl Reference Electrode", cat: "noble",
-      note: "Forms the workhorse Ag/AgCl reference electrode (+0.197 V vs. SHE in saturated KCl) used in nearly every field & lab potentiostat." },
-    { sym: "Pt", z: 78, name: "Platinum", ox: "0, +2, +4", e0: "+1.18 V", role: "Inert Counter Electrode / High i₀", cat: "noble",
-      note: "Virtually immune to corrosion and boasts huge exchange current density i₀ for H₂/O₂ kinetics — which is why coupling Pt to steel accelerates steel attack!" },
-    { sym: "O", z: 8, name: "Oxygen", ox: "-2 (H₂O / OH⁻), 0 (O₂)", e0: "+1.23 V (pH 0)", role: "Primary Cathodic Driver & Oxide Builder", cat: "env",
-      note: "Dual personality: drives O₂ + 2H₂O + 4e⁻ → 4OH⁻ cathodic corrosion (often diffusion-limited at i_L), yet also heals protective passive oxide films!" },
-    { sym: "Cl", z: 17, name: "Chloride", ox: "-1 (Cl⁻), 0 (Cl₂)", e0: "+1.36 V", role: "Aggressive Passive-Film Breaker", cat: "env",
-      note: "Small, mobile Cl⁻ ions migrate into pits and crevices to balance Fe²⁺/Cr³⁺ charge, hydrolyzing water to pH < 2 and causing autocatalytic pitting." },
+      note: "Forms the standard Ag/AgCl reference electrode (+0.197 V vs. SHE in saturated KCl) used in field and lab potentiostats." },
+    { sym: "Pt", z: 78, name: "Platinum", ox: "0, +2, +4", e0: "+1.18 V", role: "Inert Counter Electrode", cat: "noble",
+      note: "Practically immune to dissolution with a high exchange current density i<sub>0</sub> for H<sub>2</sub>/O<sub>2</sub> kinetics—coupling Pt to steel accelerates steel corrosion." },
+    { sym: "O", z: 8, name: "Oxygen", ox: "-2 (H<sub>2</sub>O / OH<sup>−</sup>), 0 (O<sub>2</sub>)", e0: "+1.23 V (pH 0)", role: "Cathodic Driver & Oxide Builder", cat: "env",
+      note: "Drives O<sub>2</sub> + 2H<sub>2</sub>O + 4e<sup>−</sup> → 4OH<sup>−</sup> cathodic corrosion (often limited by diffusion current i<sub>L</sub>), yet also repairs passive oxide films." },
+    { sym: "Cl", z: 17, name: "Chloride", ox: "-1 (Cl<sup>−</sup>), 0 (Cl<sub>2</sub>)", e0: "+1.36 V", role: "Passive-Film Breaker", cat: "env",
+      note: "Small mobile Cl<sup>−</sup> ions migrate into pits and crevices to balance Fe<sup>2+</sup>/Cr<sup>3+</sup> charge, hydrolyzing water to pH < 2 and sustaining autocatalytic pitting." },
     { sym: "Au", z: 79, name: "Gold", ox: "0, +1, +3", e0: "+1.50 V", role: "Thermodynamically Immune", cat: "noble",
-      note: "Sits above the O₂/H₂O stability line across the entire water window — thermodynamically immune to aqueous oxidation without strong complexing ligands." }
+      note: "Sits above the O<sub>2</sub>/H<sub>2</sub>O stability line across the full water window—immune to aqueous oxidation without strong complexing ligands." }
   ];
 
-  // Seawater Galvanic & Standard EMF Series (ordered Active -> Noble)
   const GALVANIC_SERIES = [
     { name: "Magnesium",        swV: -1.60, emfV: -2.37, note: "Most active (strongest sacrificial anode)" },
     { name: "Zinc",             swV: -1.03, emfV: -0.76, note: "Marine hull anodes & galvanizing" },
@@ -118,15 +176,15 @@ window.CorrVHSTV = (function () {
     { name: "90-10 Cu-Ni",      swV: -0.26, emfV: +0.34, note: "Higher erosion-corrosion critical velocity" },
     { name: "316L (Passive)",   swV: -0.05, emfV: -0.44, note: "Mo-stabilized passive stainless film" },
     { name: "Alloy 625 / C-276",swV: +0.02, emfV: -0.25, note: "Ni-Cr-Mo superalloy; negative CPP hysteresis" },
-    { name: "Titanium Gr-12",   swV: +0.06, emfV: -1.63, note: "Passive TiO₂ shifts seawater rank far noble!" },
-    { name: "Graphite / Pt",    swV: +0.25, emfV: +1.18, note: "Ultra-noble cathode — severe galvanic risk!" }
+    { name: "Titanium Gr-12",   swV: +0.06, emfV: -1.63, note: "Passive TiO₂ shifts seawater rank far noble" },
+    { name: "Graphite / Pt",    swV: +0.25, emfV: +1.18, note: "Very noble cathode — severe galvanic risk" }
   ];
 
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 34; i++) {
     dustMotes.push({
       x: Math.random() * 100, y: Math.random() * 100,
-      r: 1 + Math.random() * 2.2, vx: 0.35 + Math.random() * 0.6, vy: 0.16 + Math.random() * 0.32,
-      a: 0.16 + Math.random() * 0.42
+      r: 1 + Math.random() * 2.1, vx: 0.32 + Math.random() * 0.55, vy: 0.14 + Math.random() * 0.28,
+      a: 0.16 + Math.random() * 0.38
     });
   }
 
@@ -139,25 +197,26 @@ window.CorrVHSTV = (function () {
         position: fixed; inset: 0; z-index: 9200;
         background: #120d08;
         opacity: 0; pointer-events: none;
-        transition: opacity 0.36s ease;
+        transition: opacity 0.34s ease;
         overflow: hidden;
-        font-family: "Avenir Next", -apple-system, sans-serif;
+        font-family: "Avenir Next", -apple-system, BlinkMacSystemFont, sans-serif;
       }
       .vhs-stage.show { opacity: 1; pointer-events: auto; }
+      .vhs-stage sub, .vhs-stage sup { font-size: 0.72em; line-height: 0; }
 
       .vhs-camera {
         position: absolute; inset: 0;
-        transform-origin: 50% 24%;
+        transform-origin: 50% 28%;
         transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .vhs-camera.zoomed {
-        transform: scale(2.15) translateY(5.5%);
+        transform: scale(2.15) translateY(6.5%);
       }
 
       .classroom-bg {
         position: absolute; inset: 0;
         width: 100%; height: 100%; object-fit: cover;
-        filter: saturate(1.05) contrast(1.01);
+        filter: saturate(1.04) contrast(1.01);
         user-select: none;
       }
       #dust-cv {
@@ -165,7 +224,7 @@ window.CorrVHSTV = (function () {
         pointer-events: none; z-index: 2;
       }
 
-      /* PIXEL-LOCKED INTERACTIVE CLASSROOM PROP LAYER (matches rendered 16:9 image rect!) */
+      /* PIXEL-LOCKED 16:9 CLASSROOM FRAME — BOTH PROPS & FLOOR-LOCKED CART LIVE HERE! */
       .prop-layer {
         position: absolute; z-index: 4; pointer-events: none;
       }
@@ -174,60 +233,62 @@ window.CorrVHSTV = (function () {
         border-radius: 10px;
         border: 2px solid rgba(255, 214, 102, 0.0);
         background: rgba(255, 214, 102, 0.0);
-        transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, transform 0.16s;
+        transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
       }
       .c-hotspot:hover {
-        border-color: rgba(255, 214, 102, 0.88);
+        border-color: rgba(255, 214, 102, 0.92);
         background: rgba(255, 214, 102, 0.14);
         box-shadow: 0 0 22px rgba(255, 209, 102, 0.55);
       }
       .c-hotspot .c-tip {
-        position: absolute; left: 50%; bottom: calc(100% + 6px);
+        position: absolute; left: 50%; bottom: calc(100% + 7px);
         transform: translateX(-50%) translateY(4px);
-        background: rgba(12, 18, 34, 0.94); color: #ffd166;
+        background: rgba(11, 18, 34, 0.96); color: #ffd166;
         border: 1.5px solid #ffaa33; border-radius: 99px;
-        padding: 3px 10px; font-family: "SF Mono", monospace;
-        font-size: 10px; font-weight: 900; white-space: nowrap;
+        padding: 5px 12px; font-family: "Avenir Next", sans-serif;
+        font-size: 12.5px; font-weight: 800; white-space: nowrap;
         opacity: 0; pointer-events: none; transition: opacity 0.16s, transform 0.16s;
-        box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.65);
       }
       .c-hotspot:hover .c-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-      /* Subtle breathing pulse dot on interactive props so users discover them naturally! */
       .prop-ping {
-        position: absolute; top: 8%; right: 8%; width: 9px; height: 9px;
+        position: absolute; top: 8%; right: 8%; width: 10px; height: 10px;
         border-radius: 50%; background: #ffd166;
-        box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.8);
+        box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.85);
         animation: propPulse 2.4s infinite;
         pointer-events: none;
       }
       @keyframes propPulse {
-        0%   { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.75); }
-        70%  { box-shadow: 0 0 0 9px rgba(255, 209, 102, 0); }
+        0%   { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0.8); }
+        70%  { box-shadow: 0 0 0 10px rgba(255, 209, 102, 0); }
         100% { box-shadow: 0 0 0 0 rgba(255, 209, 102, 0); }
       }
 
-      /* SPINNING GLOBE OVERLAY CANVAS RIGHT ON TOP OF THE PAINTED GLOBE */
+      /* REAL 3D SPINNING GLOBE CANVAS SITTING RIGHT IN THE PAINTED BRASS CRADLE */
       #globe-spin-cv {
-        position: absolute; inset: 4% 12% 20% 12%;
-        width: 76%; height: 76%; border-radius: 50%;
-        pointer-events: none; opacity: 0.72;
+        position: absolute; left: 7%; top: 4%; width: 84%; height: 74%;
+        border-radius: 50%; pointer-events: none;
+        box-shadow: inset -4px -5px 10px rgba(15, 35, 45, 0.55), 0 0 6px rgba(0,0,0,0.3);
       }
 
-      /* PERSPECTIVE-ROLLING AV CART CONTAINER (rolls BACK -> FRONT down center aisle!) */
+      /* FLOOR-LOCKED PERSPECTIVE ROLLING CART INSIDE 16:9 PROP LAYER!
+         transform-origin: 50% 100% anchors the bottom of the caster wheels directly to the floor! */
       .rolling-cart {
         position: absolute;
-        bottom: 9.7%; left: 50%;
-        height: min(76vh, 660px);
+        left: 50%;
+        bottom: 35.6%;
+        height: 76%;
         aspect-ratio: 532 / 864;
         z-index: 6;
+        pointer-events: auto;
         will-change: transform, bottom;
-        transform-origin: 50% 96%;
+        transform-origin: 50% 100%;
       }
       .cart-floor-shadow {
         position: absolute;
-        bottom: -2.2%; left: 4%; width: 92%; height: 5.5%;
-        background: radial-gradient(ellipse at 50% 50%, rgba(28, 18, 8, 0.62) 0%, rgba(28, 18, 8, 0) 74%);
+        bottom: -2.0%; left: 3%; width: 94%; height: 5.5%;
+        background: radial-gradient(ellipse at 50% 50%, rgba(24, 15, 6, 0.65) 0%, rgba(24, 15, 6, 0) 74%);
         z-index: 0; pointer-events: none;
       }
 
@@ -254,14 +315,14 @@ window.CorrVHSTV = (function () {
       .crt-glass-fx {
         position: absolute; inset: 0; pointer-events: none; z-index: 5;
         background:
-          radial-gradient(ellipse at 28% 22%, rgba(255,255,255,0.12), transparent 52%),
-          repeating-linear-gradient(0deg, rgba(0,0,0,0.09) 0px, rgba(0,0,0,0.09) 1px, transparent 1px, transparent 3px);
-        box-shadow: inset 0 0 18px rgba(0,0,0,0.72);
+          radial-gradient(ellipse at 28% 22%, rgba(255,255,255,0.11), transparent 52%),
+          repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 3px);
+        box-shadow: inset 0 0 18px rgba(0,0,0,0.7);
       }
       .crt-osd {
         position: absolute; top: 6%; left: 6%; z-index: 6;
         font-family: "SF Mono", "Courier New", monospace;
-        font-size: clamp(8px, 1.1vh, 11.5px); font-weight: 900;
+        font-size: clamp(9px, 1.15vh, 12px); font-weight: 900;
         color: #4ade80; text-shadow: 0 0 6px rgba(74,222,128,0.85);
         pointer-events: none;
       }
@@ -269,7 +330,7 @@ window.CorrVHSTV = (function () {
       .cart-art {
         position: relative; width: 100%; height: 100%;
         display: block; z-index: 6; pointer-events: none;
-        filter: drop-shadow(0 14px 22px rgba(20, 12, 5, 0.42));
+        filter: drop-shadow(0 12px 18px rgba(20, 12, 5, 0.38));
       }
 
       .wheel-hub {
@@ -307,10 +368,10 @@ window.CorrVHSTV = (function () {
         100% { opacity: 0; transform: translate(0, -256%) scale(0.50, 0.14); }
       }
       .vhs-cassette.inserting {
-        animation: vhsInsertAnim 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: vhsInsertAnim 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
 
-      /* FLOATING TOP & BOTTOM CONTROLS */
+      /* FLOATING TOP & BOTTOM CONTROLS — READABLE & CLEAN */
       .vhs-hud-top {
         position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
         display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -318,22 +379,22 @@ window.CorrVHSTV = (function () {
       }
       .vhs-hud-top > * { pointer-events: auto; }
       .vhs-badge {
-        background: rgba(18, 22, 34, 0.86);
+        background: rgba(15, 22, 38, 0.92);
         border: 2px solid #ffaa33; border-left: 7px solid #ee7733;
-        border-radius: 14px; padding: 7px 14px; color: #fff;
-        backdrop-filter: blur(8px); box-shadow: 0 10px 26px rgba(0,0,0,0.48);
+        border-radius: 14px; padding: 9px 16px; color: #fff;
+        backdrop-filter: blur(8px); box-shadow: 0 10px 26px rgba(0,0,0,0.52);
       }
-      .vhs-badge strong { display: block; font-size: 13.5px; color: #ffd166; letter-spacing: 0.03em; }
-      .vhs-badge span { font-family: "SF Mono", monospace; font-size: 10px; color: #cbd5e1; }
+      .vhs-badge strong { display: block; font-size: 15px; color: #ffd166; letter-spacing: 0.02em; }
+      .vhs-badge span { font-size: 12.5px; color: #e2e8f0; }
 
       .vhs-dock {
         position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
         z-index: 20;
-        background: rgba(14, 20, 38, 0.92);
-        border: 2px solid rgba(255, 170, 51, 0.72);
-        border-radius: 18px; padding: 7px 14px;
-        display: flex; flex-direction: column; gap: 7px;
-        width: min(980px, 96vw);
+        background: rgba(12, 19, 36, 0.95);
+        border: 2px solid rgba(255, 170, 51, 0.78);
+        border-radius: 18px; padding: 9px 15px;
+        display: flex; flex-direction: column; gap: 8px;
+        width: min(1020px, 96vw);
         backdrop-filter: blur(10px);
         box-shadow: 0 18px 46px rgba(0,0,0,0.72);
       }
@@ -341,11 +402,11 @@ window.CorrVHSTV = (function () {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       }
       .v-btn {
-        border: 1.5px solid rgba(148,163,184,0.45);
+        border: 1.5px solid rgba(148,163,184,0.5);
         background: linear-gradient(180deg, #273558, #17213a);
-        color: #f1f5f9; border-radius: 99px;
-        padding: 6px 12px; font-family: "SF Mono", monospace;
-        font-size: 10.5px; font-weight: 900; cursor: pointer; transition: all 0.14s;
+        color: #f8fafc; border-radius: 99px;
+        padding: 7px 14px; font-family: "Avenir Next", -apple-system, sans-serif;
+        font-size: 12px; font-weight: 800; cursor: pointer; transition: all 0.14s;
       }
       .v-btn:hover { border-color: #38d6ff; transform: translateY(-1px); }
       .v-btn.active {
@@ -356,75 +417,89 @@ window.CorrVHSTV = (function () {
       .v-btn.cyan { background: linear-gradient(135deg, #7be6ff, #0099ee); border-color: #c2f4ff; color: #031524; }
       .v-btn.teal { background: linear-gradient(135deg, #6ef7c7, #0f9e6e); border-color: #b5ffe4; color: #032217; }
       .v-btn.red  { background: linear-gradient(135deg, #ff7058, #b91c1c); border-color: #fecaca; color: #fff; }
+
       .vhs-lab-bar {
-        display: none; align-items: center; justify-content: space-between; gap: 12px;
-        padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.28);
-        font-family: "SF Mono", monospace; font-size: 10.5px; color: #e2e8f0;
+        display: none; align-items: center; justify-content: space-between; gap: 14px;
+        padding-top: 8px; border-top: 1px solid rgba(148,163,184,0.32);
+        font-size: 13px; color: #f1f5f9;
       }
       .vhs-lab-bar.show { display: flex; }
 
-      /* INTERACTIVE CLASSROOM PROP POPOVER MODAL (Periodic Table / Galvanic / Globe / Apple / Flag) */
+      /* NON-BLOCKING FLOATING GLOBE CARD (LETS YOU WATCH THE GLOBE KEEP SPINNING!) */
+      .globe-toast {
+        position: fixed; left: 22px; top: 86px; z-index: 25;
+        width: min(370px, 88vw);
+        background: rgba(12, 20, 40, 0.96);
+        border: 2px solid #ffd166; border-left: 7px solid #38d6ff;
+        border-radius: 16px; padding: 14px 16px; color: #f8fafc;
+        box-shadow: 0 18px 46px rgba(0,0,0,0.75);
+        display: none;
+      }
+      .globe-toast.show { display: block; }
+
+      /* READABLE, HIGH-CONTRAST INTERACTIVE CLASSROOM REFERENCE MODAL */
       .prop-modal-bg {
         position: fixed; inset: 0; z-index: 30;
-        background: rgba(6, 10, 22, 0.72); backdrop-filter: blur(6px);
+        background: rgba(6, 10, 22, 0.76); backdrop-filter: blur(6px);
         display: none; align-items: center; justify-content: center;
       }
       .prop-modal-bg.show { display: flex; }
       .prop-modal {
-        width: min(740px, 93vw); max-height: 84vh; overflow-y: auto;
+        width: min(820px, 94vw); max-height: 86vh; overflow-y: auto;
         background: linear-gradient(165deg, #162447 0%, #0b132b 100%);
         border: 2.5px solid #ffd166; border-left: 9px solid #38d6ff;
-        border-radius: 20px 12px 20px 12px; padding: 18px 22px;
-        color: #f1f5f9; box-shadow: 0 28px 72px rgba(0,0,0,0.85);
+        border-radius: 20px 12px 20px 12px; padding: 22px 26px;
+        color: #f8fafc; box-shadow: 0 28px 72px rgba(0,0,0,0.88);
+        font-size: 15px; line-height: 1.55;
       }
       .prop-modal-hdr {
-        display: flex; justify-content: space-between; align-items: center;
-        border-bottom: 1px solid rgba(148,163,184,0.28); padding-bottom: 10px; margin-bottom: 12px;
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        border-bottom: 1px solid rgba(148,163,184,0.32); padding-bottom: 12px; margin-bottom: 14px;
       }
-      .prop-modal-hdr h3 { margin: 0; font-size: 18px; color: #ffd166; }
+      .prop-modal-hdr h3 { margin: 0; font-size: 20px; color: #ffd166; }
       .pt-grid {
-        display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 7px;
-        margin-bottom: 12px;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px;
+        margin-bottom: 14px;
       }
       .pt-cell {
-        border-radius: 10px; padding: 7px 6px; text-align: center; cursor: pointer;
-        border: 1.5px solid rgba(255,255,255,0.22); transition: transform 0.12s, border-color 0.12s;
+        border-radius: 10px; padding: 9px 6px; text-align: center; cursor: pointer;
+        border: 1.5px solid rgba(255,255,255,0.25); transition: transform 0.12s, border-color 0.12s;
       }
-      .pt-cell:hover, .pt-cell.sel { transform: translateY(-2px); border-color: #ffd166; box-shadow: 0 0 14px rgba(255,209,102,0.45); }
+      .pt-cell:hover, .pt-cell.sel { transform: translateY(-2px); border-color: #ffd166; box-shadow: 0 0 14px rgba(255,209,102,0.5); }
       .pt-cell.anode   { background: linear-gradient(160deg, #6b2514, #3b1209); }
       .pt-cell.passive { background: linear-gradient(160deg, #0d4b5e, #072936); }
       .pt-cell.struct  { background: linear-gradient(160deg, #4b3818, #2a1e0c); }
       .pt-cell.noble   { background: linear-gradient(160deg, #3c225c, #201036); }
       .pt-cell.env     { background: linear-gradient(160deg, #1b4d38, #0c2b1e); }
-      .pt-z   { font-size: 9px; font-family: "SF Mono", monospace; color: #94a3b8; }
-      .pt-sym { font-size: 20px; font-weight: 900; color: #fff; line-height: 1.1; }
-      .pt-e0  { font-size: 9px; font-family: "SF Mono", monospace; color: #ffd166; }
+      .pt-z   { font-size: 11px; font-family: "SF Mono", monospace; color: #cbd5e1; }
+      .pt-sym { font-size: 23px; font-weight: 900; color: #fff; line-height: 1.15; }
+      .pt-e0  { font-size: 11px; font-family: "SF Mono", monospace; color: #ffd166; }
       .pt-detail {
-        background: rgba(7, 13, 25, 0.85); border: 1.5px solid rgba(56,214,255,0.45);
-        border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5;
+        background: rgba(7, 13, 25, 0.9); border: 1.5px solid rgba(56,214,255,0.5);
+        border-radius: 12px; padding: 15px 18px; font-size: 15px; line-height: 1.6;
       }
       .galv-row {
-        display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+        display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;
       }
       .galv-sel {
         background: #0b132b; color: #fff; border: 1.5px solid #38d6ff;
-        border-radius: 10px; padding: 8px 10px; font-size: 13px; width: 100%;
+        border-radius: 10px; padding: 10px 12px; font-size: 14px; width: 100%; margin-top: 4px;
       }
       .galv-bar {
-        display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto;
-        font-family: "SF Mono", monospace; font-size: 11px;
+        display: flex; flex-direction: column; gap: 5px; max-height: 250px; overflow-y: auto;
+        font-size: 13px;
       }
       .galv-item {
-        display: flex; justify-content: space-between; padding: 5px 10px; border-radius: 8px;
-        background: rgba(15, 23, 42, 0.72); border-left: 4px solid #475569;
+        display: flex; justify-content: space-between; gap: 10px; padding: 7px 12px; border-radius: 8px;
+        background: rgba(15, 23, 42, 0.78); border-left: 4px solid #475569;
       }
-      .galv-item.is-anode   { background: rgba(238,119,51,0.22); border-left-color: #ee7733; color: #ffd6b5; font-weight: 800; }
-      .galv-item.is-cathode { background: rgba(56,214,255,0.18); border-left-color: #38d6ff; color: #c2f4ff; font-weight: 800; }
+      .galv-item.is-anode   { background: rgba(238,119,51,0.24); border-left-color: #ee7733; color: #ffe0c7; font-weight: 800; }
+      .galv-item.is-cathode { background: rgba(56,214,255,0.20); border-left-color: #38d6ff; color: #d6f7ff; font-weight: 800; }
     `;
     document.head.appendChild(st);
   }
 
-  // Sync interactive prop-layer to exact rendered object-fit:cover rect of the 16:9 classroom image!
+  // Sync the 16:9 prop-layer (containing BOTH props AND floor-locked AV cart!) to the exact rendered classroom image rect!
   function syncPropLayerRect() {
     const layer = document.getElementById("prop-layer");
     const cam = document.getElementById("vhs-camera");
@@ -457,84 +532,87 @@ window.CorrVHSTV = (function () {
         <img class="classroom-bg" src="${BASE}/assets/classroom_90s_bg.jpg" alt="Sunlit Science Classroom" />
         <canvas id="dust-cv" width="1280" height="720"></canvas>
 
-        <!-- PIXEL-LOCKED INTERACTIVE CLASSROOM PROPS -->
+        <!-- PIXEL-LOCKED 16:9 FRAME: PROPS + FLOOR-LOCKED AV CART STAY ALIGNED ON EVERY SCREEN! -->
         <div class="prop-layer" id="prop-layer">
-          <div class="c-hotspot" style="left:20.4%;top:40.2%;width:5.8%;height:12.2%;border-radius:50%;" onclick="CorrVHSTV._clickGlobe()">
-            <canvas id="globe-spin-cv" width="120" height="120"></canvas>
+          <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;" onclick="CorrVHSTV._clickGlobe()">
+            <canvas id="globe-spin-cv" width="140" height="140"></canvas>
             <span class="prop-ping"></span>
-            <span class="c-tip">🌍 SPIN WORLD GLOBE</span>
+            <span class="c-tip">🌍 Spin World Globe</span>
           </div>
           <div class="c-hotspot" style="left:26.0%;top:48.2%;width:2.8%;height:5.0%;border-radius:50%;" onclick="CorrVHSTV._openProp('apple')">
-            <span class="c-tip">🍎 ORGANIC ACID CORROSION</span>
+            <span class="c-tip">🍎 Organic Acid Corrosion</span>
           </div>
           <div class="c-hotspot" style="left:20.0%;top:11.5%;width:10.5%;height:28.5%;" onclick="CorrVHSTV._openProp('flag')">
-            <span class="c-tip">🇺🇸 STATUE OF LIBERTY CASE STUDY</span>
+            <span class="c-tip">🇺🇸 Statue of Liberty Case Study</span>
           </div>
           <div class="c-hotspot" style="left:67.2%;top:24.8%;width:15.6%;height:20.8%;" onclick="CorrVHSTV._openProp('periodic')">
             <span class="prop-ping"></span>
-            <span class="c-tip">⚛️ INTERACTIVE PERIODIC TABLE</span>
+            <span class="c-tip">⚛️ Interactive Periodic Table</span>
           </div>
           <div class="c-hotspot" style="left:83.8%;top:23.8%;width:5.2%;height:21.6%;" onclick="CorrVHSTV._openProp('galvanic')">
             <span class="prop-ping"></span>
-            <span class="c-tip">⚡ GALVANIC & EMF SERIES</span>
+            <span class="c-tip">⚡ Galvanic &amp; EMF Series</span>
           </div>
-        </div>
 
-        <!-- PERSPECTIVE-ROLLING AV CART (BACK -> FRONT DOWN CENTER AISLE!) -->
-        <div class="rolling-cart" id="rolling-cart">
-          <div class="cart-floor-shadow" id="cart-shadow"></div>
-          <div class="crt-window">
-            <video id="vhs-video" playsinline controls></video>
-            <canvas id="vhs-lab-cv" width="760" height="440"></canvas>
-            <canvas id="vhs-static-cv" width="320" height="180"></canvas>
-            <div class="crt-osd" id="crt-osd">▶ PLAY  SP  TAPE 01</div>
-            <div class="crt-glass-fx"></div>
-          </div>
-          <img class="cart-art" src="${BASE}/assets/av_cart_crt.png" alt="Rolling Classroom AV Cart and CRT TV" />
-          <div class="wheel-hub left" id="wh-left"></div>
-          <div class="wheel-hub right" id="wh-right"></div>
-          <div class="vhs-cassette" id="vhs-cassette">
-            <span class="vhs-cassette-label" id="vhs-cass-lbl">MSE 5951 · TAPE 01</span>
+          <!-- FLOOR-LOCKED PERSPECTIVE AV CART (CASTERS STAY ON THE FLOOR FROM BACK TO FRONT!) -->
+          <div class="rolling-cart" id="rolling-cart">
+            <div class="cart-floor-shadow"></div>
+            <div class="crt-window">
+              <video id="vhs-video" playsinline controls></video>
+              <canvas id="vhs-lab-cv" width="760" height="440"></canvas>
+              <canvas id="vhs-static-cv" width="320" height="180"></canvas>
+              <div class="crt-osd" id="crt-osd">▶ PLAY  SP  TAPE 01</div>
+              <div class="crt-glass-fx"></div>
+            </div>
+            <img class="cart-art" src="${BASE}/assets/av_cart_crt.png" alt="Classroom AV Cart and CRT TV" />
+            <div class="wheel-hub left" id="wh-left"></div>
+            <div class="wheel-hub right" id="wh-right"></div>
+            <div class="vhs-cassette" id="vhs-cassette">
+              <span class="vhs-cassette-label" id="vhs-cass-lbl">MSE 5951 · TAPE 01</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- FLOATING TOP BAR (CLEAN DIEGETIC LABEL — ZERO META "1998 STYLE" TEXT!) -->
+      <!-- NON-BLOCKING FLOATING GLOBE HOTSPOT CARD -->
+      <div class="globe-toast" id="globe-toast"></div>
+
+      <!-- FLOATING TOP BAR -->
       <div class="vhs-hud-top">
         <div class="vhs-badge">
-          <strong>📺 MSE 5951 · PROF. LOCKE'S CLASSROOM</strong>
-          <span id="vhs-now-playing">Click the Globe, Periodic Table, Galvanic Chart, Apple, or Flag to explore!</span>
+          <strong>🏫 MSE 5951 · Prof. Locke's Classroom</strong>
+          <span id="vhs-now-playing">Click the Globe, Periodic Table, Galvanic Chart, Apple, or Flag to explore.</span>
         </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;">
-          <button class="v-btn" id="btn-vhs-park" onclick="CorrVHSTV.togglePark()">↕ PARK CART BACK</button>
-          <button class="v-btn cyan" id="btn-vhs-zoom" onclick="CorrVHSTV.toggleZoom()">⤢ ZOOM INTO TV</button>
-          <button class="v-btn red" onclick="CorrVHSTV.close()">✕ LEAVE CLASSROOM</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+          <button class="v-btn" id="btn-vhs-park" onclick="CorrVHSTV.togglePark()">↕ Park Cart Back</button>
+          <button class="v-btn cyan" id="btn-vhs-zoom" onclick="CorrVHSTV.toggleZoom()">⤢ Zoom Into TV</button>
+          <button class="v-btn red" onclick="CorrVHSTV.close()">✕ Leave Classroom</button>
         </div>
       </div>
 
-      <!-- FLOATING BOTTOM VHS REMOTE & INTERACTIVE LAB BAR -->
+      <!-- FLOATING BOTTOM CONTROLS -->
       <div class="vhs-dock">
         <div class="vhs-dock-row">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="v-btn active" id="vt-area" onclick="CorrVHSTV.insertTape('area')">📼 TAPE 1: AREA RATIO</button>
-            <button class="v-btn" id="vt-hyst" onclick="CorrVHSTV.insertTape('hyst')">📼 TAPE 2: HYSTERESIS</button>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button class="v-btn active" id="vt-area" onclick="CorrVHSTV.insertTape('area')">📼 Tape 1: Area Ratio</button>
+            <button class="v-btn" id="vt-hyst" onclick="CorrVHSTV.insertTape('hyst')">📼 Tape 2: CPP Hysteresis</button>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="v-btn teal" id="vm-video" onclick="CorrVHSTV.setMode('video')">▶ MANIM VIDEO</button>
-            <button class="v-btn" id="vm-lab" onclick="CorrVHSTV.setMode('lab')">🧪 TRY IT LIVE</button>
-            <button class="v-btn" onclick="CorrVHSTV._openProp('periodic')">⚛️ PERIODIC TABLE</button>
-            <button class="v-btn" onclick="CorrVHSTV._openProp('galvanic')">⚡ GALVANIC SERIES</button>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button class="v-btn teal" id="vm-video" onclick="CorrVHSTV.setMode('video')">▶ Watch Video</button>
+            <button class="v-btn" id="vm-lab" onclick="CorrVHSTV.setMode('lab')">🧪 Try It Live</button>
+            <button class="v-btn" onclick="CorrVHSTV._openProp('periodic')">⚛️ Periodic Table</button>
+            <button class="v-btn" onclick="CorrVHSTV._openProp('galvanic')">⚡ Galvanic Series</button>
           </div>
         </div>
         <div class="vhs-lab-bar" id="vhs-lab-bar"></div>
       </div>
 
-      <!-- INTERACTIVE CLASSROOM PROP MODAL -->
+      <!-- INTERACTIVE REFERENCE MODAL -->
       <div class="prop-modal-bg" id="prop-modal-bg" onclick="if(event.target===this) CorrVHSTV._closeProp()">
         <div class="prop-modal">
           <div class="prop-modal-hdr">
             <h3 id="prop-modal-title">Classroom Reference</h3>
-            <button class="v-btn red" onclick="CorrVHSTV._closeProp()">✕ CLOSE</button>
+            <button class="v-btn red" onclick="CorrVHSTV._closeProp()">✕ Close</button>
           </div>
           <div id="prop-modal-body"></div>
         </div>
@@ -543,14 +621,15 @@ window.CorrVHSTV = (function () {
     document.body.appendChild(el);
     window.addEventListener("resize", syncPropLayerRect);
     syncPropLayerRect();
+    drawGlobe3D();
   }
 
   function renderPeriodicModal(selectedSym = "Fe") {
     const elObj = ELEMENTS.find(x => x.sym === selectedSym) || ELEMENTS[5];
-    document.getElementById("prop-modal-title").textContent = "⚛️ MSE 5951 Corrosion Periodic Table — Oxidation States & E°";
+    document.getElementById("prop-modal-title").innerHTML = "⚛️ MSE 5951 Corrosion Periodic Table — Oxidation States &amp; E°";
     document.getElementById("prop-modal-body").innerHTML = `
-      <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">
-        Click any key corrosion engineering element to inspect its <b>oxidation states</b>, <b>standard reduction potential (E° vs. SHE)</b>, and <b>passive/galvanic behavior</b>:
+      <div style="color:#cbd5e1;margin-bottom:12px;">
+        Click any element below to inspect its <b>common oxidation states</b>, <b>standard reduction potential (E° vs. SHE)</b>, and <b>corrosion role</b>:
       </div>
       <div class="pt-grid">
         ${ELEMENTS.map(e => `
@@ -563,13 +642,13 @@ window.CorrVHSTV = (function () {
       </div>
       <div class="pt-detail">
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-          <strong style="font-size:17px;color:#ffd166;">${elObj.name} (${elObj.sym}, Z=${elObj.z})</strong>
-          <span style="font-family:'SF Mono',monospace;font-size:12px;color:#38d6ff;">E° = ${elObj.e0}</span>
+          <strong style="font-size:18px;color:#ffd166;">${elObj.name} (${elObj.sym}, Z = ${elObj.z})</strong>
+          <span style="font-family:'SF Mono',monospace;font-size:14px;color:#38d6ff;">E° = ${elObj.e0}</span>
         </div>
-        <div style="font-family:'SF Mono',monospace;font-size:11.5px;color:#6ef7c7;margin-bottom:6px;">
-          Oxidation States: <b>${elObj.ox}</b>  ·  Role: <b>${elObj.role}</b>
+        <div style="font-size:14px;color:#6ef7c7;margin-bottom:8px;">
+          <b>Oxidation States:</b> ${elObj.ox} &nbsp;·&nbsp; <b>Role:</b> ${elObj.role}
         </div>
-        <div style="color:#e2e8f0;">${elObj.note}</div>
+        <div style="color:#f1f5f9;">${elObj.note}</div>
       </div>
     `;
   }
@@ -581,41 +660,41 @@ window.CorrVHSTV = (function () {
     const anode = a.swV <= b.swV ? a : b;
     const cathode = a.swV <= b.swV ? b : a;
     const dV = Math.abs(cathode.swV - anode.swV);
-    document.getElementById("prop-modal-title").textContent = "⚡ Seawater Galvanic Series & Standard EMF Series";
+    document.getElementById("prop-modal-title").innerHTML = "⚡ Seawater Galvanic Series &amp; Standard EMF Series";
     document.getElementById("prop-modal-body").innerHTML = `
       <div class="galv-row">
         <div>
-          <label style="font-size:11px;font-family:'SF Mono',monospace;color:#94a3b8;">METAL 1</label>
+          <label style="font-size:12px;font-weight:800;color:#cbd5e1;">METAL 1</label>
           <select class="galv-sel" onchange="CorrVHSTV._setGalv('a', this.value)">
             ${GALVANIC_SERIES.map(m => `<option value="${m.name}" ${m.name===galvA?'selected':''}>${m.name} (${m.swV>=0?'+':''}${m.swV.toFixed(2)} V SCE)</option>`).join("")}
           </select>
         </div>
         <div>
-          <label style="font-size:11px;font-family:'SF Mono',monospace;color:#94a3b8;">METAL 2</label>
+          <label style="font-size:12px;font-weight:800;color:#cbd5e1;">METAL 2</label>
           <select class="galv-sel" onchange="CorrVHSTV._setGalv('b', this.value)">
             ${GALVANIC_SERIES.map(m => `<option value="${m.name}" ${m.name===galvB?'selected':''}>${m.name} (${m.swV>=0?'+':''}${m.swV.toFixed(2)} V SCE)</option>`).join("")}
           </select>
         </div>
       </div>
-      <div class="pt-detail" style="margin-bottom:12px;">
+      <div class="pt-detail" style="margin-bottom:14px;">
         ${same
-          ? `<b style="color:#6ef7c7;">Same alloy selected (ΔE = 0.00 V)</b> — no galvanic couple! Pick two different metals to test their seawater galvanic driving force.`
-          : `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
-               <span style="color:#ff944d;"><b>ANODE (Corrodes):</b> ${anode.name} (${anode.swV>=0?'+':''}${anode.swV.toFixed(2)} V)</span>
-               <span style="color:#38d6ff;"><b>CATHODE (Protected):</b> ${cathode.name} (${cathode.swV>=0?'+':''}${cathode.swV.toFixed(2)} V)</span>
+          ? `<b style="color:#6ef7c7;">Same alloy selected (ΔE = 0.00 V)</b> — no galvanic couple. Pick two different metals to compare them in aerated seawater.`
+          : `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+               <span style="color:#ff944d;"><b>Anode (Corrodes):</b> ${anode.name} (${anode.swV>=0?'+':''}${anode.swV.toFixed(2)} V)</span>
+               <span style="color:#38d6ff;"><b>Cathode (Protected):</b> ${cathode.name} (${cathode.swV>=0?'+':''}${cathode.swV.toFixed(2)} V)</span>
              </div>
-             <div style="margin-top:6px;font-family:'SF Mono',monospace;font-size:12px;color:#ffd166;">
-               Galvanic Driving ΔE = ${dV.toFixed(2)} V · ${dV >= 0.25 ? "⚠ HIGH RISK — isolate flange or coat the CATHODE!" : dV >= 0.12 ? "Moderate couple — monitor cathode-to-anode area ratio!" : "Low galvanic driving force in aerated seawater."}
+             <div style="margin-top:8px;color:#ffd166;font-weight:700;">
+               Galvanic Driving Voltage ΔE = ${dV.toFixed(2)} V — ${dV >= 0.25 ? "High risk: electrically isolate the joint or coat the cathode." : dV >= 0.12 ? "Moderate couple: avoid a large cathode-to-anode area ratio." : "Small driving force in aerated seawater."}
              </div>`
         }
       </div>
-      <div style="font-family:'SF Mono',monospace;font-size:10px;color:#94a3b8;margin-bottom:4px;">ACTIVE (ANODIC ↑) TO NOBLE (CATHODIC ↓) — SEAWATER V vs. SCE  |  EMF E° vs. SHE</div>
+      <div style="font-size:12px;font-weight:700;color:#94a3b8;margin-bottom:6px;">ACTIVE (ANODIC ↑) TO NOBLE (CATHODIC ↓) — SEAWATER V vs. SCE &nbsp;|&nbsp; EMF E° vs. SHE</div>
       <div class="galv-bar">
         ${GALVANIC_SERIES.map(m => {
           const cls = !same && m.name === anode.name ? "is-anode" : !same && m.name === cathode.name ? "is-cathode" : "";
           return `<div class="galv-item ${cls}">
-            <span>${m.name} — <em style="opacity:0.8;font-style:normal;">${m.note}</em></span>
-            <span>SW: ${m.swV>=0?'+':''}${m.swV.toFixed(2)}V | E°: ${m.emfV>=0?'+':''}${m.emfV.toFixed(2)}V</span>
+            <span><b>${m.name}</b> — ${m.note}</span>
+            <span style="white-space:nowrap;font-family:'SF Mono',monospace;">SW ${m.swV>=0?'+':''}${m.swV.toFixed(2)}V | E° ${m.emfV>=0?'+':''}${m.emfV.toFixed(2)}V</span>
           </div>`;
         }).join("")}
       </div>
@@ -625,7 +704,7 @@ window.CorrVHSTV = (function () {
   function openProp(kind) {
     const bg = document.getElementById("prop-modal-bg");
     if (!bg) return;
-    if (window.CorrAudio) CorrAudio.sfxOpenPanel();
+    playFoley("tap", 0.55);
     const vid = document.getElementById("vhs-video");
     if (vid && !vid.paused) vid.pause();
 
@@ -634,33 +713,22 @@ window.CorrVHSTV = (function () {
     } else if (kind === "galvanic") {
       renderGalvanicModal();
     } else if (kind === "apple") {
-      document.getElementById("prop-modal-title").textContent = "🍎 Organic Acids, Food-Grade 316L & Tinplate Polarity Reversal";
+      document.getElementById("prop-modal-title").textContent = "🍎 Organic Acids, 316L Stainless & Tinplate Cans";
       document.getElementById("prop-modal-body").innerHTML = `
         <div class="pt-detail">
-          <p style="margin-top:0;">An apple's juice sits around <b>pH 3.3–3.8</b> (malic & citric acids) — acidic enough to rapidly rust plain carbon steel!</p>
-          <p><b>Two real corrosion tricks from food engineering:</b></p>
-          <ul style="margin:6px 0;padding-left:18px;line-height:1.55;">
-            <li><b>Food-Grade 316L Stainless:</b> Adding 2–3 wt% <b>Mo</b> stabilizes Cr₂O₃ against organic acids + salt brines so juice vats don't pit.</li>
-            <li><b>Tinplate Cans (Polarity Reversal!):</b> In open air, tin (Sn) is nobler than steel — but inside a sealed, oxygen-free fruit can, organic acids complex Sn²⁺ ions and shift Sn's potential <em>more active</em> than Fe, so the microscopic tin layer sacrificially protects the steel can!</li>
+          <p style="margin-top:0;">Apple juice sits around <b>pH 3.3–3.8</b> (malic and citric acids)—acidic enough to corrode plain carbon steel quickly.</p>
+          <ul style="margin:8px 0;padding-left:20px;">
+            <li><b>Food-Grade 316L Stainless:</b> Adding 2–3 wt% <b>Mo</b> stabilizes Cr<sub>2</sub>O<sub>3</sub> against organic acids and salt brines so juice equipment resists pitting.</li>
+            <li><b>Tinplate Cans (Polarity Reversal):</b> In open air, tin (Sn) is nobler than steel—but inside a sealed, oxygen-free fruit can, organic acids complex Sn<sup>2+</sup> and shift tin <em>more active</em> than iron, so the thin tin layer sacrificially protects the steel can.</li>
           </ul>
         </div>`;
     } else if (kind === "flag") {
-      document.getElementById("prop-modal-title").textContent = "🇺🇸 1986 Statue of Liberty Restoration — Classic Galvanic Failure";
+      document.getElementById("prop-modal-title").textContent = "🇺🇸 1986 Statue of Liberty Restoration — Galvanic Failure";
       document.getElementById("prop-modal-body").innerHTML = `
         <div class="pt-detail">
-          <p style="margin-top:0;">Gustave Eiffel's interior iron armature was originally insulated from the outer copper skin using shellac-impregnated asbestos.</p>
-          <p>Over a century in salty New York Harbor air, moisture broke down that insulation, forming a massive <b>large-cathode (Cu) / small-anode (Fe) galvanic couple</b>. Expanding iron rust jacked rivets straight through the copper plates!</p>
-          <p style="margin-bottom:0;color:#6ef7c7;"><b>Engineering Fix:</b> The 1986 centennial restoration replaced all 1,800 iron bars with passive <b>316L stainless steel</b> and duplex <b>Ferralium 255</b> isolated by PTFE (Teflon) pads.</p>
-        </div>`;
-    } else if (kind === "globe") {
-      const h = HOTSPOTS[hotspotIdx % HOTSPOTS.length];
-      document.getElementById("prop-modal-title").textContent = `🌍 Global Corrosion Hotspot (${(hotspotIdx % HOTSPOTS.length) + 1}/${HOTSPOTS.length})`;
-      document.getElementById("prop-modal-body").innerHTML = `
-        <div class="pt-detail">
-          <div style="font-size:17px;font-weight:900;color:#ffd166;margin-bottom:4px;">${h.name}</div>
-          <div style="font-family:'SF Mono',monospace;font-size:11.5px;color:#38d6ff;margin-bottom:8px;">Mechanism: ${h.chem}</div>
-          <p style="margin:0 0 12px 0;">${h.note}</p>
-          <button class="v-btn cyan" onclick="CorrVHSTV._clickGlobe()">🌍 SPIN GLOBE TO NEXT HOTSPOT</button>
+          <p style="margin-top:0;">Gustave Eiffel's interior iron frame was originally insulated from the outer copper skin using shellac-soaked asbestos.</p>
+          <p>Over a century in salty New York Harbor air, moisture degraded that insulation, creating a massive <b>large-cathode (Cu) / small-anode (Fe) galvanic couple</b>. Expanding rust pulled rivets straight through the copper plates.</p>
+          <p style="margin-bottom:0;color:#6ef7c7;"><b>Engineering Fix:</b> The 1986 restoration replaced all 1,800 iron bars with passive <b>316L stainless steel</b> and duplex <b>Ferralium 255</b> separated by PTFE pads.</p>
         </div>`;
     }
     bg.classList.add("show");
@@ -675,21 +743,21 @@ window.CorrVHSTV = (function () {
     if (tape === "area") {
       bar.innerHTML = `
         <div style="flex:1;">
-          <span>Drag Cathode/Anode Area Ratio (<b>A_c / A_a</b>): <strong style="color:#ffd166;">${L.areaRatio}:1 (+${Math.log10(L.areaRatio).toFixed(2)} decades!)</strong></span>
-          <input type="range" min="1" max="100" step="1" value="${L.areaRatio}" style="width:100%;accent-color:#ffaa33;"
+          <span>Cathode / Anode Area Ratio (<b>A<sub>c</sub> / A<sub>a</sub></b>): <strong style="color:#ffd166;">${L.areaRatio}:1 (+${Math.log10(L.areaRatio).toFixed(2)} decades)</strong></span>
+          <input type="range" min="1" max="100" step="1" value="${L.areaRatio}" style="width:100%;accent-color:#ffaa33;margin-top:4px;"
                  oninput="CorrVHSTV._labSet('areaRatio', +this.value)" />
         </div>
-        <div style="max-width:255px;color:#7be6ff;font-size:10px;">
-          log(I_c) = log(i_c) + log(${L.areaRatio}) → curve slides right by <b>+${Math.log10(L.areaRatio).toFixed(2)}</b> decades!
+        <div style="max-width:300px;color:#7be6ff;font-size:12.5px;">
+          log(I<sub>c</sub>) = log(i<sub>c</sub>) + log(${L.areaRatio}) → curve shifts right by <b>+${Math.log10(L.areaRatio).toFixed(2)}</b> decades
         </div>
       `;
     } else {
       bar.innerHTML = `
-        <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap;">
-          <span>Test Loop:</span>
-          <button class="v-btn ${L.hystMode==='pos'?'active':''}" onclick="CorrVHSTV._labSet('hystMode','pos')">304L (Positive — Pits Grow!)</button>
-          <button class="v-btn ${L.hystMode==='neg'?'active':''}" onclick="CorrVHSTV._labSet('hystMode','neg')">Alloy 625 (Negative — Self-Heals!)</button>
-          <span style="color:#6ef7c7;font-size:10px;">${L.hystMode==='pos' ? 'Reverse scan RIGHT of forward → E_rp < E_corr!' : 'Reverse scan LEFT of forward → E_rp >> E_corr!'}</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span><b>Test Loop:</b></span>
+          <button class="v-btn ${L.hystMode==='pos'?'active':''}" onclick="CorrVHSTV._labSet('hystMode','pos')">304L (Positive — Pits Grow)</button>
+          <button class="v-btn ${L.hystMode==='neg'?'active':''}" onclick="CorrVHSTV._labSet('hystMode','neg')">Alloy 625 (Negative — Self-Heals)</button>
+          <span style="color:#6ef7c7;font-size:12.5px;">${L.hystMode==='pos' ? 'Reverse scan RIGHT of forward → E<sub>rp</sub> &lt; E<sub>corr</sub>' : 'Reverse scan LEFT of forward → E<sub>rp</sub> &gt;&gt; E<sub>corr</sub>'}</span>
         </div>
       `;
     }
@@ -705,12 +773,13 @@ window.CorrVHSTV = (function () {
       void cass.offsetWidth;
       cass.classList.add("inserting");
     }
-    if (window.CorrAudio) CorrAudio.sfxInstall();
+    // Authentic mechanical VHS insertion + VCR servo whir (NO sci-fi beep!)
+    playFoley("vhsLoad", 0.65);
 
     setTimeout(() => {
       if (!open) return;
-      staticTimer = 0.55;
-      if (window.CorrAudio) CorrAudio.sfxScan();
+      staticTimer = 0.52;
+      playFoley("crtOn", 0.45);
       const vid = document.getElementById("vhs-video");
       if (vid) {
         vid.src = info.mp4;
@@ -720,8 +789,8 @@ window.CorrVHSTV = (function () {
       const osd = document.getElementById("crt-osd");
       if (osd) osd.textContent = `▶ PLAY  SP  ${info.code}`;
       const np = document.getElementById("vhs-now-playing");
-      if (np) np.textContent = `Playing ${info.code}: ${info.label} (${info.sub}) — or click classroom props to explore!`;
-    }, 760);
+      if (np) np.innerHTML = `Playing <b>${info.code}</b>: ${info.label} (${info.subHtml})`;
+    }, 820);
   }
 
   function drawInteractiveLab() {
@@ -738,21 +807,20 @@ window.CorrVHSTV = (function () {
     if (tape === "area") {
       const shift = Math.log10(Math.max(1, L.areaRatio));
       ctx.fillStyle = "#ffd166"; ctx.font = "bold 20px Avenir Next, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText(`INTERACTIVE LAB: A_c / A_a = ${L.areaRatio}:1  (Δ log I = +${shift.toFixed(2)} dec)`, 24, 44);
+      ctx.fillText(`Area Ratio = ${L.areaRatio}:1   (Shift = +${shift.toFixed(2)} decades)`, 24, 42);
 
-      ctx.fillStyle = "#ee7733"; ctx.fillRect(34, 150, 44, 145);
+      ctx.fillStyle = "#ee7733"; ctx.fillRect(34, 148, 44, 145);
       const cw = 44 + shift * 105;
-      ctx.fillStyle = "#0077bb"; ctx.fillRect(104, 150, cw, 145);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 13px SF Mono, monospace"; ctx.textAlign = "center";
-      ctx.fillText("Fe (1)", 56, 138);
-      ctx.fillText(`Bronze (${L.areaRatio}×)`, 104 + cw / 2, 138);
+      ctx.fillStyle = "#0077bb"; ctx.fillRect(104, 148, cw, 145);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 14px Avenir Next, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Steel (1)", 56, 136);
+      ctx.fillText(`Bronze (${L.areaRatio}×)`, 104 + cw / 2, 136);
 
-      ctx.textAlign = "left"; ctx.fillStyle = "#2ee8a5"; ctx.font = "bold 16px SF Mono, monospace";
-      ctx.fillText(`log(I_c) = log(i_c) + ${shift.toFixed(2)}`, 28, 345);
-      ctx.fillStyle = "#ff7058";
-      ctx.fillText(`Bolt Rate Boost: ~${Math.pow(10, shift * 0.533).toFixed(1)}×`, 28, 378);
+      drawSubText(ctx, "log I", "c", ` = log i + ${shift.toFixed(2)}`, 28, 342, 16, "#2ee8a5", "left");
+      ctx.fillStyle = "#ff8566"; ctx.font = "bold 16px SF Mono, monospace"; ctx.textAlign = "left";
+      ctx.fillText(`Anode Rate: ~${Math.pow(10, shift * 0.533).toFixed(1)}× faster`, 28, 376);
 
-      const gx = 395, gy = 78, gw = 335, gh = 285;
+      const gx = 398, gy = 76, gw = 330, gh = 285;
       ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
       const ix = d => gx + ((d + 6) / 5) * gw;
@@ -760,9 +828,9 @@ window.CorrVHSTV = (function () {
       const anodicFn = x => -0.60 + 0.14 * (x + 5.5);
       const cathodicFn = (x, s) => -0.10 - 0.16 * ((x - s) + 5.5);
 
-      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 12px SF Mono, monospace";
-      ctx.textAlign = "right"; ctx.fillText("E (V)", gx - 6, gy + 10);
-      ctx.textAlign = "center"; ctx.fillText("log₁₀(I [A])", gx + gw / 2, gy + gh + 26);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 13px SF Mono, monospace";
+      ctx.textAlign = "right"; ctx.fillText("E (V)", gx - 8, gy + 12);
+      drawSubText(ctx, "log", "10", "(I [A])", gx + gw / 2, gy + gh + 28, 13, "#cbd5e1", "center");
 
       ctx.strokeStyle = "#ee7733"; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(ix(-5.7), ey(anodicFn(-5.7))); ctx.lineTo(ix(-1.2), ey(anodicFn(-1.2))); ctx.stroke();
@@ -779,70 +847,111 @@ window.CorrVHSTV = (function () {
       const yc = anodicFn(xc);
       ctx.fillStyle = "#ffd166"; ctx.beginPath(); ctx.arc(ix(xc), ey(yc), 9, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 13px SF Mono, monospace"; ctx.textAlign = "center";
-      ctx.fillText(`E_couple = ${yc >= 0 ? "+" : ""}${yc.toFixed(2)}V`, ix(xc), ey(yc) + 24);
+      drawSubText(ctx, "E", "couple", ` = ${yc >= 0 ? "+" : ""}${yc.toFixed(2)}V`, ix(xc), ey(yc) + 26, 14, "#ffd166", "center");
     } else {
       const pos = L.hystMode === "pos";
-      ctx.fillStyle = pos ? "#ff4769" : "#2ee8a5";
-      ctx.font = "bold 22px Avenir Next, sans-serif"; ctx.textAlign = "left";
-      ctx.fillText(pos ? "POSITIVE HYSTERESIS: PITS KEEP GROWING!" : "NEGATIVE HYSTERESIS: SELF-HEALING PASSIVE FILM!", 26, 46);
+      ctx.fillStyle = pos ? "#ff5c7c" : "#2ee8a5";
+      ctx.font = "bold 21px Avenir Next, sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(pos ? "Positive Hysteresis — Pits Keep Growing" : "Negative Hysteresis — Passive Film Self-Heals", 26, 46);
 
       const gx = 78, gy = 78, gw = 615, gh = 290;
       ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
 
-      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 13px SF Mono, monospace";
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 14px SF Mono, monospace";
       ctx.textAlign = "right"; ctx.fillText("E (V)", gx - 8, gy + 12);
-      ctx.textAlign = "center"; ctx.fillText("log₁₀(i [A/cm²])", gx + gw / 2, gy + gh + 28);
+      drawSubText(ctx, "log", "10", "(i [A/cm²])", gx + gw / 2, gy + gh + 30, 14, "#cbd5e1", "center");
 
       ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.moveTo(gx, gy + 195); ctx.lineTo(gx + gw, gy + 195); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#ffd166"; ctx.font = "bold 15px SF Mono, monospace"; ctx.textAlign = "left";
-      ctx.fillText("E_corr", gx + gw - 74, gy + 186);
+      drawSubText(ctx, "E", "corr", "", gx + gw - 62, gy + 186, 15, "#ffd166", "left");
 
       ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(gx + 130, gy + 195); ctx.lineTo(gx + 130, gy + 110); ctx.lineTo(gx + 465, gy + 45); ctx.stroke();
 
-      ctx.strokeStyle = pos ? "#ff4769" : "#2ee8a5"; ctx.lineWidth = 5; ctx.setLineDash([10, 7]);
+      ctx.strokeStyle = pos ? "#ff5c7c" : "#2ee8a5"; ctx.lineWidth = 5; ctx.setLineDash([10, 7]);
       ctx.beginPath();
       if (pos) { ctx.moveTo(gx + 465, gy + 45); ctx.quadraticCurveTo(gx + 430, gy + 220, gx + 130, gy + 245); }
       else     { ctx.moveTo(gx + 465, gy + 45); ctx.quadraticCurveTo(gx + 220, gy + 66, gx + 130, gy + 126); }
       ctx.stroke(); ctx.setLineDash([]);
 
       ctx.fillStyle = "#ee7733"; ctx.beginPath(); ctx.arc(gx + 130, gy + 110, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ee7733"; ctx.font = "bold 15px SF Mono, monospace"; ctx.textAlign = "right";
-      ctx.fillText("E_pit", gx + 116, gy + 106);
+      drawSubText(ctx, "E", "pit", "", gx + 114, gy + 106, 15, "#ee7733", "right");
 
       const erpY = pos ? gy + 245 : gy + 126;
-      ctx.fillStyle = pos ? "#ff4769" : "#2ee8a5";
+      const col = pos ? "#ff5c7c" : "#2ee8a5";
+      ctx.fillStyle = col;
       ctx.beginPath(); ctx.arc(gx + 130, erpY, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.textAlign = "left";
-      ctx.fillText(pos ? "E_rp < E_corr (PITS GROW!)" : "E_rp >> E_corr (SELF-HEALS!)", gx + 148, erpY + 5);
+      drawSubText(ctx, "E", "rp", pos ? " < E" : " >> E", gx + 148, erpY + 5, 15, col, "left");
+      drawSubText(ctx, "", "corr", pos ? "  (Pits Grow)" : "  (Self-Heals)", gx + (pos ? 204 : 214), erpY + 5, 15, col, "left");
     }
   }
 
-  function drawGlobeSpin() {
+  // REAL 3D ROTATING GLOBE WITH SCROLLING CONTINENTS, SPHERICAL SHADING & MERIDIANS!
+  function drawGlobe3D() {
     const gcv = document.getElementById("globe-spin-cv");
     if (!gcv) return;
     const ctx = gcv.getContext("2d");
-    const w = gcv.width, h = gcv.height, cx = w / 2, cy = h / 2, r = w * 0.46;
+    const w = gcv.width, h = gcv.height, cx = w / 2, cy = h / 2, r = w * 0.48;
     ctx.clearRect(0, 0, w, h);
-    if (Math.abs(globeVel) < 0.002) return;
-    globeAngle += globeVel;
-    globeVel *= 0.965;
 
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    ctx.strokeStyle = "rgba(255, 224, 130, 0.72)";
-    ctx.lineWidth = 2;
-    // Rotating latitude/longitude meridians!
+
+    // Warm painterly teal ocean gradient matching the classroom art
+    const og = ctx.createRadialGradient(cx - r * 0.32, cy - r * 0.30, r * 0.08, cx, cy, r);
+    og.addColorStop(0, "#8fd6de");
+    og.addColorStop(0.55, "#4c9fb0");
+    og.addColorStop(1, "#255868");
+    ctx.fillStyle = og;
+    ctx.fillRect(0, 0, w, h);
+
+    // Project continents on rotating sphere (orthographic projection with visible front hemisphere!)
+    const rotRad = globeAngle;
+    const tilt = 0.28; // axial tilt
+    ctx.fillStyle = "#b5cf88";
+    ctx.strokeStyle = "#6c8c50";
+    ctx.lineWidth = 1.4;
+    for (const poly of LAND_BLOBS) {
+      let anyFront = false;
+      const pts = [];
+      for (const [lonDeg, latDeg] of poly) {
+        const lon = (lonDeg * Math.PI) / 180 + rotRad;
+        const lat = (latDeg * Math.PI) / 180;
+        const x3 = Math.cos(lat) * Math.sin(lon);
+        const y3 = Math.sin(lat) * Math.cos(tilt) - Math.cos(lat) * Math.cos(lon) * Math.sin(tilt);
+        const z3 = Math.sin(lat) * Math.sin(tilt) + Math.cos(lat) * Math.cos(lon) * Math.cos(tilt);
+        if (z3 > -0.15) anyFront = true;
+        pts.push([cx + x3 * r * 0.96, cy - y3 * r * 0.96, z3]);
+      }
+      if (!anyFront) continue;
+      const visible = pts.filter(p => p[2] > -0.05);
+      if (visible.length < 3) continue;
+      ctx.beginPath();
+      visible.forEach((p, i) => i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Subtle longitude/latitude grid lines that physically move with rotation!
+    ctx.strokeStyle = "rgba(255, 245, 210, 0.28)";
+    ctx.lineWidth = 1;
     for (let i = 0; i < 6; i++) {
-      const ph = (globeAngle + (i * Math.PI) / 3) % Math.PI;
+      const ph = ((rotRad + (i * Math.PI) / 3) % Math.PI + Math.PI) % Math.PI;
       const rx = Math.abs(Math.cos(ph)) * r;
-      ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(2, rx), r, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1.5, rx), r, 0, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy); ctx.stroke();
+
+    // Warm sunlight highlight + edge shadow
+    const sh = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.04, cx, cy, r);
+    sh.addColorStop(0, "rgba(255, 250, 225, 0.35)");
+    sh.addColorStop(0.65, "rgba(0,0,0,0)");
+    sh.addColorStop(1, "rgba(10, 24, 34, 0.48)");
+    ctx.fillStyle = sh;
+    ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
 
@@ -851,6 +960,7 @@ window.CorrVHSTV = (function () {
     depthTarget = targetZ;
     rollStartMs = performance.now() + delayMs;
     rollDurMs = Math.max(200, durationMs);
+    rollSoundPlayed = false;
   }
 
   function loop(nowMs) {
@@ -859,28 +969,32 @@ window.CorrVHSTV = (function () {
     const dt = lastFrameMs ? Math.min(0.05, Math.max(0.004, (now - lastFrameMs) / 1000)) : 0.016;
     lastFrameMs = now;
 
-    // 1. FRAME-RATE-INDEPENDENT ONE-POINT PERSPECTIVE BACK-TO-FRONT AISLE ROLL!
+    // 1. FLOOR-LOCKED ONE-POINT PERSPECTIVE BACK-TO-FRONT AISLE ROLL
     const prevZ = depthZ;
     if (now >= rollStartMs) {
+      if (!rollSoundPlayed && Math.abs(depthTarget - depthFrom) > 0.1) {
+        rollSoundPlayed = true;
+        playFoley("cartRoll", 0.42);
+      }
       const t = Math.min(1, (now - rollStartMs) / rollDurMs);
-      // Smooth cubic ease-in-out so the heavy CRT cart accelerates gently & settles naturally!
       const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
       depthZ = depthFrom + (depthTarget - depthFrom) * eased;
     }
     const dz = depthZ - prevZ;
-    wheelAngle += dz * 980; // spinning caster wheels locked to true floor travel!
+    wheelAngle += dz * 980;
 
-    const scale = 0.35 + 0.65 * depthZ;
-    const bottomPct = 35.5 - 25.8 * depthZ;     // rolls down perspective floor tiles (back -> front!)
-    const xVw = 4.2 * (1 - depthZ);             // aligns smoothly into dead-center aisle
+    // Anchored inside 16:9 .prop-layer with transform-origin: 50% 100% (exact caster floor contact!)
+    // Back floor tile in front of baseboard = bottom 33.5%; foreground aisle = bottom 8.0%!
+    const scale = 0.36 + 0.60 * depthZ;
+    const bottomPct = 33.5 - 25.5 * depthZ;
     const speedMag = Math.abs(dz) / Math.max(0.008, dt);
-    const tileBumpPx = speedMag > 0.04 ? Math.sin(depthZ * 42) * Math.min(2.4, speedMag * 3.0) : 0;
-    const swayDeg = speedMag > 0.04 ? Math.sin(depthZ * 21) * Math.min(1.5, speedMag * 1.9) : 0;
+    const tileBumpPx = speedMag > 0.04 ? Math.sin(depthZ * 40) * Math.min(2.0, speedMag * 2.5) : 0;
+    const swayDeg = speedMag > 0.04 ? Math.sin(depthZ * 20) * Math.min(1.2, speedMag * 1.6) : 0;
 
     const cartEl = document.getElementById("rolling-cart");
     if (cartEl) {
       cartEl.style.bottom = `${bottomPct.toFixed(2)}%`;
-      cartEl.style.transform = `translateX(calc(-50% + ${xVw.toFixed(2)}vw)) translateY(${tileBumpPx.toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${swayDeg.toFixed(2)}deg)`;
+      cartEl.style.transform = `translateX(-50%) translateY(${tileBumpPx.toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${swayDeg.toFixed(2)}deg)`;
     }
     const wl = document.getElementById("wh-left"), wr = document.getElementById("wh-right");
     if (wl) wl.style.transform = `rotate(${wheelAngle.toFixed(1)}deg)`;
@@ -901,10 +1015,14 @@ window.CorrVHSTV = (function () {
       });
     }
 
-    // 3. Spinning world globe inertia overlay
-    drawGlobeSpin();
+    // 3. Real 3D World Globe rotation physics (visible continuous spin!)
+    if (Math.abs(globeVel) > 0.004) {
+      globeAngle += globeVel * dt * 60;
+      globeVel *= Math.pow(0.972, dt * 60);
+      drawGlobe3D();
+    }
 
-    // 4. CRT Snow Static flicker on VHS tape insert
+    // 4. CRT Snow Static flicker on tape insert
     const scv = document.getElementById("vhs-static-cv");
     if (scv) {
       if (staticTimer > 0) {
@@ -929,6 +1047,7 @@ window.CorrVHSTV = (function () {
   function openTV(initialTape = "area") {
     mount();
     syncPropLayerRect();
+    drawGlobe3D();
     tape = TAPES[initialTape] ? initialTape : "area";
     mode = "video";
     zoomed = false;
@@ -936,14 +1055,14 @@ window.CorrVHSTV = (function () {
     open = true;
     window.__CORR_MODAL_OPEN__ = true;
 
-    // Start far back down the sunlit center aisle: 0.75s calm classroom reveal, THEN 2.1s perspective roll forward!
     depthZ = 0.0;
     lastFrameMs = performance.now();
     startRollTo(1.0, 750, 2100);
 
     document.getElementById("vhs-camera").classList.remove("zoomed");
-    document.getElementById("btn-vhs-zoom").textContent = "⤢ ZOOM INTO TV";
-    document.getElementById("btn-vhs-park").textContent = "↕ PARK CART BACK";
+    document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV";
+    document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back";
+    document.getElementById("globe-toast").classList.remove("show");
     document.getElementById("vhs-stage").classList.add("show");
     if (window.CorrAudio) CorrAudio.stopVoice();
 
@@ -953,7 +1072,6 @@ window.CorrVHSTV = (function () {
     updateModeUI();
     updateTapeButtons();
 
-    // Unhurried timing: 0.75s room reveal + 2.1s perspective aisle roll -> slide VHS tape in at 2.95s!
     if (insertTimer) clearTimeout(insertTimer);
     insertTimer = setTimeout(() => { if (open && !cartParked) triggerTapeInsertAnimation(tape); }, 2950);
 
@@ -991,9 +1109,8 @@ window.CorrVHSTV = (function () {
     zoomed = false;
     document.getElementById("vhs-camera").classList.remove("zoomed");
     document.getElementById("prop-modal-bg").classList.remove("show");
-    // Roll cart smoothly back down the aisle before fading out
+    document.getElementById("globe-toast").classList.remove("show");
     startRollTo(0.0, 0, 580);
-    if (window.CorrAudio) CorrAudio.sfxClosePanel();
     setTimeout(() => {
       open = false;
       window.__CORR_MODAL_OPEN__ = false;
@@ -1013,49 +1130,61 @@ window.CorrVHSTV = (function () {
     close,
     insertTape(t) {
       tape = TAPES[t] ? t : "area";
-      if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1200); document.getElementById("btn-vhs-park").textContent = "↕ PARK CART BACK"; }
+      if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1200); document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back"; }
       updateTapeButtons();
       renderLabControls();
       triggerTapeInsertAnimation(tape);
     },
     setMode(m) {
       mode = m;
-      if (window.CorrAudio) CorrAudio.sfxView();
+      playFoley("tap", 0.5);
       updateModeUI();
     },
     toggleZoom() {
-      if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1100); document.getElementById("btn-vhs-park").textContent = "↕ PARK CART BACK"; }
+      if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1100); document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back"; }
       zoomed = !zoomed;
       document.getElementById("vhs-camera").classList.toggle("zoomed", zoomed);
-      document.getElementById("btn-vhs-zoom").textContent = zoomed ? "⤡ CLASSROOM VIEW" : "⤢ ZOOM INTO TV";
-      if (window.CorrAudio) CorrAudio.sfxView();
+      document.getElementById("btn-vhs-zoom").textContent = zoomed ? "⤡ Classroom View" : "⤢ Zoom Into TV";
+      playFoley("tap", 0.45);
     },
     togglePark() {
       cartParked = !cartParked;
-      if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ ZOOM INTO TV"; }
+      if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
       startRollTo(cartParked ? 0.0 : 1.0, 0, 1400);
-      document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ ROLL CART FORWARD" : "↕ PARK CART BACK";
-      if (window.CorrAudio) CorrAudio.sfxView();
+      document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ Roll Cart Forward" : "↕ Park Cart Back";
     },
     _clickGlobe() {
-      globeVel = 0.42; // vigorous physical spin!
+      globeVel = 0.24; // visible 3+ second continental rotation with inertia!
       hotspotIdx++;
-      if (window.CorrAudio) CorrAudio.sfxPick(hotspotIdx % 4);
-      setTimeout(() => openProp("globe"), 480);
+      playFoley("globeSpin", 0.35);
+      const h = HOTSPOTS[hotspotIdx % HOTSPOTS.length];
+      const gt = document.getElementById("globe-toast");
+      if (gt) {
+        gt.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:15px;color:#ffd166;">🌍 ${h.name}</strong>
+            <button style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;" onclick="document.getElementById('globe-toast').classList.remove('show')">✕</button>
+          </div>
+          <div style="font-size:12.5px;color:#38d6ff;font-weight:700;margin-bottom:6px;">${h.chem}</div>
+          <div style="font-size:13.5px;line-height:1.5;color:#e2e8f0;margin-bottom:10px;">${h.note}</div>
+          <button class="v-btn cyan" onclick="CorrVHSTV._clickGlobe()">Spin Again (${(hotspotIdx % HOTSPOTS.length) + 1}/${HOTSPOTS.length})</button>
+        `;
+        gt.classList.add("show");
+      }
     },
     _openProp: openProp,
     _closeProp() {
       const bg = document.getElementById("prop-modal-bg");
       if (bg) bg.classList.remove("show");
-      if (window.CorrAudio) CorrAudio.sfxClosePanel();
+      playFoley("tap", 0.4);
     },
     _selectEl(sym) {
-      if (window.CorrAudio) CorrAudio.sfxPick(2);
+      playFoley("tap", 0.45);
       renderPeriodicModal(sym);
     },
     _setGalv(which, val) {
       if (which === "a") galvA = val; else galvB = val;
-      if (window.CorrAudio) CorrAudio.sfxPick(1);
+      playFoley("tap", 0.45);
       renderGalvanicModal();
     },
     _labSet(k, v) {

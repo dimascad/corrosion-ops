@@ -188,3 +188,59 @@ window.CorrAudio = (function () {
     isVoiceOn()           { return voiceOn; }
   };
 })();
+
+// Universal Canvas 2D electrochemistry subscript renderer: automatically turns
+// E_pit, E_rp, E_corr, E_couple, E_op, i_L, K_ISCC, K_IC, K_IH, K_I, C_H into
+// real lowered subscripts instead of ugly literal "_" underscores on every plot.
+(function () {
+  if (typeof CanvasRenderingContext2D === "undefined") return;
+  const proto = CanvasRenderingContext2D.prototype;
+  if (proto.__corrSubPatched) return;
+  proto.__corrSubPatched = true;
+  const origFillText = proto.fillText;
+  const SUB_RE = /\b(E|i|I|K|C|A)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff)\b/g;
+
+  proto.fillText = function (text, x, y, maxWidth) {
+    const str = String(text);
+    if (!str.includes("_") || !SUB_RE.test(str)) {
+      return maxWidth !== undefined ? origFillText.call(this, str, x, y, maxWidth) : origFillText.call(this, str, x, y);
+    }
+    SUB_RE.lastIndex = 0;
+    const runs = [];
+    let last = 0, m;
+    while ((m = SUB_RE.exec(str)) !== null) {
+      if (m.index > last) runs.push({ t: str.slice(last, m.index), sub: false });
+      runs.push({ t: m[1], sub: false });
+      runs.push({ t: m[2], sub: true });
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) runs.push({ t: str.slice(last), sub: false });
+
+    const baseFont = this.font;
+    const sizeMatch = baseFont.match(/(\d+(?:\.\d+)?)px/);
+    const basePx = sizeMatch ? parseFloat(sizeMatch[1]) : 12;
+    const subPx = Math.max(7, Math.round(basePx * 0.72));
+    const subFont = sizeMatch ? baseFont.replace(/(\d+(?:\.\d+)?)px/, `${subPx}px`) : baseFont;
+    const dy = Math.round(basePx * 0.28);
+
+    this.save();
+    let totalW = 0;
+    for (const r of runs) {
+      this.font = r.sub ? subFont : baseFont;
+      r.w = this.measureText(r.t).width;
+      totalW += r.w;
+    }
+    const align = this.textAlign;
+    let cx = x;
+    if (align === "center") cx = x - totalW / 2;
+    else if (align === "right" || align === "end") cx = x - totalW;
+    this.textAlign = "left";
+
+    for (const r of runs) {
+      this.font = r.sub ? subFont : baseFont;
+      origFillText.call(this, r.t, cx, r.sub ? y + dy : y);
+      cx += r.w;
+    }
+    this.restore();
+  };
+})();

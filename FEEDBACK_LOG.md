@@ -47,3 +47,37 @@
   1. Pinned full specification & mission board in `SPEC_AND_ROADMAP.md`.
   2. Upgrading M02 voices right now (`af_bella` + lively `m02_erosion_trap`/`m02_win`); next sprint: rewrite M02 voice lines to actually **explain what is happening physically** (shell-and-tube flow shear stripping $\text{Cu}_2\text{O}$, oxygen diffusion limit $i_L$ on Tafel scope) AND replace M02's AI-looking backdrop with a crisp, animated 2D engineering cutaway!
 - **Status:** `LOGGED & QUEUED FOR NEXT PASS`
+
+### FB-005 · `SJ7YsI1qXKdGYfQJ5Mt2` (2026-12-27 00:16 UTC)
+- **Page / Part:** HQ — Prof. Locke Lab & World Map · Gameplay & Controls (4/5)
+- **From:** Anthony (via live `widget`)
+- **Critique:** *"I see Enceladus (Jupiter) but I do not see Europa (Saturn) in the planetary thing on the main screen with the missions. It's still nice artwork, but it's not really complete."*
+- **Action Queued:** Inspect `hq.html` planetary map pins and artwork (`assets/hq_world_map_bg.jpg`) so **Jupiter + Europa (M08)** and **Saturn + Enceladus (M13)** (plus Venus M14) are BOTH clearly depicted and accurately paired on the HQ map!
+- **Status:** `LOGGED & QUEUED FOR NEXT PASS`
+
+### FB-006 · Core Design Direction Critique (2026-12-26 19:20 EST)
+- **Page / Part:** Global Gameplay, Fun Factor & Art Direction
+- **From:** Anthony (in-chat)
+- **Critique:**
+  - *"In general, none of these games are fun. They're mildly intriguing, so far. But nothing is exciting and fun, yet."*
+  - *"Europa or Enceladus missions are boring and simple and there's not much gameplay or even learning. It's the right direction, but it's not yet the right development."*
+  - *"AI-art is ok in some cases, but it shouldn't ALL be like that. It should at least be enhanced and animated. It needs to be fun and interactive and dynamic and responsive."*
+  - *"Stop glazing/over-praising rough prototypes — evaluate honestly against real design standards."*
+- **Action Taken / Next:**
+  - Stop building wide shallow mission shells; work directly with Anthony's design guidance to nail **one truly fun, responsive, deeply educational gameplay loop** first.
+  - Set daily Cloud Firestore feedback watcher (`0 18 * * *`, daemon).
+- **Status:** `LOGGED — AWAITING DESIGN GUIDANCE WITH ANTHONY`
+
+### FB-007 · Classroom, Typography, Foley Audio & AI-Slop Audit (2026-12-26 19:30 EST)
+- **Page / Part:** Classroom (`shared/vhs_tv.js`), Manim VHS Tapes, Global Subscript Typography
+- **From:** Anthony (in-chat)
+- **Critique:**
+  1. Remove AI-slop wording (e.g., `"cleanly"` in VHS narration) everywhere.
+  2. AV cart appeared to climb onto the wall instead of staying glued to the linoleum floor tiles as it rolls back/forward.
+  3. World globe didn't visibly spin/animate.
+  4. Interactive classroom modals/text were too small and hard to read.
+  5. VHS opening cadence (*"Ever wonder why..."*) still sounded too flat and fast.
+  6. Star Trek beeping doesn't belong in the classroom — needs authentic VHS cassette / VCR / classroom sounds.
+  7. Button shouldn't say `VHS TV` / `VHS` — rename to **`🏫 CLASSROOM`**.
+  8. Literal underscores (`E_rp`, `E_pit`, `E_corr`, `A_c`, `E_couple`, `K_ISCC`) appear everywhere instead of real subscripts (`E<sub>rp</sub>`, etc.).
+- **Status:** `FIXED & PUSHED LIVE`

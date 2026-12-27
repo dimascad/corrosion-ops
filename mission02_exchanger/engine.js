@@ -106,7 +106,7 @@
     document.getElementById("step-2").className = "st-chip active";
     renderWorkBay();
     say(
-      `<b>Exchanger Online!</b> Cooling duty is too low—raise flow velocity to reach <b>85% duty</b>, but watch the tube's <b>critical velocity</b> and the <b>O₂ limiting current (i_L)</b> on the Tah-fel scope!`,
+      `<b>Exchanger Online!</b> Cooling duty is too low—raise flow velocity to reach <b>85% duty</b>, but watch the tube's <b>critical velocity</b> and the <b>O₂ limiting current (i<sub>L</sub>)</b> on the Tafel scope!`,
       "m02_intro"
     );
   };
@@ -207,7 +207,7 @@
         </div>
       </div>
       <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-family:var(--mono);font-size:10px;color:var(--gold);">Watch i_L shift left on the Tafel plot when you deaerate →</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--gold);">Watch i<sub>L</sub> shift left on the Tafel plot when you deaerate →</span>
         ${X.surgeActive
           ? `<span style="font-family:var(--mono);font-size:11px;font-weight:900;color:var(--coral);">PEAK SURGE ACTIVE...</span>`
           : `<button class="cta-glow" onclick="launchSurge()">LAUNCH 25s REACTOR SURGE ▶</button>`
