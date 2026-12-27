@@ -29,7 +29,7 @@ COMPUTER_CLIPS = {
     "m04_08_dive_start": "Dive stress test initiated. Descending to four hundred twenty meters. Monitor pitting potential as chloride concentration and temperature rise.",
     "m01_intro": "Mission one initialized. Coastal Suspension Bridge sector. Identify the active half reactions driving submerged piling loss, then balance corrosion rate and pour-bay stability.",
     "m01_unlocked": "Electrochemical diagnosis confirmed. Protection console unlocked. Monitor the pour-bay diagram as you tune P H and cathodic potential.",
-    "m02_intro": "Mission two initialized. Chemical heat exchanger online. Raise cooling duty above eighty five percent while watching oxygen limiting diffusion current on the Tafel scope.",
+    "m02_intro": "Welcome to the reactor cooling loop. Hot reactor fluid flows across the outside of these copper-alloy tubes, while oxygenated seawater cools them from inside. Start by dragging the polarization sweep from minus twenty to plus twenty millivolts to measure the tube corrosion rate.",
     "m06_intro": "Mission six initialized. Maritime patrol wing spar in coastal salt mist. Inspect the grain boundary microscope and break the stress corrosion cracking triad before flight.",
     "m08_intro": "Capstone mission eight initialized. Europa Cryobot deployed beneath the ice ceiling. Survive the transition from radiolytic oxygen meltwater down into acidic hydrogen sulfide hydrothermal vents.",
     "m09_intro": "Bonus mission nine initialized. Reverse corrosion escape lab. Maximize Faraday dissolution rate to sever a twelve millimeter steel jail bar in under eight hours.",

@@ -142,7 +142,7 @@
     background:
       radial-gradient(circle at 100% 0%, rgba(199, 138, 255, 0.14), transparent 45%),
       linear-gradient(180deg, #162347 0%, #0b1228 100%);
-    padding: 11px 14px;
+    padding: 11px 14px 52px;
     display: flex; flex-direction: column; gap: 8px;
     overflow-y: auto;
   }
@@ -301,7 +301,7 @@
     <div class="lcars-header-mid">
       <div class="mission-title-block">
         <div class="lcars-stripe"></div>
-        <div class="mission-title-text">CORROSION OPS // <span>EARTH TO EUROPA</span></div>
+        <div class="mission-title-text">CORROSION OPS // <span>SOLAR SYSTEM</span></div>
       </div>
       <div class="hud-pill">
         <span>MASTERY</span>
@@ -338,8 +338,8 @@
           </filter>
         </defs>
         <path id="mission-path"
-              d="M 160 600 Q 220 510, 280 502 T 390 623 T 550 631 T 660 562 Q 520 430, 350 350 T 520 274 T 730 213"
-              fill="none" stroke="url(#arcGrad)" stroke-width="3.2"
+              d="M 210 650 Q 280 570, 330 562 T 540 623 T 670 590 Q 490 480, 430 410 T 590 350 T 870 340"
+              fill="none" stroke="url(#arcGrad)" stroke-width="2.8"
               stroke-dasharray="10 8" filter="url(#glow)">
           <animate attributeName="stroke-dashoffset" from="180" to="0" dur="10s" repeatCount="indefinite" />
         </path>
@@ -410,8 +410,8 @@
   </section>
 </div>
 
-<script src="shared/audio_engine.js?v=4"></script>
-<script src="shared/curriculum.js"></script>
+<script src="shared/audio_engine.js?v=5"></script>
+<script src="shared/curriculum.js?v=2"></script>
 <script src="shared/vhs_tv.js?v=4"></script>
 <script src="shared/feedback_widget.js?v=3"></script>
 <script>
@@ -535,9 +535,10 @@
           <button class="tactile-btn" onclick="selectAndPreview('m02')">M02 EXCHANGER</button>
           <button class="tactile-btn" onclick="selectAndPreview('m04')">M04 NERNST</button>
           <button class="tactile-btn" onclick="selectAndPreview('m06')">M06 AIRCRAFT</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m08')" style="border-color:var(--cyan);">M08 EUROPA ★</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m08')" style="border-color:var(--cyan);">M08 EUROPA</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m13')" style="border-color:var(--lilac);">M13 ENCELADUS</button>
           <button class="tactile-btn" onclick="selectAndPreview('m09')" style="border-color:var(--gold);">M09 JAILBREAK</button>
-          <button class="tactile-btn" onclick="selectAndPreview('m10')" style="grid-column:span 3;border-color:var(--teal);">M10 JET LANDING GEAR (UREA HE — LOCKE TRIBUTE) ★</button>
+          <button class="tactile-btn" onclick="selectAndPreview('m10')" style="grid-column:span 2;border-color:var(--teal);">M10 LANDING GEAR (UREA HE)</button>
         </div>
       </div>
     `;

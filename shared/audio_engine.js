@@ -56,7 +56,7 @@ window.CorrAudio = (function () {
     "m04_03_mismatch", "m04_04_pinhole", "m04_07_overbudget",
     "m04_09_win", "m04_10_fail",
     "m01_amphoteric_trap", "m01_h2_trap", "m01_win",
-    "m02_erosion_trap", "m02_win",
+    "m02_lpr_done", "m02_erosion_trap", "m02_win",
     "m06_scc_trap", "m06_win",
     "m08_h2s_trap", "m08_win",
     "m09_backwards_trap", "m09_win",
@@ -198,7 +198,7 @@ window.CorrAudio = (function () {
   if (proto.__corrSubPatched) return;
   proto.__corrSubPatched = true;
   const origFillText = proto.fillText;
-  const SUB_RE = /\b(E|i|I|K|C|A)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff)\b/g;
+  const SUB_RE = /\b(E|i|I|K|C|A|R|v|β)_(pit|rp|corr|couple|op|pass|pp|L|0|c|a|ISCC|IC|IH|I|H|diff|p|crit)\b/g;
 
   proto.fillText = function (text, x, y, maxWidth) {
     const str = String(text);

@@ -43,17 +43,19 @@
   - *"Quite a bit of the missions have very AI looking artwork. Like the heat exchanger thing. I do like the animation there, though. It's subtle and minimal, but it's the right direction."*
   - *"The voice there is also still quite boring and flat. And it's not really explaining or describing very well what is going on, there."*
   - *"Quite a bit of undeveloped missions... keep pins in everything."*
-- **Action Queued:**
+- **Action Taken:**
   1. Pinned full specification & mission board in `SPEC_AND_ROADMAP.md`.
-  2. Upgrading M02 voices right now (`af_bella` + lively `m02_erosion_trap`/`m02_win`); next sprint: rewrite M02 voice lines to actually **explain what is happening physically** (shell-and-tube flow shear stripping $\text{Cu}_2\text{O}$, oxygen diffusion limit $i_L$ on Tafel scope) AND replace M02's AI-looking backdrop with a crisp, animated 2D engineering cutaway!
-- **Status:** `LOGGED & QUEUED FOR NEXT PASS`
+  2. Replaced M02's static AI-art backdrop (`assets/heat_exchanger_bg.jpg`) with a hand-crafted animated 2D **Shell-and-Tube Cutaway + Inline Vacuum Deaerator + 200× Tube-Wall Microscope Inset** showing boundary-layer thickness δ, maroon $\text{Cu}_2\text{O}$ film, $\text{FeOOH}$ topcoat, and shear-stripped flying flakes.
+  3. Rebuilt M02 into a 3-stage interactive gameplay loop: hands-on $\pm 20\text{ mV}$ Stern-Geary LPR sweep + mechanism diagnosis (`O₂ diffusion i_L`), `$240k` capital-budget engineering stabilization, and a 30s live reactor heat + $\text{O}_2$ scrubber surge.
+  4. Rewrote & re-recorded explanatory voices (`m02_intro` in `af_bella`; `m02_lpr_done`, `m02_erosion_trap`, `m02_win` in Anthony's lively `Qwen3-TTS`).
+- **Status:** `FIXED & PUSHED LIVE`
 
 ### FB-005 · `SJ7YsI1qXKdGYfQJ5Mt2` (2026-12-27 00:16 UTC)
 - **Page / Part:** HQ — Prof. Locke Lab & World Map · Gameplay & Controls (4/5)
 - **From:** Anthony (via live `widget`)
 - **Critique:** *"I see Enceladus (Jupiter) but I do not see Europa (Saturn) in the planetary thing on the main screen with the missions. It's still nice artwork, but it's not really complete."*
-- **Action Queued:** Inspect `hq.html` planetary map pins and artwork (`assets/hq_world_map_bg.jpg`) so **Jupiter + Europa (M08)** and **Saturn + Enceladus (M13)** (plus Venus M14) are BOTH clearly depicted and accurately paired on the HQ map!
-- **Status:** `LOGGED & QUEUED FOR NEXT PASS`
+- **Action Taken:** Painted a 2D ink-and-gouache Solar System HQ backdrop (`assets/hq_world_map_bg.jpg`) depicting **Earth**, **Venus (M14)**, **Jupiter + Europa (M08)**, and **Saturn + Enceladus (M13)** together; aligned all 14 mission beacons with zero label overlaps and replaced remaining literal `_` underscores in `shared/curriculum.js` with HTML `<sub>` tags.
+- **Status:** `FIXED & PUSHED LIVE`
 
 ### FB-006 · Core Design Direction Critique (2026-12-26 19:20 EST)
 - **Page / Part:** Global Gameplay, Fun Factor & Art Direction
@@ -81,3 +83,10 @@
   7. Button shouldn't say `VHS TV` / `VHS` — rename to **`🏫 CLASSROOM`**.
   8. Literal underscores (`E_rp`, `E_pit`, `E_corr`, `A_c`, `E_couple`, `K_ISCC`) appear everywhere instead of real subscripts (`E<sub>rp</sub>`, etc.).
 - **Status:** `FIXED & PUSHED LIVE`
+
+### FB-008 · `lVFEID1SqfwzIrs6YELZ` (2026-12-27 00:53 UTC)
+- **Page / Part:** HQ — Prof. Locke Lab & World Map · Voices & Audio (4/5)
+- **From:** Paul (via live `widget`)
+- **Critique:** *"You need more personality!"*
+- **Action Queued:** Inject genuine warmth, humor, and character into the HQ welcome/briefing voices and add the planned *Magic School Bus*–style cartoon Anthony & Prof. Locke character hosts so the lab feels alive rather than purely clinical.
+- **Status:** `LOGGED & QUEUED`

@@ -7,72 +7,83 @@
 <link rel="stylesheet" href="../shared/lcars_theme.css" />
 <style>
   body { display: flex; align-items: center; justify-content: center; }
-  .m02-cabinet { grid-template-rows: 58px 1fr 278px; border-color: rgba(255, 112, 88, 0.72); }
-  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #141226; }
+  sub, sup { font-size: 0.72em; line-height: 0; }
+  .m02-cabinet { grid-template-rows: 58px 1fr 286px; border-color: rgba(255, 112, 88, 0.72); }
+  .viewport { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0a1020; }
   #hx-cv { width: 100%; height: 100%; display: block; }
 
   .status-bar-float {
-    position: absolute; top: 12px; left: 14px;
-    background: rgba(10, 14, 34, 0.86); border: 1.5px solid rgba(255, 112, 88, 0.65); border-left: 6px solid var(--coral);
-    border-radius: 14px; padding: 7px 14px; display: flex; align-items: center; gap: 14px;
+    position: absolute; top: 10px; left: 12px;
+    background: rgba(10, 14, 34, 0.88); border: 1.5px solid rgba(255, 112, 88, 0.65); border-left: 6px solid var(--coral);
+    border-radius: 14px; padding: 6px 13px; display: flex; align-items: center; gap: 14px;
     font-family: var(--mono); font-size: 10.5px; font-weight: 800; backdrop-filter: blur(8px);
   }
   .led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 5px; box-shadow: 0 0 8px currentColor; }
+  .stage-stepper .st-chip { white-space: nowrap; padding: 3px 7px; font-size: 9.5px; }
+  .mission-title-text { white-space: nowrap; flex-shrink: 0; font-size: 13px !important; }
+  .lcars-header-right { gap: 4px; }
+  .hud-pill { padding: 3px 7px; font-size: 10px; }
 
   .plant-hud {
-    position: absolute; top: 12px; right: 14px;
-    background: linear-gradient(160deg, rgba(42, 18, 28, 0.92), rgba(10, 14, 34, 0.94));
+    position: absolute; top: 10px; right: 12px;
+    background: linear-gradient(160deg, rgba(36, 18, 28, 0.92), rgba(10, 14, 34, 0.94));
     border: 2px solid var(--coral); border-right: 7px solid var(--gold);
-    border-radius: 16px; padding: 9px 14px; font-family: var(--mono); font-size: 11px;
-    display: flex; flex-direction: column; gap: 4px; min-width: 245px;
+    border-radius: 14px; padding: 8px 13px; font-family: var(--mono); font-size: 11px;
+    display: flex; flex-direction: column; gap: 3px; min-width: 245px;
   }
 
   .console {
     background:
-      radial-gradient(circle at 12% 0%, rgba(255, 112, 88, 0.16), transparent 38%),
-      radial-gradient(circle at 88% 0%, rgba(56, 214, 255, 0.14), transparent 38%),
-      linear-gradient(180deg, #1a2244 0%, #0b1126 100%);
+      radial-gradient(circle at 12% 0%, rgba(255, 112, 88, 0.14), transparent 38%),
+      radial-gradient(circle at 88% 0%, rgba(56, 214, 255, 0.12), transparent 38%),
+      linear-gradient(180deg, #162040 0%, #0a1024 100%);
     border-top: 3px solid var(--coral);
-    padding: 10px 12px; display: grid; grid-template-columns: 300px 1fr 455px; gap: 12px; min-height: 0;
+    padding: 10px 12px; display: grid; grid-template-columns: 295px 1fr 460px; gap: 12px; min-height: 0;
   }
   .comms-bay { background: linear-gradient(180deg, rgba(16,22,46,0.95), rgba(7,12,28,0.98)); border: 1.5px solid rgba(255,112,88,0.5); border-left: 8px solid var(--coral); border-radius: 18px 10px 18px 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
   .comms-bay.mentor-active { border-color: rgba(255,170,51,0.75); border-left-color: var(--amber); }
   .comms-hdr { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; font-weight: 900; color: var(--coral); }
   .comms-bay.mentor-active .comms-hdr { color: var(--gold); }
-  #wave-cv { width: 100%; height: 42px; background: #080d1d; border: 1.5px solid rgba(255,112,88,0.32); border-radius: 10px; }
-  .comms-msg { font-size: 12px; line-height: 1.42; color: #e8f1ff; flex: 1; overflow-y: auto; }
+  #wave-cv { width: 100%; height: 38px; background: #080d1d; border: 1.5px solid rgba(255,112,88,0.32); border-radius: 10px; }
+  .comms-msg { font-size: 12.5px; line-height: 1.44; color: #e8f1ff; flex: 1; overflow-y: auto; }
   .comms-msg b { color: var(--gold); }
 
-  .work-bay { background: linear-gradient(180deg, rgba(24,32,64,0.94), rgba(12,18,40,0.98)); border: 1.5px solid rgba(255,170,51,0.48); border-top: 4px solid var(--amber); border-radius: 14px; padding: 10px 13px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-  .bay-hdr { display: flex; justify-content: space-between; border-bottom: 1.5px solid rgba(255,170,51,0.3); padding-bottom: 5px; font-family: var(--display); font-size: 12px; font-weight: 900; color: var(--gold); }
+  .work-bay { background: linear-gradient(180deg, rgba(20,28,56,0.95), rgba(10,16,36,0.98)); border: 1.5px solid rgba(255,170,51,0.48); border-top: 4px solid var(--amber); border-radius: 14px; padding: 10px 13px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .bay-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid rgba(255,170,51,0.3); padding-bottom: 5px; font-family: var(--display); font-size: 12.5px; font-weight: 900; color: var(--gold); }
   .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ctrl-card { background: rgba(8,15,34,0.84); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--coral); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-card { background: rgba(8,15,34,0.88); border: 1.5px solid rgba(110,165,255,0.28); border-left: 4px solid var(--coral); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
   .ctrl-card.cool { border-left-color: var(--cyan); }
-  .ctrl-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #fff; }
+  .ctrl-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #fff; }
   .ctrl-top span { font-family: var(--mono); color: var(--gold); font-size: 10.5px; }
-  .btn-row { display: flex; gap: 5px; }
+  .btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .lpr-box {
+    background: rgba(7, 14, 32, 0.9); border: 1.5px solid rgba(56, 214, 255, 0.5);
+    border-radius: 12px; padding: 10px 13px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .diag-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 
   .scope-bay { background: linear-gradient(180deg, rgba(10,22,42,0.96), rgba(6,13,26,0.98)); border: 1.5px solid rgba(46,232,165,0.52); border-right: 8px solid var(--teal); border-radius: 10px 18px 10px 18px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
   .scope-hdr { display: flex; justify-content: space-between; align-items: center; }
-  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 9.5px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+  .s-tab { background: #13223e; border: 1.5px solid rgba(110,165,255,0.3); color: #a7bede; font-family: var(--mono); font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
   .s-tab.active { background: linear-gradient(135deg, var(--teal), #0f9e6e); border-color: #a6ffe0; color: #032217; }
   #scope-cv { flex: 1; width: 100%; min-height: 0; background: #041214; border: 1.5px solid rgba(46,232,165,0.45); border-radius: 10px; display: block; }
   .tele-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
   .tele-cell { background: rgba(11,20,42,0.9); border: 1px solid rgba(255,170,51,0.32); border-radius: 8px; padding: 4px 8px; }
-  .tele-cell span { display: block; color: var(--amber); font-size: 8.5px; font-weight: 800; }
+  .tele-cell span { display: block; color: var(--amber); font-size: 9px; font-weight: 800; }
   .tele-cell strong { font-size: 11px; color: #fff; }
 
-  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.85); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
+  .overlay { position: absolute; inset: 0; background: rgba(5,10,26,0.86); display: flex; align-items: center; justify-content: center; z-index: 30; backdrop-filter: blur(7px); }
   .overlay.hidden { display: none; }
-  .modal { width: min(690px, 92%); background: radial-gradient(circle at 80% 15%, rgba(255,112,88,0.2), transparent 45%), linear-gradient(165deg, #24224a 0%, #0d1228 100%); border: 2.5px solid var(--coral); border-left: 10px solid var(--amber); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
-  .modal h2 { font-family: var(--display); font-size: 28px; color: #fff; margin: 6px 0; }
+  .modal { width: min(710px, 92%); background: radial-gradient(circle at 80% 15%, rgba(255,112,88,0.18), transparent 45%), linear-gradient(165deg, #222048 0%, #0c1228 100%); border: 2.5px solid var(--coral); border-left: 10px solid var(--amber); border-radius: 24px 12px 24px 12px; padding: 24px 28px; text-align: center; box-shadow: 0 28px 75px rgba(0,0,0,0.88); }
+  .modal h2 { font-family: var(--display); font-size: 27px; color: #fff; margin: 6px 0; }
   .modal h2 span { color: var(--gold); }
-  .modal p { font-size: 13.5px; color: #d5e3fa; line-height: 1.5; margin-bottom: 16px; }
+  .modal p { font-size: 14px; color: #d5e3fa; line-height: 1.55; margin-bottom: 16px; }
   .pillar-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; text-align: left; }
-  .pillar { background: rgba(7,13,30,0.78); border: 1.5px solid rgba(255,170,51,0.35); border-top: 4px solid var(--coral); border-radius: 12px; padding: 10px; font-size: 11.5px; color: #dbe7fb; }
+  .pillar { background: rgba(7,13,30,0.82); border: 1.5px solid rgba(255,170,51,0.35); border-top: 4px solid var(--coral); border-radius: 12px; padding: 11px; font-size: 12px; line-height: 1.45; color: #dbe7fb; }
   .pillar:nth-child(2) { border-top-color: var(--cyan); }
   .pillar:nth-child(3) { border-top-color: var(--teal); }
-  .pillar strong { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-bottom: 4px; }
+  .pillar strong { display: block; font-family: var(--mono); font-size: 11px; color: var(--gold); margin-bottom: 4px; }
 </style>
 </head>
 <body>
@@ -82,19 +93,20 @@
     <div class="lcars-header-mid">
       <div class="mission-title-block">
         <div class="lcars-stripe"></div>
-        <div class="mission-title-text">CHEMICAL HEAT EXCHANGER — <span>TAFEL, LPR &amp; O₂ MASS TRANSPORT</span></div>
+        <div class="mission-title-text">HEAT <span>EXCHANGER</span></div>
       </div>
       <div class="stage-stepper">
-        <span class="st-chip active" id="step-1">1. TAFEL &amp; DIFFUSION</span>
-        <span class="st-chip" id="step-2">2. FLOW / INHIBITOR TUNE</span>
-        <span class="st-chip" id="step-3">3. PEAK REACTOR SURGE</span>
+        <span class="st-chip active" id="step-1">1. LPR SWEEP</span>
+        <span class="st-chip" id="step-2">2. BUDGET FIX</span>
+        <span class="st-chip" id="step-3">3. 30s SURGE</span>
       </div>
     </div>
     <div class="lcars-header-right">
-      <div class="hud-pill"><span>COOLING</span><strong id="hud-q" style="color:var(--cyan);">72%</strong></div>
-      <div class="hud-pill"><span>TUBE WALL</span><strong id="hud-wall" style="color:var(--teal);">100%</strong></div>
+      <div class="hud-pill"><span>DUTY</span><strong id="hud-q" style="color:var(--cyan);">72%</strong></div>
+      <div class="hud-pill"><span>CAPEX</span><strong id="hud-cap" style="color:var(--gold);">$0/$240k</strong></div>
+      <div class="hud-pill"><span>WALL</span><strong id="hud-wall" style="color:var(--teal);">100%</strong></div>
       <button class="lcars-btn coral" id="btn-time" onclick="toggleTime()" title="Slow surge to 0.1x (Press T)">⏱ 1.0×</button>
-      <button class="lcars-btn" onclick="CorrVHSTV.open('mixed')" title="Visit Prof. Locke's Classroom & Reference Lab">🏫 CLASSROOM</button>
+      <button class="lcars-btn" onclick="CorrVHSTV.open('area')" title="Visit Prof. Locke's Classroom & Reference Lab">🏫 CLASSROOM</button>
       <button class="lcars-btn cyan" id="btn-voice" onclick="toggleVoice()">VOICE: ON</button>
       <button class="lcars-btn teal" id="btn-audio" onclick="toggleAudio()">AUDIO: ON</button>
     </div>
@@ -103,28 +115,28 @@
   <div class="viewport">
     <canvas id="hx-cv" width="1280" height="460"></canvas>
     <div class="status-bar-float">
-      <span><i class="led" id="led-ctrl" style="background:#ffaa33;color:#ffaa33;"></i>MASS-TRANSPORT O₂</span>
-      <span><i class="led" id="led-eros" style="background:#2ee8a5;color:#2ee8a5;"></i>EROSION LIMIT</span>
+      <span><i class="led" id="led-ctrl" style="background:#ffaa33;color:#ffaa33;"></i>O<sub>2</sub> DIFFUSION</span>
+      <span><i class="led" id="led-eros" style="background:#2ee8a5;color:#2ee8a5;"></i>Cu<sub>2</sub>O FILM</span>
       <span><i class="led" id="led-duty" style="background:#ff7058;color:#ff7058;"></i>DUTY ≥ 85%</span>
     </div>
     <div class="plant-hud">
-      <div style="color:var(--gold);font-weight:900;" id="ph-mode">PROCESS LOOP // STEADY STATE</div>
-      <div id="ph-flow">Cooling Flow: 2.0 m/s · O₂: 8.0 ppm</div>
-      <div id="ph-rp" style="color:var(--teal);font-weight:900;">LPR R_p: — Ω·cm²</div>
-      <div id="ph-time" style="color:#dbe7fb;">TARGET: Q ≥ 85% &amp; CR &lt; 0.15 mm/yr</div>
+      <div style="color:var(--gold);font-weight:900;" id="ph-mode">STAGE 1 // BASELINE LPR SWEEP</div>
+      <div id="ph-flow">Flow: 2.0 m/s · O<sub>2</sub>: 8.0 ppm</div>
+      <div id="ph-rp" style="color:var(--teal);font-weight:900;">LPR R<sub>p</sub>: sweep to measure</div>
+      <div id="ph-time" style="color:#dbe7fb;">GOAL: Q ≥ 85%, CR ≤ 0.15, ≤ $240k</div>
     </div>
 
     <div class="overlay" id="ov-start">
       <div class="modal">
         <div style="font-family:var(--mono);font-size:11px;color:var(--coral);font-weight:900;letter-spacing:0.12em;">CORROSION OPS // McCAFFERTY CH. 4–5 · DENNY JONES CH. 3</div>
         <h2>MISSION 02: <span>HEAT EXCHANGER</span></h2>
-        <p>Keep this shell-and-tube reactor cooler above <b>85% thermal duty</b> while slashing copper-alloy tube corrosion below <b>0.15 mm/yr</b>! Watch how flow velocity raises <b>O₂ limiting diffusion current (i<sub>L</sub>)</b> and triggers <b>erosion-corrosion</b> when shear strips the protective Cu₂O film!</p>
+        <p>Hot reactor coolant runs across the <b>shell side</b> while oxygenated seawater cools the inside of <b>copper-alloy tubes</b>. Measure the corrosion rate with a hands-on <b>Stern-Geary LPR sweep</b>, engineer a fix under a <b>$240k budget</b>, and survive a live reactor heat and oxygen surge.</p>
         <div class="pillar-row">
-          <div class="pillar"><strong>1. EVANS &amp; TAFEL SLOPES</strong>Watch anodic (βa) and cathodic (βc) Tafel lines intersect at (E<sub>corr</sub>, i<sub>corr</sub>)—and see vertical O₂ diffusion limiting current i<sub>L</sub>!</div>
-          <div class="pillar"><strong>2. VELOCITY TRADE-OFF</strong>Higher coolant flow boosts heat transfer, yet thins the boundary layer and rips Cu₂O off above critical velocity!</div>
-          <div class="pillar"><strong>3. STERN-GEARY LPR</strong>Use real-time Linear Polarization Resistance (R_p = B / i<sub>corr</sub>) to verify inhibitor &amp; deaeration performance!</div>
+          <div class="pillar"><strong>1. MEASURE LPR FIRST</strong>Sweep ±20 mV around E<sub>corr</sub> yourself to measure polarization resistance R<sub>p</sub> and diagnose what controls the corrosion rate.</div>
+          <div class="pillar"><strong>2. BOUNDARY LAYER &amp; SHEAR</strong>Watch the 200× tube-wall inset: faster flow thins the O<sub>2</sub> diffusion layer δ (raising i<sub>L</sub>) and rips off Cu<sub>2</sub>O above v<sub>crit</sub>.</div>
+          <div class="pillar"><strong>3. REAL BUDGET TRADE-OFFS</strong>You can't buy every upgrade. Combine tube alloy, vacuum deaeration, FeSO<sub>4</sub> film reinforcement, and flow control under $240k.</div>
         </div>
-        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ START EXCHANGER TELEMETRY</button>
+        <button class="cta-glow" style="font-size:15px;padding:12px 32px;" onclick="beginMission()">▶ OPEN EXCHANGER CUTAWAY</button>
       </div>
     </div>
 
@@ -137,10 +149,10 @@
     <div class="comms-bay" id="comms-bay">
       <div class="comms-hdr">
         <span id="comms-speaker">CORR-COMP // PLANT AI</span>
-        <span id="comms-state" style="color:var(--teal);">af_alloy</span>
+        <span id="comms-state" style="color:var(--teal);">LAB VOICE</span>
       </div>
-      <canvas id="wave-cv" width="270" height="42"></canvas>
-      <div class="comms-msg" id="comms-msg">Shell-and-tube heat exchanger online. Observe the vertical O₂ diffusion-limiting line (i<sub>L</sub>) on the Tafel/Evans scope as you adjust coolant flow and deaeration!</div>
+      <canvas id="wave-cv" width="270" height="38"></canvas>
+      <div class="comms-msg" id="comms-msg">Shell-and-tube reactor cooler online. Start by sweeping ±20 mV around E<sub>corr</sub> to measure the baseline polarization resistance R<sub>p</sub>.</div>
       <div style="display:flex;gap:6px;border-top:1px solid rgba(255,112,88,0.28);padding-top:7px;">
         <button class="tactile-btn" style="flex:1;" onclick="setScope('tafel')">TAFEL / EVANS</button>
         <button class="tactile-btn" style="flex:1;" onclick="setScope('lpr')">STERN-GEARY LPR</button>
@@ -152,26 +164,26 @@
     <div class="scope-bay">
       <div class="scope-hdr">
         <div style="display:flex;gap:5px;">
-          <button class="s-tab active" id="st-tafel" onclick="setScope('tafel')">TAFEL / EVANS (i<sub>L</sub> DIFFUSION)</button>
-          <button class="s-tab" id="st-lpr" onclick="setScope('lpr')">STERN-GEARY LPR (R_p)</button>
+          <button class="s-tab" id="st-tafel" onclick="setScope('tafel')">TAFEL / EVANS (i<sub>L</sub>)</button>
+          <button class="s-tab active" id="st-lpr" onclick="setScope('lpr')">STERN-GEARY LPR (R<sub>p</sub>)</button>
         </div>
-        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">βa / βc / i<sub>L</sub></span>
+        <span style="font-family:var(--mono);font-size:10px;font-weight:900;color:var(--gold);">β<sub>a</sub> / β<sub>c</sub> / i<sub>L</sub></span>
       </div>
-      <canvas id="scope-cv" width="435" height="175"></canvas>
       <div class="tele-row">
         <div class="tele-cell"><span>E<sub>corr</sub> / i<sub>corr</sub></span><strong id="tl-ei">—</strong></div>
         <div class="tele-cell"><span>CORR. RATE</span><strong id="tl-cr">—</strong></div>
         <div class="tele-cell"><span>CONTROL MODE</span><strong id="tl-mode">—</strong></div>
       </div>
+      <canvas id="scope-cv" width="445" height="178"></canvas>
     </div>
   </div>
 </div>
 
-<script src="../shared/audio_engine.js?v=4"></script>
-<script src="../shared/curriculum.js"></script>
+<script src="../shared/audio_engine.js?v=5"></script>
+<script src="../shared/curriculum.js?v=2"></script>
 <script src="../shared/fx_engine.js"></script>
 <script src="../shared/vhs_tv.js?v=4"></script>
 <script src="../shared/feedback_widget.js?v=3"></script>
-<script src="engine.js"></script>
+<script src="engine.js?v=3"></script>
 </body>
 </html>
