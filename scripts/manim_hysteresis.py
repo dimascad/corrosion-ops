@@ -57,11 +57,16 @@ class CPPHysteresisExplainer(Scene):
         epit_dot = Dot(pt(-5.8, 0.55), color=ORANGE_A, radius=0.095)
         epit_lbl = MathTex(r"E_{\text{pit}}", font_size=24, color=ORANGE_A).next_to(epit_dot, UL, buff=0.10)
 
-        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), Create(ecorr_line), Write(ecorr_lbl), run_time=1.6)
-        self.play(Create(fwd_curve), FadeIn(epit_dot), Write(epit_lbl), run_time=2.4)
-        self.wait(1.0)
+        # Synchronized to paced Anthony Qwen3-TTS beats (total ~43.59s):
+        # Beat 1 (0.00 - 5.11s): Title (1.4s) + Axes & E_corr (1.8s) + pause (1.9s)
+        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), Create(ecorr_line), Write(ecorr_lbl), run_time=1.8)
+        self.wait(1.9)
 
-        # PART 1: POSITIVE HYSTERESIS
+        # Beat 2 (5.11 - 13.83s): Forward scan + breakdown at E_pit + absorb pause
+        self.play(Create(fwd_curve), FadeIn(epit_dot), Write(epit_lbl), run_time=3.4)
+        self.wait(5.3)
+
+        # PART 1: POSITIVE HYSTERESIS (Beats 3 & 4: 13.83 - 30.19s)
         pos_pts = [
             pt(-2.5, 0.86),
             pt(-2.8, 0.48),
@@ -80,10 +85,10 @@ class CPPHysteresisExplainer(Scene):
             Text("• E_rp < E_corr  →  PITS GROW!", font_size=18, weight=BOLD, color=GOLD_HI).shift(DOWN * 1.3),
         ).move_to(RIGHT * 3.9 + DOWN * 0.25)
 
-        self.play(Create(pos_rev), FadeIn(erp_pos_dot), Write(erp_pos_lbl), FadeIn(card_pos, shift=LEFT * 0.3), run_time=2.8)
-        self.wait(4.6)
+        self.play(Create(pos_rev), FadeIn(erp_pos_dot), Write(erp_pos_lbl), FadeIn(card_pos, shift=LEFT * 0.3), run_time=3.8)
+        self.wait(12.6)
 
-        # PART 2: MORPH TO NEGATIVE HYSTERESIS
+        # PART 2: MORPH TO NEGATIVE HYSTERESIS (Beat 5: 30.19 - 43.59s + quiet hold)
         neg_pts = [
             pt(-2.5, 0.86),
             pt(-4.6, 0.72),
@@ -107,6 +112,6 @@ class CPPHysteresisExplainer(Scene):
             Transform(erp_pos_dot, erp_neg_dot),
             Transform(erp_pos_lbl, erp_neg_lbl),
             FadeTransform(card_pos, card_neg),
-            run_time=2.8
+            run_time=3.8
         )
-        self.wait(6.0)
+        self.wait(10.0)

@@ -39,7 +39,7 @@ MENTOR_CLIPS = {
     "m01_win": ("Awesome job stabilizing the bridge! You nailed the half reactions, checked Faraday mass loss, and kept both steel and aluminum safely inside their pour-bay windows!", 1.06),
     "m02_erosion_trap": ("Whoa, erosion corrosion! You just blew past that alloy's critical velocity! High fluid shear is literally ripping the protective copper oxide film right off the tube walls!", 1.05),
     "m02_win": ("Boom! Exchanger dialed in! You kept reactor cooling above eighty five percent, dropped oxygen diffusion on the Toffel plot, and stayed safely under critical velocity!", 1.06),
-    "m06_scc_trap": ("Watch that microscope! In seventy seventy five T six, continuous precipitates along the grain boundaries let chloride cracks race right through! Overage to T seventy three and add shot peening!", 1.05),
+    "m06_scc_trap": ("Watch that microscope! In seventy seventy five T six, continuous precipitates along the grain boundaries let chloride cracks race right through! Over-age to T seventy three and add shot peening!", 1.05),
     "m06_win": ("Fantastic work! You broke the stress corrosion cracking triad, arrested that grain boundary crack, and cleared the wing spar through a three point two G salt storm!", 1.05),
     "m08_h2s_trap": ("Alert, sulfide stress cracking! Hot hydrogen sulfide at the hydrothermal vent is pumping atomic hydrogen straight into the hull and slashing K eye S C C! Upgrade to titanium grade twelve and ceramic barrier!", 1.05),
     "m08_win": ("Incredible! Europa hydrothermal bio-sample secured! Surviving radiolytic oxygen under the ice and acidic hydrogen sulfide at the seafloor, that is master-level corrosion engineering!", 1.06),

@@ -315,6 +315,7 @@
   // INPUT HANDLERS: WASD / CLICK-TO-FLY / DRAG DIRECTLY ON PLOTS!
   // ---------------------------------------------------------------------------
   window.addEventListener("keydown", e => {
+    if (window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const k = e.key.toLowerCase();
     G.keys[k] = true;
     if (k === " ") { G.holdScan = true; e.preventDefault(); }
@@ -323,6 +324,7 @@
     if (k === "e") G.biasV = Math.min(1.4, G.biasV + 0.05);
   });
   window.addEventListener("keyup", e => {
+    if (window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     const k = e.key.toLowerCase();
     G.keys[k] = false;
     if (k === " ") G.holdScan = false;
@@ -417,6 +419,8 @@
   }
 
   function update(rawDt) {
+    // Pause Cryobot simulation cleanly whenever Feedback modal or VHS Classroom is open!
+    if (window.__CORR_MODAL_OPEN__) return;
     // ⏱ TIME DILATION: 0.1× slow-mo lets students pause & think calmly on the plots!
     const dt = (G.timeDilated && !G.exploding) ? rawDt * 0.1 : rawDt;
     G.time += dt;

@@ -14,7 +14,10 @@
   const W = subCv.width, H = subCv.height;
   const fx = CorrFX.create();
   window.toggleTime = () => fx.toggleTime("btn-time");
-  window.addEventListener("keydown", e => { if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time"); });
+  window.addEventListener("keydown", e => {
+    if (window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+    if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time");
+  });
   const SCE_SHIFT = -0.241; // E(SCE) = E(SHE) - 0.241
 
   // Load painterly underwater trench art
@@ -525,7 +528,7 @@
   });
 
   window.addEventListener("keydown", e => {
-    if (!M.started || M.stage < 2) return;
+    if (!M.started || M.stage < 2 || window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
     if (e.key.toLowerCase() === "q") { setSternPot(Math.max(-0.65, M.stern.potV - 0.04)); renderWorkBay(); }
     if (e.key.toLowerCase() === "e") { setSternPot(Math.min(0.80, M.stern.potV + 0.04)); renderWorkBay(); }
   });

@@ -14,7 +14,10 @@
   const W = bCv.width, H = bCv.height;
   const fx = CorrFX.create();
   window.toggleTime = () => fx.toggleTime("btn-time");
-  window.addEventListener("keydown", e => { if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time"); });
+  window.addEventListener("keydown", e => {
+    if (window.__CORR_MODAL_OPEN__ || (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+    if (e.key.toLowerCase() === "t") fx.toggleTime("btn-time");
+  });
 
   const bgImg = new Image();
   let bgReady = false;

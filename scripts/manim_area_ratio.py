@@ -135,18 +135,27 @@ class AreaRatioLogShift(Scene):
 
         shift_arrow = always_redraw(make_arrow)
 
-        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), run_time=1.3)
-        self.play(FadeIn(anode_box), FadeIn(anode_lbl), FadeIn(cathode_box), FadeIn(cathode_lbl), run_time=1.0)
+        # Synchronized to paced Anthony Qwen3-TTS beats (total ~39.74s):
+        # Beat 1 (0.0 - 5.83s): Intro title + axes + plates + initial 1:1 Evans curves
+        self.play(Create(axes), FadeIn(x_ticks), FadeIn(y_ticks), Write(x_lbl), Write(y_lbl), run_time=1.4)
+        self.play(FadeIn(anode_box), FadeIn(anode_lbl), FadeIn(cathode_box), FadeIn(cathode_lbl), run_time=1.1)
         self.play(Create(anodic_line), FadeIn(anodic_tag), Create(cath_ref), Create(cath_live), FadeIn(cath_tag), FadeIn(inter_dot), FadeIn(inter_tag), run_time=1.6)
-        self.play(Write(eq1), run_time=1.2)
-        self.play(FadeIn(eq2, shift=DOWN * 0.18), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=1.4)
-        self.wait(0.8)
+        self.wait(0.45)
 
-        self.play(ratio_tracker.animate.set_value(10.0), run_time=3.2, rate_func=smooth)
-        self.wait(1.4)
+        # Beat 2 (5.83 - 12.27s): Total current I_c = i_c * A_c + quiet absorb hold
+        self.play(Write(eq1), run_time=1.6)
+        self.wait(4.8)
 
-        self.play(ratio_tracker.animate.set_value(100.0), run_time=3.4, rate_func=smooth)
+        # Beat 3 (12.27 - 20.80s): Logarithm law log10(I_c) = log10(i_c) + log10(A_c) + quiet hold
+        self.play(FadeIn(eq2, shift=DOWN * 0.18), FadeIn(shift_readout), FadeIn(shift_arrow), run_time=1.8)
+        self.wait(6.7)
 
+        # Beat 4 (20.80 - 30.18s): Bronze flange grows 1x -> 10x (+1.0 decade right!) + hold
+        self.play(ratio_tracker.animate.set_value(10.0), run_time=4.4, rate_func=smooth)
+        self.wait(5.0)
+
+        # Beat 5 (30.18 - 39.74s): Scale to 100x (+2.0 decades right -> ~12x faster dissolution!) + teaching hold
+        self.play(ratio_tracker.animate.set_value(100.0), run_time=4.2, rate_func=smooth)
         takeaway = Text("100× Cathode Area  →  +2.0 Decades Right  →  ~12× Faster Bolt Dissolution!", font_size=21, weight=BOLD, color=ORANGE_A).to_edge(DOWN, buff=0.20)
-        self.play(FadeIn(takeaway, shift=UP * 0.2), run_time=0.9)
-        self.wait(3.8)
+        self.play(FadeIn(takeaway, shift=UP * 0.2), run_time=1.1)
+        self.wait(4.6)

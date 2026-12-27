@@ -289,14 +289,23 @@
     fab.onclick = () => {
       document.getElementById("fb-sec-lbl").textContent = detectSection();
       bd.classList.add("show");
+      window.__CORR_MODAL_OPEN__ = true;
       if (window.CorrAudio) CorrAudio.sfxOpenPanel();
     };
     const closeFn = () => {
       bd.classList.remove("show");
+      window.__CORR_MODAL_OPEN__ = false;
       if (window.CorrAudio) CorrAudio.sfxClosePanel();
     };
     document.getElementById("fb-close").onclick = closeFn;
     bd.addEventListener("click", e => { if (e.target === bd) closeFn(); });
+    // Prevent Spacebar, T, WASD, Q/E typing inside the feedback box from firing ANY game shortcut or beep!
+    ["keydown", "keyup", "keypress"].forEach(evName => {
+      bd.addEventListener(evName, e => {
+        if (evName === "keydown" && e.key === "Escape") { closeFn(); return; }
+        e.stopPropagation();
+      });
+    });
 
     bd.querySelectorAll(".fb-chip").forEach(btn => {
       btn.onclick = () => {

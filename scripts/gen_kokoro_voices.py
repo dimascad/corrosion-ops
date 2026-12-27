@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate CORR-COMP computer voice clips using local Kokoro ONNX (af_alloy) with verified IPA overrides."""
+"""Generate CORR-COMP computer voice clips using local Kokoro ONNX (af_bella — warm & expressive) with verified IPA overrides."""
 import sys
 from pathlib import Path
 import soundfile as sf
@@ -47,9 +47,9 @@ def main():
         ph = kokoro.tokenizer.phonemize(text, lang="en-us")
         for old, new in IPA_OVERRIDES:
             ph = ph.replace(old, new)
-        samples, sr = kokoro.create(ph, voice="af_alloy", speed=1.03, is_phonemes=True)
+        samples, sr = kokoro.create(ph, voice="af_bella", speed=1.01, is_phonemes=True)
         sf.write(out, samples, sr)
-        print(f"[Kokoro af_alloy IPA] {out.name} ({len(samples)/sr:.2f}s)")
+        print(f"[Kokoro af_bella IPA] {out.name} ({len(samples)/sr:.2f}s)")
 
 if __name__ == "__main__":
     main()

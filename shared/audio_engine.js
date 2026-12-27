@@ -90,7 +90,7 @@ window.CorrAudio = (function () {
     if (isSpeaking) speakingAmp = 0.35 + Math.random() * 0.65;
     else speakingAmp *= 0.82;
 
-    if (!enabled || warnCooldown > 0 || !tel) return;
+    if (!enabled || warnCooldown > 0 || !tel || window.__CORR_MODAL_OPEN__) return;
     if (tel.pitting > 0.45) {
       playCue("highWarn", 0.46);
       warnCooldown = 4.2;
