@@ -1,0 +1,160 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Application: Corrosion Ops Feedback Dropbox
+//   (static GitHub Pages educational corrosion engineering game:
+//    https://dimascad.github.io/corrosion-ops/)
+//
+// Access Pattern:
+//   - Write-only public feedback dropbox: testers and Prof. Locke submit
+//     feedback without signing in (unauthenticated create only).
+//   - All client reads (get/list), updates, and deletes are strictly denied.
+//   - Project owner (Anthony) reads and triages submissions locally via
+//     Firebase CLI / Admin SDK credentials, which bypass Security Rules.
+//
+// Collection: /feedback/{feedbackId}
+// Document ID: Auto-generated ID or client-supplied sync ID
+// Subcollections: None allowed (default deny)
+// Fields (exact required set; no extraneous or omitted fields allowed):
+//   - section:    string    (required, 1..120 chars, non-blank)  - Mission/page section label
+//   - part:       string    (required, enum of 6 feedback areas)  - Target feedback category
+//   - rating:     int       (required, integer 1..5)              - 1-to-5 star rating
+//   - who:        string    (required, 1..80 chars, non-blank)    - Submitter display name
+//   - msg:        string    (required, 1..4000 chars, non-blank)  - Feedback message body
+//   - url:        string    (required, 0..500 chars)              - Page URL at submission time
+//   - clientTime: string    (required, 0..64 chars)               - Client-local timestamp string
+//   - createdAt:  timestamp (required, must equal request.time)   - Server timestamp (immutable)
+//   - status:     string    (required, must equal 'new')          - Initial triage state
+//   - source:     string    (required, 'widget' | 'local_sync')   - Submission origin channel
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated Firebase user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the resource by document ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field (if present) matches the caller on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        (isAuthenticated() && request.resource.data.uid == request.auth.uid);
+    }
+
+    // Verify uid field (if present) is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Verify the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Verify the incoming document contains all required fields
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Verify the incoming document matches the exact required key set
+    function hasExactFields(fields) {
+      return hasOnlyAllowedFields(fields) && hasRequiredFields(fields);
+    }
+
+    // Validate string type and inclusive length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate non-blank string with inclusive length bounds
+    function validNonBlankString(field, minLen, maxLen) {
+      return validStringLength(field, minLen, maxLen) &&
+        request.resource.data[field].trim().size() >= 1;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidFeedbackPart(part) {
+      return part is string && part in [
+        'Art & Animation',
+        'Electrochemistry Plots',
+        'Voices & Audio',
+        'Gameplay & Controls',
+        'Layout / Bug',
+        'New Mission Idea'
+      ];
+    }
+
+    function isValidFeedbackSource(source) {
+      return source is string && source in ['widget', 'local_sync'];
+    }
+
+    function isValidFeedback(data) {
+      let allowedFields = [
+        'section',
+        'part',
+        'rating',
+        'who',
+        'msg',
+        'url',
+        'clientTime',
+        'createdAt',
+        'status',
+        'source'
+      ];
+
+      return hasExactFields(allowedFields) &&
+        validNonBlankString('section', 1, 120) &&
+        isValidFeedbackPart(data.part) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        validNonBlankString('who', 1, 80) &&
+        validNonBlankString('msg', 1, 4000) &&
+        validStringLength('url', 0, 500) &&
+        validStringLength('clientTime', 0, 64) &&
+        data.createdAt is timestamp && data.createdAt == request.time &&
+        data.status is string && data.status == 'new' &&
+        isValidFeedbackSource(data.source);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Write-only public feedback dropbox:
+    // - Unauthenticated creates are allowed only when every field passes
+    //   strict schema, enum, type, size, and server-timestamp validation.
+    // - All client reads, updates, and deletes are unconditionally denied
+    //   to protect submitter privacy (e.g., names/notes) and prevent tampering.
+    match /feedback/{feedbackId} {
+      allow create: if isValidFeedback(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+    // Explicitly deny access to all other collections and subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

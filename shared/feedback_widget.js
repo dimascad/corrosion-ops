@@ -1,13 +1,51 @@
 // =============================================================================
-// CORROSION OPS // Built-In Per-Mission Feedback Portal Widget
+// CORROSION OPS // Built-In Per-Mission Feedback Portal Widget (Firestore Live!)
 // Auto-mounts on every page so family, testers & Prof. Locke can send pinpoint
-// critique via 1-Click Copy (Text/iMessage), Email, or GitHub Issue!
+// critique straight into Anthony's Cloud Firestore inbox (zero login needed!),
+// plus automatic one-time sync of any locally saved critiques from localStorage!
 // =============================================================================
 
 (function () {
   const REPO_URL = "https://github.com/dimascad/corrosion-ops";
   const FEEDBACK_EMAIL = "anthony.d.dimascio.jr@gmail.com";
   const STORE_KEY = "corrosion_ops_feedback_log_v1";
+  const SYNCED_KEY = "corrosion_ops_feedback_synced_v1";
+
+  const ALLOWED_PARTS = [
+    "Art & Animation",
+    "Electrochemistry Plots",
+    "Voices & Audio",
+    "Gameplay & Controls",
+    "Layout / Bug",
+    "New Mission Idea"
+  ];
+
+  // Official Firebase Web App config (corrosion-ops-feedback / corrosion-feedback)
+  const FIREBASE_CONFIG = {
+    projectId: "corrosion-ops-feedback",
+    appId: "1:695370506710:web:e6c03260ff23eefa4ac477",
+    storageBucket: "corrosion-ops-feedback.firebasestorage.app",
+    apiKey: "AIzaSyBNkYQlcXjww19V6ZZrkOsQ03vtajtNogE",
+    authDomain: "corrosion-ops-feedback.firebaseapp.com",
+    messagingSenderId: "695370506710",
+    measurementId: "G-ER9WN25NRP"
+  };
+  const FIRESTORE_DB_ID = "feedback-db";
+
+  let fsClientPromise = null;
+  function getFirestoreClient() {
+    if (fsClientPromise) return fsClientPromise;
+    fsClientPromise = (async () => {
+      const [{ initializeApp, getApps }, { getFirestore, collection, addDoc, serverTimestamp }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js")
+      ]);
+      const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
+      const db = getFirestore(app, FIRESTORE_DB_ID);
+      return { db, collection, addDoc, serverTimestamp };
+    })();
+    return fsClientPromise;
+  }
 
   function detectSection() {
     const p = window.location.pathname;
@@ -116,11 +154,75 @@
     };
   }
 
+  function entryFingerprint(p) {
+    return `${p.time || ""}|${p.section || ""}|${(p.msg || "").slice(0, 80)}`;
+  }
+
+  function getSyncedSet() {
+    try { return new Set(JSON.parse(localStorage.getItem(SYNCED_KEY) || "[]")); }
+    catch (_) { return new Set(); }
+  }
+
+  function markSynced(fp) {
+    try {
+      const s = getSyncedSet();
+      s.add(fp);
+      localStorage.setItem(SYNCED_KEY, JSON.stringify([...s].slice(-100)));
+    } catch (_) {}
+  }
+
   function saveLocal(p) {
     try {
       const arr = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
       arr.unshift(p);
       localStorage.setItem(STORE_KEY, JSON.stringify(arr.slice(0, 50)));
+    } catch (_) {}
+  }
+
+  async function submitToFirestore(p, source = "widget") {
+    const msg = String(p.msg || "").trim().slice(0, 4000);
+    if (!msg) return false;
+    const { db, collection, addDoc, serverTimestamp } = await getFirestoreClient();
+    const docData = {
+      section: String(p.section || detectSection()).trim().slice(0, 120) || "Corrosion Ops",
+      part: ALLOWED_PARTS.includes(p.part) ? p.part : "Gameplay & Controls",
+      rating: Math.max(1, Math.min(5, Math.round(Number(p.rating) || 4))),
+      who: String(p.who || "Family / Tester").trim().slice(0, 80) || "Family / Tester",
+      msg,
+      url: String(p.url || window.location.href).slice(0, 500),
+      clientTime: String(p.time || new Date().toLocaleString()).slice(0, 64),
+      createdAt: serverTimestamp(),
+      status: "new",
+      source: source === "local_sync" ? "local_sync" : "widget"
+    };
+    await addDoc(collection(db, "feedback"), docData);
+    markSynced(entryFingerprint(p));
+    return true;
+  }
+
+  // Auto-upload any earlier locally-saved critiques from before Firestore went live!
+  async function syncPendingLocalFeedback(fabEl) {
+    try {
+      const arr = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      if (!Array.isArray(arr) || !arr.length) return;
+      const synced = getSyncedSet();
+      let count = 0;
+      for (const item of arr) {
+        if (!item || !String(item.msg || "").trim()) continue;
+        const fp = entryFingerprint(item);
+        if (synced.has(fp)) continue;
+        try {
+          await submitToFirestore(item, "local_sync");
+          count++;
+        } catch (_) {
+          // Will retry on next page load if offline
+          break;
+        }
+      }
+      if (count > 0 && fabEl) {
+        fabEl.textContent = `💬 FEEDBACK (✓ ${count} SYNCED)`;
+        setTimeout(() => { fabEl.textContent = "💬 FEEDBACK"; }, 5000);
+      }
     } catch (_) {}
   }
 
@@ -144,10 +246,12 @@
     fab.title = "Share critique or ideas on this specific part of Corrosion Ops";
     document.body.appendChild(fab);
 
+    // Gently sync any previously-saved localStorage critiques right into Firestore!
+    setTimeout(() => syncPendingLocalFeedback(fab), 900);
+
     const bd = document.createElement("div");
     bd.className = "fb-backdrop";
     bd.id = "fb-backdrop";
-    const parts = ["Art & Animation", "Electrochemistry Plots", "Voices & Audio", "Gameplay & Controls", "Layout / Bug", "New Mission Idea"];
 
     bd.innerHTML = `
       <div class="fb-card">
@@ -160,7 +264,7 @@
         </div>
 
         <div class="fb-chips" id="fb-chips">
-          ${parts.map(p => `<button class="fb-chip ${p === part ? 'active' : ''}" data-p="${p}">${p}</button>`).join("")}
+          ${ALLOWED_PARTS.map(p => `<button class="fb-chip ${p === part ? 'active' : ''}" data-p="${p}">${p}</button>`).join("")}
         </div>
 
         <div class="fb-stars" id="fb-stars">
@@ -171,7 +275,7 @@
         <input class="fb-input" id="fb-name" placeholder="Your name (optional — e.g. Mom, Dad, Prof. Locke)" />
         <textarea class="fb-area" id="fb-text" placeholder="What felt fun, confusing, mispronounced, hard to see, or awesome on this screen?"></textarea>
 
-        <button class="fb-send-primary" id="fb-direct">🚀 SEND DIRECTLY TO ANTHONY (NO LOGIN NEEDED)</button>
+        <button class="fb-send-primary" id="fb-direct">🚀 SEND DIRECTLY TO ANTHONY (INSTANT CLOUD INBOX)</button>
         <div class="fb-actions">
           <button class="fb-btn mail" id="fb-mail">✉ MAIL APP</button>
           <button class="fb-btn gh"   id="fb-gh">🐙 GITHUB ISSUE</button>
@@ -220,33 +324,37 @@
       saveLocal(p);
       const btn = document.getElementById("fb-direct");
       btn.disabled = true;
-      btn.textContent = "SENDING TO ANTHONY...";
+      btn.textContent = "SAVING TO CLOUD INBOX...";
       try {
-        const res = await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({
-            _subject: `[Corrosion Ops Feedback] ${p.section} — ${p.part} (${p.stars})`,
-            _template: "table",
-            Section: p.section,
-            Part: p.part,
-            Rating: `${p.stars} (${p.rating}/5)`,
-            From: p.who,
-            Notes: p.msg,
-            Page: p.url
-          })
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        await submitToFirestore(p, "widget");
         toast.style.color = "#2ee8a5";
-        toast.textContent = "✓ Sent straight to Anthony's email! Thank you!";
+        toast.textContent = "✓ Saved straight to Anthony's live Firebase inbox! Thank you!";
         document.getElementById("fb-text").value = "";
         if (window.CorrAudio) CorrAudio.sfxDone();
-      } catch (_) {
-        toast.style.color = "#ffd166";
-        toast.textContent = "Direct send unavailable offline — use Mail App or Copy Text below!";
+      } catch (err) {
+        // Fallback to FormSubmit email if Firestore unreachable
+        try {
+          const res = await fetch(`https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({
+              _subject: `[Corrosion Ops Feedback] ${p.section} — ${p.part} (${p.stars})`,
+              Section: p.section, Part: p.part, Rating: `${p.stars} (${p.rating}/5)`,
+              From: p.who, Notes: p.msg, Page: p.url
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          toast.style.color = "#2ee8a5";
+          toast.textContent = "✓ Sent via backup email! Thank you!";
+          document.getElementById("fb-text").value = "";
+          if (window.CorrAudio) CorrAudio.sfxDone();
+        } catch (_) {
+          toast.style.color = "#ffd166";
+          toast.textContent = "Saved locally — will auto-sync when online (or use Copy Text below)!";
+        }
       } finally {
         btn.disabled = false;
-        btn.textContent = "🚀 SEND DIRECTLY TO ANTHONY (NO LOGIN NEEDED)";
+        btn.textContent = "🚀 SEND DIRECTLY TO ANTHONY (INSTANT CLOUD INBOX)";
       }
     };
 
