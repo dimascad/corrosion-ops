@@ -43,6 +43,13 @@ window.CorrVHSTV = (function () {
   // Interactive Galvanic Couple state
   let galvA = "Carbon Steel";
   let galvB = "Al-Bronze";
+  let sharpSpin = 0;       // crank sharpener remaining animation (sec)
+  let sharpAngle = 0;      // crank handle angle
+  let sharpCount = 0;
+  let sharpShavings = [];
+  let chalkColor = "#f8fafc";
+  let chalkDrawing = false;
+  let chalkLast = null;
 
   // Authentic classroom mechanical foley audio (NO Star Trek sci-fi beeps in the classroom!)
   const FOLEY = {
@@ -50,7 +57,9 @@ window.CorrVHSTV = (function () {
     crtOn:     `${BASE}/assets/sfx/crt_on.mp3`,
     cartRoll:  `${BASE}/assets/sfx/cart_roll.mp3`,
     globeSpin: `${BASE}/assets/sfx/globe_spin.mp3`,
-    tap:       `${BASE}/assets/sfx/prop_tap.mp3`
+    tap:       `${BASE}/assets/sfx/prop_tap.mp3`,
+    sharpener: `${BASE}/assets/sfx/pencil_sharpener.mp3`,
+    chalkWipe: `${BASE}/assets/sfx/chalk_wipe.mp3`
   };
   function playFoley(key, vol = 0.55) {
     if (window.CorrAudio && !CorrAudio.isEnabled()) return;
@@ -96,7 +105,7 @@ window.CorrVHSTV = (function () {
       code: "TAPE 01",
       label: "Area Ratio & Logarithm Shift",
       subHtml: "log I = log i + log A",
-      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=4`
+      mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=5`
     },
     hyst: {
       code: "TAPE 02",
@@ -278,6 +287,25 @@ window.CorrVHSTV = (function () {
         border-radius: 50%; pointer-events: none;
         box-shadow: 0 2px 6px rgba(0,0,0,0.38);
       }
+      #ohio-flag-cv, #sharpener-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+      }
+      .chalk-board-wrap {
+        background: #234734;
+        border: 8px solid #7c5230;
+        border-radius: 10px;
+        box-shadow: inset 0 0 36px rgba(0,0,0,0.45), 0 12px 30px rgba(0,0,0,0.6);
+        overflow: hidden;
+        position: relative;
+      }
+      #chalk-cv {
+        width: 100%; height: 390px; display: block; cursor: crosshair; touch-action: none;
+      }
+      .chalk-swatch {
+        width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+        border: 2.5px solid rgba(255,255,255,0.4); transition: transform 0.12s;
+      }
+      .chalk-swatch.active { border-color: #ffd166; transform: scale(1.18); box-shadow: 0 0 10px #ffd166; }
 
       /* FLOOR-LOCKED PERSPECTIVE ROLLING CART INSIDE 16:9 PROP LAYER!
          transform-origin: 50% 100% anchors the bottom of the caster wheels directly to the floor! */
@@ -545,6 +573,19 @@ window.CorrVHSTV = (function () {
             <canvas id="wall-clock-cv" width="140" height="140"></canvas>
             <span class="c-tip">🕒 Live Local Time</span>
           </div>
+          <div class="c-hotspot" style="left:33.8%;top:22.4%;width:32.3%;height:25.2%;" onclick="CorrVHSTV._openChalkboard()">
+            <span class="c-tip">🖍 Interactive Chalkboard</span>
+          </div>
+          <div class="c-hotspot" style="left:60.0%;top:9.5%;width:7.2%;height:11.6%;" onclick="CorrVHSTV._clickOhioFlag()">
+            <canvas id="ohio-flag-cv" width="180" height="140"></canvas>
+            <span class="prop-ping"></span>
+            <span class="c-tip">🚩 Ohio Burgee Flag</span>
+          </div>
+          <div class="c-hotspot" style="left:30.6%;top:36.2%;width:3.2%;height:7.6%;" onclick="CorrVHSTV._clickSharpener()">
+            <canvas id="sharpener-cv" width="110" height="140"></canvas>
+            <span class="prop-ping"></span>
+            <span class="c-tip">✏️ Crank Pencil Sharpener</span>
+          </div>
           <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;" onclick="CorrVHSTV._clickGlobe()">
             <canvas id="globe-spin-cv" width="140" height="140"></canvas>
             <span class="prop-ping"></span>
@@ -613,6 +654,7 @@ window.CorrVHSTV = (function () {
             <button class="v-btn" id="vm-lab" onclick="CorrVHSTV.setMode('lab')">🧪 Try It Live</button>
             <button class="v-btn" onclick="CorrVHSTV._openProp('periodic')">⚛️ Periodic Table</button>
             <button class="v-btn" onclick="CorrVHSTV._openProp('galvanic')">⚡ Galvanic Series</button>
+            <button class="v-btn" onclick="CorrVHSTV._openChalkboard()">🖍 Chalkboard</button>
           </div>
         </div>
         <div class="vhs-lab-bar" id="vhs-lab-bar"></div>
@@ -1033,8 +1075,10 @@ window.CorrVHSTV = (function () {
       drawGlobe3D();
     }
 
-    // 3b. Live Real-Time Classroom Wall Clock (exact user local timezone!)
+    // 3b. Live Real-Time Classroom Wall Clock + Waving Ohio Flag + Crank Sharpener!
     drawWallClock();
+    drawOhioFlag(nowMs / 1000);
+    drawSharpener(dt);
 
     // 4. CRT Snow Static flicker on tape insert
     const scv = document.getElementById("vhs-static-cv");
@@ -1199,6 +1243,188 @@ window.CorrVHSTV = (function () {
     ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2); ctx.fill();
   }
 
+  function drawOhioFlag(sec) {
+    const c = document.getElementById("ohio-flag-cv");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Wall bracket & wooden staff tilted gently right
+    ctx.strokeStyle = "#8a5a32"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(16, h - 10); ctx.lineTo(36, 16); ctx.stroke();
+    ctx.fillStyle = "#d4a03a";
+    ctx.beginPath(); ctx.arc(36, 15, 5, 0, Math.PI * 2); ctx.fill();
+
+    // Swallowtail Ohio Burgee geometry with gentle breeze wave!
+    const wave = Math.sin(sec * 2.1) * 3.0;
+    const x0 = 34, y0 = 22, fw = 128, fh = 84;
+    const notchX = x0 + fw * 0.78;
+    const midY = y0 + fh / 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + fw, y0 + 10 + wave);
+    ctx.lineTo(notchX, midY + wave * 0.6);
+    ctx.lineTo(x0 + fw, y0 + fh - 10 + wave);
+    ctx.lineTo(x0, y0 + fh);
+    ctx.closePath();
+    ctx.clip();
+
+    // 5 alternating scarlet (#bb0000) & white stripes
+    const sh = fh / 5;
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#ba0c2f" : "#f8fafc";
+      ctx.fillRect(x0, y0 + i * sh, fw + 6, sh + 1);
+    }
+
+    // Blue hoist triangle
+    ctx.fillStyle = "#002868";
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + fw * 0.56, midY + wave * 0.35);
+    ctx.lineTo(x0, y0 + fh);
+    ctx.closePath();
+    ctx.fill();
+
+    // Iconic white-ringed red "O" (Buckeye / Ohio!) + cluster of stars
+    const ox = x0 + 26, oy = midY + wave * 0.2;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(ox, oy, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ba0c2f";
+    ctx.beginPath(); ctx.arc(ox, oy, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(ox + Math.cos(a) * 19, oy + Math.sin(a) * 18, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Crisp dark outline around swallowtail silhouette
+    ctx.strokeStyle = "rgba(15,23,42,0.45)"; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + fw, y0 + 10 + wave);
+    ctx.lineTo(notchX, midY + wave * 0.6);
+    ctx.lineTo(x0 + fw, y0 + fh - 10 + wave);
+    ctx.lineTo(x0, y0 + fh);
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  function drawSharpener(dt) {
+    const c = document.getElementById("sharpener-cv");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+
+    if (sharpSpin > 0) {
+      sharpSpin = Math.max(0, sharpSpin - dt);
+      sharpAngle += dt * 19.0;
+      if (Math.random() < 0.6) {
+        sharpShavings.push({ x: 42 + (Math.random() - 0.5) * 18, y: 84, vx: (Math.random() - 0.5) * 28, vy: 36 + Math.random() * 28, life: 0.7 });
+      }
+    }
+    for (let i = sharpShavings.length - 1; i >= 0; i--) {
+      const p = sharpShavings[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
+      if (p.life <= 0) sharpShavings.splice(i, 1);
+    }
+
+    // Wall mount plate
+    ctx.fillStyle = "#475569";
+    ctx.beginPath(); ctx.roundRect(12, 34, 14, 54, 4); ctx.fill();
+
+    // Classic gray cast-metal vacuum/crank housing
+    const bodyG = ctx.createLinearGradient(22, 32, 22, 88);
+    bodyG.addColorStop(0, "#cbd5e1");
+    bodyG.addColorStop(0.5, "#94a3b8");
+    bodyG.addColorStop(1, "#475569");
+    ctx.fillStyle = bodyG;
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(22, 34, 52, 52, [6, 22, 22, 6]); ctx.fill(); ctx.stroke();
+
+    // Clear shavings drawer seam
+    ctx.strokeStyle = "rgba(30,41,59,0.5)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(40, 35); ctx.lineTo(40, 85); ctx.stroke();
+
+    // Yellow #2 pencil inserted while sharpening!
+    if (sharpSpin > 0) {
+      const vib = Math.sin(sharpAngle * 2.5) * 1.6;
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(68, 55 + vib, 38, 10);
+      ctx.fillStyle = "#f472b6"; // pink eraser
+      ctx.fillRect(101, 55 + vib, 7, 10);
+    }
+
+    // Spinning silver crank arm & black knob!
+    const hx = 46, hy = 60;
+    const kx = hx + Math.cos(sharpAngle) * 20;
+    const ky = hy + Math.sin(sharpAngle) * 24;
+    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath(); ctx.arc(kx, ky, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Falling cedar wood shavings
+    sharpShavings.forEach(p => {
+      ctx.fillStyle = `rgba(217, 155, 78, ${Math.max(0, p.life / 0.7).toFixed(2)})`;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 4, 2, p.life * 6, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function initChalkboardCanvas() {
+    const cv = document.getElementById("chalk-cv");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const drawBg = () => {
+      const g = ctx.createRadialGradient(cv.width * 0.35, cv.height * 0.3, 40, cv.width * 0.5, cv.height * 0.5, cv.width * 0.75);
+      g.addColorStop(0, "#2b5740");
+      g.addColorStop(1, "#1a3829");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    };
+    drawBg();
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.font = "bold 20px Georgia, serif";
+    ctx.fillText("MSE 5951 — Sketch your corrosion equations & diagrams here!", 28, 42);
+
+    const pt = ev => {
+      const r = cv.getBoundingClientRect();
+      return { x: (ev.clientX - r.left) * (cv.width / r.width), y: (ev.clientY - r.top) * (cv.height / r.height) };
+    };
+    const drawChalkStroke = (a, b) => {
+      ctx.save();
+      ctx.strokeStyle = chalkColor;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.82;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      // Subtle chalk dust grain
+      ctx.fillStyle = chalkColor;
+      for (let i = 0; i < 6; i++) {
+        const t = Math.random();
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(a.x + (b.x - a.x) * t + (Math.random() - 0.5) * 6, a.y + (b.y - a.y) * t + (Math.random() - 0.5) * 6, 1.8, 1.8);
+      }
+      ctx.restore();
+    };
+
+    cv.onpointerdown = ev => { chalkDrawing = true; chalkLast = pt(ev); cv.setPointerCapture(ev.pointerId); };
+    cv.onpointermove = ev => {
+      if (!chalkDrawing || !chalkLast) return;
+      const cur = pt(ev);
+      drawChalkStroke(chalkLast, cur);
+      chalkLast = cur;
+    };
+    cv.onpointerup = () => { chalkDrawing = false; chalkLast = null; };
+    cv.onpointercancel = () => { chalkDrawing = false; chalkLast = null; };
+    cv._clearBoard = () => { drawBg(); };
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     const q = new URLSearchParams(window.location.search).get("vhs");
     if (q && TAPES[q]) setTimeout(() => openTV(q), 120);
@@ -1231,6 +1457,119 @@ window.CorrVHSTV = (function () {
       if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
       startRollTo(cartParked ? 0.0 : 1.0, 0, 1400);
       document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ Roll Cart Forward" : "↕ Park Cart Back";
+    },
+    _clickOhioFlag() {
+      playFoley("tap", 0.5);
+      const st = window.CorrCurriculum ? CorrCurriculum.load() : { completions: {} };
+      const mastered = Object.values(st.completions || {}).filter(c => c && c.passed).length;
+      const gt = document.getElementById("globe-toast");
+      if (gt) {
+        gt.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:15px;color:#ffd166;">🚩 Ohio — Capital of Corrosion Engineering</strong>
+            <button style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;" onclick="document.getElementById('globe-toast').classList.remove('show')">✕</button>
+          </div>
+          <div style="font-size:12.5px;color:#ff7058;font-weight:800;margin-bottom:6px;">The Only Non-Rectangular U.S. State Flag (Swallowtail Burgee)</div>
+          <div style="font-size:13px;line-height:1.5;color:#e2e8f0;margin-bottom:8px;">Home to OSU's <b>Fontana Corrosion Center</b> in Columbus, <b>Wright-Patterson AFB</b> aerospace forensics in Dayton, <b>Lake Erie</b> bridges &amp; coasters, and <b>NASA Glenn</b> in Cleveland (testing Venus acid clouds &amp; outer-solar-system hardware!).</div>
+          <div style="font-size:12px;color:#2ee8a5;font-weight:800;">Buckeye Mastery Stickers Earned: ${mastered}</div>
+        `;
+        gt.classList.add("show");
+      }
+    },
+    _clickSharpener() {
+      sharpSpin = 1.65;
+      sharpCount++;
+      playFoley("sharpener", 0.62);
+      const gt = document.getElementById("globe-toast");
+      if (gt) {
+        gt.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:15px;color:#ffd166;">✏️ Wall-Mounted Crank Sharpener (#${sharpCount})</strong>
+            <button style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;" onclick="document.getElementById('globe-toast').classList.remove('show')">✕</button>
+          </div>
+          <div style="font-size:12.5px;color:#38d6ff;font-weight:700;margin-bottom:6px;">Freshly Sharpened #2 Pencil · Helical Tool-Steel Burrs</div>
+          <div style="font-size:13px;line-height:1.5;color:#e2e8f0;">Those spiral cutters are <b>hardened high-carbon tool steel</b> (HRC ~62) so they stay razor-sharp — unlike stainless steel, they lack 11%+ Cr, so dry indoor air and graphite/wood oils are all that keep them from rusting!</div>
+        `;
+        gt.classList.add("show");
+      }
+    },
+    _openChalkboard() {
+      playFoley("tap", 0.5);
+      const bg = document.getElementById("prop-modal-bg");
+      const titleEl = document.getElementById("prop-modal-title");
+      const bodyEl = document.getElementById("prop-modal-body");
+      if (!bg || !bodyEl) return;
+      if (titleEl) titleEl.innerHTML = "🖍 Interactive Classroom Chalkboard — Sketch Equations &amp; Diagrams";
+      bodyEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:12px;color:#cfe2ff;font-weight:700;">CHALK:</span>
+            <button class="chalk-swatch active" style="background:#f8fafc;" onclick="CorrVHSTV._setChalk('#f8fafc', this)" title="White Chalk"></button>
+            <button class="chalk-swatch" style="background:#ffd166;" onclick="CorrVHSTV._setChalk('#ffd166', this)" title="Gold Chalk"></button>
+            <button class="chalk-swatch" style="background:#ff7058;" onclick="CorrVHSTV._setChalk('#ff7058', this)" title="Scarlet Chalk"></button>
+            <button class="chalk-swatch" style="background:#59c8ff;" onclick="CorrVHSTV._setChalk('#59c8ff', this)" title="Blue Chalk"></button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="v-btn" onclick="CorrVHSTV._stampChalk('evans')">+ Evans Axes</button>
+            <button class="v-btn" onclick="CorrVHSTV._stampChalk('pourbaix')">+ Pourbaix (a &amp; b)</button>
+            <button class="v-btn" onclick="CorrVHSTV._stampChalk('faraday')">+ Faraday Law</button>
+            <button class="v-btn amber" onclick="CorrVHSTV._eraseChalk()">🧽 Felt Eraser</button>
+          </div>
+        </div>
+        <div class="chalk-board-wrap">
+          <canvas id="chalk-cv" width="840" height="390"></canvas>
+        </div>
+      `;
+      bg.classList.add("show");
+      chalkColor = "#f8fafc";
+      initChalkboardCanvas();
+    },
+    _setChalk(col, btn) {
+      chalkColor = col;
+      document.querySelectorAll(".chalk-swatch").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      playFoley("tap", 0.35);
+    },
+    _eraseChalk() {
+      const cv = document.getElementById("chalk-cv");
+      if (cv && cv._clearBoard) cv._clearBoard();
+      playFoley("chalkWipe", 0.55);
+    },
+    _stampChalk(kind) {
+      const cv = document.getElementById("chalk-cv");
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      playFoley("tap", 0.45);
+      ctx.save();
+      ctx.strokeStyle = "rgba(248,250,252,0.85)";
+      ctx.fillStyle = "rgba(255,209,102,0.92)";
+      ctx.lineWidth = 2.5;
+      ctx.font = "bold 17px Georgia, serif";
+      if (kind === "evans") {
+        ctx.beginPath(); ctx.moveTo(90, 80); ctx.lineTo(90, 320); ctx.lineTo(430, 320); ctx.stroke();
+        ctx.fillText("E (V)", 40, 95); ctx.fillText("log₁₀(I)", 375, 348);
+        ctx.strokeStyle = "#ff9b54"; ctx.beginPath(); ctx.moveTo(115, 290); ctx.lineTo(390, 130); ctx.stroke();
+        ctx.strokeStyle = "#59c8ff"; ctx.beginPath(); ctx.moveTo(115, 115); ctx.lineTo(390, 275); ctx.stroke();
+        ctx.fillStyle = "#ffd166"; ctx.fillText("Anode (Fe → Fe²⁺ + 2e⁻)", 250, 125);
+        ctx.fillStyle = "#7be6ff"; ctx.fillText("Cathode (O₂ + 2H₂O + 4e⁻ → 4OH⁻)", 140, 298);
+      } else if (kind === "pourbaix") {
+        ctx.beginPath(); ctx.moveTo(90, 80); ctx.lineTo(90, 320); ctx.lineTo(440, 320); ctx.stroke();
+        ctx.fillText("E (V SHE)", 22, 95); ctx.fillText("pH (0 → 14)", 340, 348);
+        ctx.setLineDash([7, 5]); ctx.strokeStyle = "#7be6ff";
+        ctx.beginPath(); ctx.moveTo(95, 115); ctx.lineTo(425, 215); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(95, 210); ctx.lineTo(425, 310); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillText("Line (b): O₂ / H₂O  (slope -59 mV/pH)", 150, 130);
+        ctx.fillText("Line (a): H⁺ / H₂   (slope -59 mV/pH)", 150, 295);
+      } else if (kind === "faraday") {
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 19px Georgia, serif";
+        ctx.fillText("Faraday:  m = (I · t · M) / (n · F)", 455, 125);
+        ctx.fillStyle = "#ffd166"; ctx.font = "bold 18px Georgia, serif";
+        ctx.fillText("Product Rule:  log(I) = log(i) + log(A)", 455, 178);
+        ctx.fillStyle = "#7be6ff"; ctx.font = "bold 18px Georgia, serif";
+        ctx.fillText("Stern-Geary LPR:  R_p = B / i_corr", 455, 230);
+      }
+      ctx.restore();
     },
     _clickClock() {
       playFoley("tap", 0.5);

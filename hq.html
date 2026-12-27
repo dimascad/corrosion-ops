@@ -142,14 +142,14 @@
     background:
       radial-gradient(circle at 100% 0%, rgba(199, 138, 255, 0.14), transparent 45%),
       linear-gradient(180deg, #162347 0%, #0b1228 100%);
-    padding: 11px 14px 52px;
-    display: flex; flex-direction: column; gap: 8px;
+    padding: 9px 13px 48px;
+    display: flex; flex-direction: column; gap: 6px;
     overflow-y: auto;
   }
 
   .dossier-frame {
     position: relative;
-    height: 132px;
+    height: 98px;
     border-radius: 18px 8px 18px 8px;
     overflow: hidden;
     border: 2.5px solid var(--amber);
@@ -303,9 +303,9 @@
         <div class="lcars-stripe"></div>
         <div class="mission-title-text">CORROSION OPS // <span>SOLAR SYSTEM</span></div>
       </div>
-      <div class="hud-pill">
-        <span>MASTERY</span>
-        <strong id="hq-mastery">0 / 2 LIVE MISSIONS</strong>
+      <div class="hud-pill" style="border-color:rgba(186,12,47,0.75);">
+        <span id="hq-rank" style="color:#ff8a9b;">OSU MSE LAB TECH</span>
+        <strong id="hq-mastery">0 BUCKEYE STICKERS</strong>
       </div>
     </div>
 
@@ -410,9 +410,9 @@
   </section>
 </div>
 
-<script src="shared/audio_engine.js?v=5"></script>
-<script src="shared/curriculum.js?v=2"></script>
-<script src="shared/vhs_tv.js?v=5"></script>
+<script src="shared/audio_engine.js?v=7"></script>
+<script src="shared/curriculum.js?v=3"></script>
+<script src="shared/vhs_tv.js?v=6"></script>
 <script src="shared/feedback_widget.js?v=3"></script>
 <script>
 (function () {
@@ -449,9 +449,10 @@
 
   function updateMasteryBadge() {
     const st = CorrCurriculum.load();
-    const live = CorrCurriculum.MISSIONS.filter(m => m.playable);
-    const done = live.filter(m => st.completions[m.id] && st.completions[m.id].passed).length;
-    document.getElementById("hq-mastery").textContent = `${done} / ${live.length} LIVE MISSIONS`;
+    const rk = CorrCurriculum.getRank(st);
+    const rkEl = document.getElementById("hq-rank");
+    if (rkEl) rkEl.textContent = rk.title.toUpperCase();
+    document.getElementById("hq-mastery").textContent = `${rk.count} / ${CorrCurriculum.MISSIONS.length} BUCKEYES`;
   }
 
   function renderBeacons() {
@@ -473,7 +474,7 @@
       };
       div.innerHTML = `
         <div class="beacon-orb" style="background:radial-gradient(circle at 35% 30%, #ffffff, ${m.color} 68%);">
-          ${done ? "★" : m.code}
+          ${done ? CorrCurriculum.buckeyeStickerSVG(true, m.code, 26) : m.code}
         </div>
         <div class="beacon-tag">
           ${m.playable ? '<span class="live-dot"></span>' : ''}${m.title}
@@ -504,9 +505,22 @@
       </div>
 
       <div class="dossier-head">
+        <div style="font-family:var(--mono);font-size:9.5px;font-weight:900;color:#ff8a9b;letter-spacing:0.08em;margin-bottom:2px;">${m.actLabel || "OHIO → SOLAR SYSTEM"}</div>
         <h2>${m.title}</h2>
         <div class="dossier-sub">${m.subtitle}</div>
         <div class="dossier-chap">${m.chapters}</div>
+      </div>
+
+      ${m.story ? `<div style="background:rgba(186,12,47,0.14);border:1px solid rgba(255,138,155,0.42);border-left:5px solid #ba0c2f;border-radius:10px;padding:7px 10px;font-size:11.5px;line-height:1.4;color:#f4e9ec;">${m.story}</div>` : ""}
+
+      <div style="background:rgba(7,13,30,0.72);border:1px solid rgba(46,232,165,0.28);border-radius:10px;padding:6px 9px;">
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--teal);font-weight:900;margin-bottom:4px;">
+          <span>BUCKEYE MASTERY STICKERS (OHIO → EARTH → SOLAR SYSTEM)</span>
+          <span>${Object.values(st.completions || {}).filter(c => c && c.passed).length} / ${CorrCurriculum.MISSIONS.length}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:3px;">
+          ${CorrCurriculum.MISSIONS.map(x => CorrCurriculum.buckeyeStickerSVG(Boolean(st.completions[x.id] && st.completions[x.id].passed), x.code, 21)).join("")}
+        </div>
       </div>
 
       <div class="lcars-box">

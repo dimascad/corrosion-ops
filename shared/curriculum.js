@@ -10,6 +10,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m01",
       code: "M01",
+      act: 1,
+      actLabel: "ACT I · BUCKEYE STATE (OHIO)",
+      story: "DISPATCH — OHIO RIVER CROSSING: Apex Cut-Corners Corp brushed one thin coat over road-salt bridge pilings and mixed aluminum conduit right next to rebar. Columbus HQ is up first.",
       chapters: "McCafferty Ch. 1–3 · Jones Ch. 1–2",
       title: "Coastal Suspension Bridge",
       subtitle: "Half-Reactions, Faraday's Law & Amphoteric Pourbaix Balance",
@@ -30,6 +33,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m02",
       code: "M02",
+      act: 1,
+      actLabel: "ACT I · BUCKEYE STATE (OHIO)",
+      story: "DISPATCH — OHIO VALLEY PLANT: Cut-Corners cranked cooling velocity past v<sub>crit</sub> to meet quota, stripping the Cu<sub>2</sub>O film right off the brass heat-exchanger tubes.",
       chapters: "McCafferty Ch. 4–5 · Jones Ch. 3",
       title: "Chemical Heat Exchanger",
       subtitle: "Mixed-Potential Theory, Evans/Tafel Extrapolation & LPR",
@@ -49,6 +55,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m03",
       code: "M03",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — GULF SHELF BOP: Cut-Corners painted the carbon steel bolts and left the massive stainless manifold bare — textbook 100:1 galvanic pinhole disaster.",
       chapters: "McCafferty Ch. 6 · Jones Ch. 6",
       title: "Offshore Oil Rig & BOP",
       subtitle: "Galvanic Series, Cathode/Anode Area Ratios & Electrolyte IR Drop",
@@ -68,6 +77,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m04",
       code: "M04",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — ABYSSAL TRENCH: Research Vessel Nernst needs Fontana Lab clearance across 3 zones before diving 420 meters into hot chloride vents.",
       chapters: "McCafferty Ch. 7–8 · Jones Ch. 4, 7",
       title: "RV Nernst Submersible",
       subtitle: "Passivity, Active-Passive Tightrope & Cyclic Pitting Hysteresis",
@@ -88,6 +100,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m05",
       code: "M05",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — SUBSEA TRUNKLINE: Stray DC traction currents and coating holidays are eating through a 120 km gas pipeline. Size the ICCP rectifier bed without H<sub>2</sub> disbondment.",
       chapters: "McCafferty Ch. 9 · Jones Ch. 13",
       title: "Trans-Oceanic Pipeline",
       subtitle: "SACP & ICCP Attenuation, Reference Electrodes & H₂ Overprotection",
@@ -107,6 +122,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m06",
       code: "M06",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — WRIGHT-PATTERSON AFB (DAYTON, OH): Coastal patrol aircraft shows suspicious grain-boundary echoes in its 7075-T6 wing spar. Break the SCC triad before flight.",
       chapters: "McCafferty Ch. 10 · Jones Ch. 8–9",
       title: "Aircraft Wing Spar",
       subtitle: "Stress Corrosion Cracking (SCC), K<sub>ISCC</sub> & Corrosion Fatigue",
@@ -126,6 +144,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m07",
       code: "M07",
+      act: 3,
+      actLabel: "ACT III · NASA GLENN → SOLAR SYSTEM",
+      story: "DISPATCH — NASA GLENN (CLEVELAND, OH): Re-entry shroud oxidizes rapidly at 1,100 °C. Verify Pilling-Bedworth ratio (1 < PBR < 2) and parabolic scale growth before orbital launch.",
       chapters: "McCafferty Ch. 11–12 · Jones Ch. 12",
       title: "Orbital Thermal Shield",
       subtitle: "High-Temperature Oxidation, Pilling-Bedworth Ratio & Parabolic Growth",
@@ -145,6 +166,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m08",
       code: "M08",
+      act: 3,
+      actLabel: "ACT III · NASA GLENN → SOLAR SYSTEM",
+      story: "DISPATCH — NASA GLENN / JOVIAN MISSION: \"Wait, it's all Ohio?\" Always has been. Pilot Ohio's Cryobot from Europa's radiolytic O<sub>2</sub> ice into acidic H<sub>2</sub>S hydrothermal chimneys.",
       chapters: "Capstone Synthesis · All Chapters",
       title: "Europa Cryobot Probe",
       subtitle: "Radiolytic O₂ Brine, Hydrothermal Plumes & Multi-Alloy Survival",
@@ -164,6 +188,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m09",
       code: "M09",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — OFF-THE-BOOKS FIELD DETOUR: Apex Cut-Corners locked our investigator in a coastal pump-house cell before the audit! Flip Faraday's Law backwards and sever the bar before 6:00 AM.",
       chapters: "Bonus Lab · Reverse Faraday & Area Ratio",
       title: "Electrochemical Escape",
       subtitle: "Weaponize Faraday's Law, Polarity & Reverse Pinhole Kerf on a Jail Bar!",
@@ -183,6 +210,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m10",
       code: "M10",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — FONTANA LAB TRIBUTE (DAYTON / CARRIER DECK): Flight-line urea + Cl⁻ splash at a plating scratch is driving atomic H into 1950 MPa landing gear steel. Prevent touchdown fracture.",
       chapters: "Fontana Lab Tribute · Ultra-High-Strength HE",
       title: "Jet Landing Gear (Urea HE)",
       subtitle: "Flight-Line Urea/Cl⁻ Splash, 300M vs AerMet 100 & LHE Zn-Ni Bake-Out",
@@ -202,6 +232,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m11",
       code: "M11",
+      act: 2,
+      actLabel: "ACT II · COAST-TO-COAST & DEEP SEA",
+      story: "DISPATCH — NORTH ATLANTIC (3,800 m): Anaerobic sulfate-reducing bacteria and Halomonas rusticles are consuming 1912 high-sulfur wrought steel hull plates.",
       chapters: "Special Case · MIC & Biofilms",
       title: "RMS Titanic Rusticles",
       subtitle: "Microbiologically Influenced Corrosion (Halomonas & SRB) at 3,800m",
@@ -220,6 +253,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m12",
       code: "M12",
+      act: 1,
+      actLabel: "ACT I · BUCKEYE STATE (OHIO)",
+      story: "DISPATCH — LAKE ERIE PENINSULA (SANDUSKY, OH): Lakefront salt mist and trapped water inside tubular roller-coaster welds are accelerating cyclic corrosion fatigue before opening weekend!",
       chapters: "Special Case · Corrosion Fatigue",
       title: "Coastal Roller Coaster",
       subtitle: "Cyclic da/dN vs ΔK Fatigue & Hidden Crevices in Lakefront Track Welds",
@@ -238,6 +274,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m13",
       code: "M13",
+      act: 3,
+      actLabel: "ACT III · NASA GLENN → SOLAR SYSTEM",
+      story: "DISPATCH — SATURN / ENCELADUS: Cut-Corners proposed lightweight 7075-Al for Saturn's alkaline pH 10.5 Na<sub>2</sub>CO<sub>3</sub> geyser plumes — catch the amphoteric AlO<sub>2</sub>⁻ trap!",
       chapters: "Solar System · Alkaline Ocean World",
       title: "Enceladus Geyser Probe",
       subtitle: "Saturn's Alkaline pH 10 Na₂CO₃ Cryovolcanic Plumes (Amphoteric Trap!)",
@@ -256,6 +295,9 @@ window.CorrCurriculum = (function () {
     {
       id: "m14",
       code: "M14",
+      act: 3,
+      actLabel: "ACT III · NASA GLENN → SOLAR SYSTEM",
+      story: "DISPATCH — NASA GLENN GEER CHAMBER (CLEVELAND → VENUS): Qualify a buoyant aerobot gondola against 85% H<sub>2</sub>SO<sub>4</sub> cloud droplets at 52 km altitude.",
       chapters: "Solar System · Concentrated Acid Clouds",
       title: "Venus H₂SO₄ Aerobot",
       subtitle: "Concentrated Sulfuric-Acid Droplet Passivity at 52 km Cloud Altitude",
@@ -269,6 +311,28 @@ window.CorrCurriculum = (function () {
       tools: ["Isocorrosion Chart (% H₂SO₄ vs T)", "Anodic Passivation Window", "PTFE / Ta / Au Cladding"],
       outcomes: [
         "LO B8: Navigate the concentrated-vs-dilute H₂SO₄ passivity cliff on stainless & tantalum."
+      ]
+    },
+    {
+      id: "b01",
+      code: "B01",
+      act: 1,
+      actLabel: "ACT I · BUCKEYE STATE (OHIO)",
+      story: "BONUS LAB — COLUMBUS LAB SNACK BREAK: Buckeye peanut-butter chocolate & candy pack sucrose into molar crevices! Compare ceramic enamel acid leaching (pH 5.5 vs 4.5) against metallic MIC.",
+      chapters: "Bonus Lab · Ceramics vs. Metallic MIC",
+      title: "Buckeye Candy & Teeth",
+      subtitle: "Oral Biofilm Acid Crevices, Flossing & Hydroxyapatite → Fluorapatite",
+      system: "Human Molar Enamel Crevice (Non-Conductive Ceramic vs. Metal MIC)",
+      zoneLabel: "COLUMBUS, OH",
+      mapX: 29, mapY: 64,
+      color: "#ff99cc",
+      art: "assets/b01_teeth_thumb.jpg",
+      playable: true,
+      url: "bonus01_teeth/index.html",
+      tools: ["Stephan Curve (pH 5.5 vs 4.5)", "Interactive Dental Floss", "Fluoride Remineralizer", "Ceramic vs. Metal MIC"],
+      outcomes: [
+        "LO B9: Explain why corrosion/chemical dissolution extends to ceramics (hydroxyapatite enamel) without electron conduction.",
+        "LO B10: Prevent crevice acid attack by removing biofilm (flossing) and converting enamel to fluorapatite (pH<sub>crit</sub> 4.5)."
       ]
     }
   ];
@@ -370,10 +434,38 @@ window.CorrCurriculum = (function () {
     URL.revokeObjectURL(url);
   }
 
+  function getRank(st) {
+    const n = Object.values((st || load()).completions || {}).filter(c => c && c.passed).length;
+    if (n >= 12) return { title: "Chief Corrosion Engineer", tier: 5, count: n };
+    if (n >= 8)  return { title: "NASA Glenn Consultant", tier: 4, count: n };
+    if (n >= 5)  return { title: "Fontana Forensics Lead", tier: 3, count: n };
+    if (n >= 2)  return { title: "Buckeye Field Investigator", tier: 2, count: n };
+    return { title: "OSU MSE Lab Tech", tier: 1, count: n };
+  }
+
+  function buckeyeStickerSVG(earned, code = "", size = 24) {
+    const fill = earned ? "#1fb85a" : "#22304d";
+    const stroke = earned ? "#d9ffea" : "#4a5f85";
+    const ring = earned ? "#ba0c2f" : "#334155";
+    return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" title="${code} ${earned ? 'Mastered' : 'Pending'}" style="flex-shrink:0;">
+      <circle cx="18" cy="18" r="16.5" fill="${earned ? '#0d1b2e' : '#0a1224'}" stroke="${ring}" stroke-width="2.2"/>
+      <g fill="${fill}" stroke="${stroke}" stroke-width="0.9" transform="translate(18,20)">
+        <ellipse cx="0" cy="-9" rx="3.2" ry="7.8"/>
+        <ellipse cx="-6.5" cy="-5.2" rx="2.9" ry="7.2" transform="rotate(-42 -6.5 -5.2)"/>
+        <ellipse cx="6.5" cy="-5.2" rx="2.9" ry="7.2" transform="rotate(42 6.5 -5.2)"/>
+        <ellipse cx="-8.2" cy="1.8" rx="2.5" ry="5.8" transform="rotate(-84 -8.2 1.8)"/>
+        <ellipse cx="8.2" cy="1.8" rx="2.5" ry="5.8" transform="rotate(84 8.2 1.8)"/>
+        <line x1="0" y1="0" x2="0" y2="8.5" stroke="${stroke}" stroke-width="1.6"/>
+      </g>
+    </svg>`;
+  }
+
   return {
     MISSIONS,
     load,
     save,
+    getRank,
+    buckeyeStickerSVG,
     recordMisconception,
     recordCompletion,
     toggleChapterLock,

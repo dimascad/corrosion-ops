@@ -18,14 +18,15 @@
 | S5 | **CPP Hysteresis (+ vs −) Identification & Why** | Built (Tape 2 Manim + Live Lab + M04 Bow Weld) | Add interactive "Hysteresis Detective" challenge quiz inside M04 & Classroom |
 | S6 | **Time Dilation (`0.1×` slow-mo pause-and-think)** | Live across missions (`T` key / button) | Verified modal-safe (won't fire when typing feedback) |
 | S7 | **Animated Failures / Destruction on EVERY mission** | Live on M01, M02, M04, M06, M08/M13, M09, M10 (`shared/fx_engine.js`) | Needs visual/theatrical polish pass & tailored failure animations for all upcoming missions |
-| S8 | **1990s Sunlit Classroom Rolling AV Cart + Real Manim VHS + Interactive Props** | **Rebuilt & Upgraded** (`shared/vhs_tv.js`) | Back-to-front perspective aisle roll, zero `"1998 style"` meta-text, clickable Spinning Globe, Periodic Table (oxidation states & $E^\circ$), Galvanic/EMF Series calculator, Apple, U.S. Flag, paced Anthony narration |
+| S8 | **1990s Sunlit Classroom Rolling AV Cart + Real Manim VHS + Interactive Props** | **Live & Expanding** (`shared/vhs_tv.js`) | Has floor-locked perspective AV cart, live Eastern Time wall clock, 3D spinning globe, Periodic Table, Galvanic/EMF calculator, Apple, U.S. Flag, paced 3Blue1Brown VHS. **Newly pinned:** interactive wall-mounted crank **Pencil Sharpener**, interactive **Chalkboard** (draw with chalk / erase / study diagrams), and **Ohio Burgee Flag**! |
 | S9 | **Magic School Bus–Style 2D Cel-Shaded Cartoon Hosts (Anthony & Prof. Jen Locke)** | **ON HOLD (CONSENT/PHOTO)** | Waiting on a reference photo from Anthony for his cartoon avatar; must ask Prof. Locke's permission before creating any cartoon likeness of her. |
 | S10 | **Coatings Thickness Mini-Game** (too thin → pinholes/holidays vs. too thick → curing stress & mud-cracking) | **NOT YET BUILT** | Pinned for Sprint 2 — great fit for M01 Bridge or M05 Pipeline |
 | S11 | **Bonus Mission: Candy / Chocolate & Teeth (Oral Bacteria Acid vs. Metallic MIC)** | **NOT YET BUILT** | Pinned — crevices, flossing, fluoride → fluorapatite; explicitly teaches that corrosion/chemical dissolution extends to **ceramics (hydroxyapatite enamel)** vs. metallic MIC |
 | S12 | **Natural, Expressive Voices & Accurate Electrochemistry Pronunciation** | Upgraded (Kokoro `af_bella` + lively `Qwen3-TTS` + paced VHS) | M02 Heat Exchanger needs richer explanatory narration describing *what* is happening physically; keep auditing every line |
 | S13 | **Visual Style — Move Away from Generic "AI Art" Look** | **IN PROGRESS** | M02 Heat Exchanger and several mission backdrops look overtly AI-generated. Plan: shift toward crisp hand-crafted SVG/Canvas technical cutaways + cohesive studio-illustrated art direction + subtle physical animations |
 | S14 | **Instructor Console & Learning Outcomes (Prof. Locke)** | Prototype live in `hq.html` | Week-by-week unlock toggles, misconception heatmap, CSV export — can later connect to Firestore class telemetry if Prof. Locke wants live student tracking |
-| S15 | **Per-Part Cloud Feedback Portal + Live Watcher** | **LIVE** (`feedback-db` in Firestore) | Works with zero login; `local_sync` recovers offline notes; add scheduled watcher so new family/Locke critiques surface automatically |
+| S15 | **Per-Part Cloud Feedback Portal + Live Watcher** | **LIVE** (`feedback-db` in Firestore) | Works with zero login; `local_sync` recovers offline notes; daily standing watcher active (`0 18 * * *`) |
+| S16 | **Cohesive Storyline & Ohio / OSU Fontana Theme** | **BRAINSTORMING NOW** | Ohio → World → NASA Glenn/Solar System arc, Ohio swallowtail Burgee flag, Buckeye/scarlet-gray accents, public-domain OSU marching band motifs (*Across the Field* 1915 / *Carmen Ohio* 1906 — avoid copyrighted *Hang On Sloopy* recordings), trophy shelf, real personality (`FB-008`) |
 
 ---
 
@@ -47,7 +48,7 @@
 | **M12** | Coastal Roller Coaster Fatigue | Corrosion fatigue, S-N curves in salt spray vs air, crack initiation | **Undeveloped (Roadmap)** | Needs full mission design, art, mechanics |
 | **M13** | Enceladus Plume Cryobot | Alkaline pH 10.5 carbonate ocean, amphoteric Al dissolution | Live (inside M08 Dual-World) | Add Enceladus-specific voice intro & plume-jet interaction |
 | **M14** | Venus H₂SO₄ Aerobot | Concentrated sulfuric acid passivity, exotic alloys / PTFE barriers | **Undeveloped (Roadmap)** | Needs full mission design, art, mechanics |
-| **B01** | **Bonus: Candy, Chocolate & Teeth** | Oral biofilm acid in crevices, flossing, fluoride → fluorapatite, **ceramic dissolution vs. metallic MIC** | **Undeveloped (Pinned!)** | High-priority fun bonus mission requested by Anthony |
+| **B01** | **Bonus: Candy, Chocolate & Teeth** | Oral biofilm acid in crevices, flossing, fluoride → fluorapatite, **ceramic dissolution vs. metallic MIC** | **Built & Live** | Animated 2D dual-molar & interdental crevice cutaway, draggable dental floss scrubbing, 500× enamel OH⁻→F⁻ crystal lattice, live Stephan Curve (pH 5.5 vs 4.5), ceramic vs. metal MIC comparison, 3 sugar waves |
 
 ---
 

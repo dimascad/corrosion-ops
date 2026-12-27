@@ -174,7 +174,34 @@ window.CorrAudio = (function () {
     sfxDiveStart()        { playCue("process", 0.54, 1.05, true); },
     sfxPinhole()          { playCue("highWarn", 0.54, 1.0, false); },
     sfxComms()            { playCue("comms", 0.46, 1.0, false); },
-    sfxDone()             { playCue("done", 0.54, 1.0, false); },
+    sfxDone()             { playCue("done", 0.50, 1.0, false); this.sfxBuckeyeFanfare(); },
+    sfxBuckeyeFanfare() {
+      // Short 1.6s original celebratory brass + snare stinger (zero copyrighted melodies, never loops!)
+      if (!enabled) return;
+      try {
+        const ctx = init();
+        const now = ctx.currentTime + 0.04;
+        const notes = [
+          { f: 392.0, t: 0.00, d: 0.14 }, // G4
+          { f: 523.3, t: 0.15, d: 0.14 }, // C5
+          { f: 659.3, t: 0.30, d: 0.16 }, // E5
+          { f: 784.0, t: 0.48, d: 0.45 }, // G5 (punch!)
+          { f: 659.3, t: 0.96, d: 0.14 }, // E5
+          { f: 1046.5, t: 1.12, d: 0.52 } // C6 triumphant finish
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          g.gain.setValueAtTime(0.0001, now + n.t);
+          g.gain.linearRampToValueAtTime(0.11, now + n.t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.03);
+        });
+      } catch (_) {}
+    },
     sfxCritical()         { playCue("critical", 0.56, 1.0, false); },
     sfxAlert()            { playCue("highWarn", 0.56, 1.05, false); },
     sfxSnap()             { playCue("confirm", 0.58, 1.15, false); },
