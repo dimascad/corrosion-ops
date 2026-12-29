@@ -471,17 +471,16 @@ window.CorrVHSTV = (function () {
       .ovh-beam-svg.on { opacity: 1; }
       .ovh-cart {
         position: absolute;
-        left: 66%;
-        bottom: 14%;
+        left: 50%;
+        bottom: 35.8%;
         height: 44%;
         aspect-ratio: 389 / 720;
         z-index: 11;
         pointer-events: none;
         transform-origin: 50% 100%;
         opacity: 0;
-        transition: opacity 0.35s ease;
+        cursor: pointer;
       }
-      .ovh-cart.show { opacity: 1; pointer-events: auto; }
       .ovh-cart img {
         position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain;
         filter: drop-shadow(0 8px 14px rgba(15, 10, 4, 0.45));
@@ -699,6 +698,21 @@ window.CorrVHSTV = (function () {
         transform-origin: 50% 100%;
         transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
       }
+      .cart-push-zone {
+        position: absolute;
+        left: 8%; top: 34%; width: 84%; height: 64%;
+        z-index: 8; cursor: pointer; pointer-events: auto;
+        border-radius: 10px;
+      }
+      .cart-push-zone .cart-push-tip {
+        position: absolute; left: 50%; top: 14%; transform: translateX(-50%);
+        background: rgba(11, 18, 34, 0.94); color: #ffd166;
+        border: 1.5px solid #ffaa33; border-radius: 99px;
+        padding: 4px 11px; font-size: 11px; font-weight: 800; white-space: nowrap;
+        opacity: 0; pointer-events: none; transition: opacity 0.16s;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      }
+      .cart-push-zone:hover .cart-push-tip { opacity: 1; }
       .rolling-cart.ovh-stowed {
         left: -18% !important;
         opacity: 0;
@@ -1054,6 +1068,9 @@ window.CorrVHSTV = (function () {
               <div class="crt-glass-fx"></div>
             </div>
             <img class="cart-art" src="${BASE}/assets/av_cart_crt.png" alt="Classroom AV Cart and CRT TV" />
+            <div class="cart-push-zone" onclick="CorrVHSTV.togglePark()" title="Click AV cart to push back or pull forward">
+              <span class="cart-push-tip" id="cart-push-tip">↕ Click Cart to Push Back</span>
+            </div>
             <div class="wheel-hub left" id="wh-left"></div>
             <div class="wheel-hub right" id="wh-right"></div>
             <div class="vhs-cassette" id="vhs-cassette">
@@ -1085,7 +1102,7 @@ window.CorrVHSTV = (function () {
       <div class="vhs-dock">
         <div class="vhs-dock-row" style="gap:5px;">
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-            <span style="font-size:10px;font-weight:900;color:#ffd166;letter-spacing:0.04em;">📼 VHS SHELF:</span>
+            <span style="font-size:10px;font-weight:900;color:#ffd166;letter-spacing:0.04em;">📼 MINI VHS LECTURES:</span>
             ${Object.keys(TAPES).map(k => `<button class="ovh-chip ${k==='area'?'active':''}" id="vt-${k}" onclick="CorrVHSTV.insertTape('${k}')">${TAPES[k].short}</button>`).join("")}
           </div>
         </div>
@@ -1581,8 +1598,8 @@ window.CorrVHSTV = (function () {
     startRollTo(1.0, 750, 2100);
 
     document.getElementById("vhs-camera").classList.remove("zoomed");
-    document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV";
-    document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back";
+    syncZoomBtnUI();
+    syncCartParkUI();
     document.getElementById("globe-toast").classList.remove("show");
     document.getElementById("vhs-stage").classList.add("show");
     if (window.CorrAudio) CorrAudio.stopVoice();
@@ -1957,10 +1974,24 @@ window.CorrVHSTV = (function () {
       updateModeUI();
     },
     toggleZoom() {
-      if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1100); document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back"; }
+      if (ovhOpen) {
+        this.toggleOvhZoom();
+        return;
+      }
+      const tvCart = document.getElementById("rolling-cart");
+      if (tvCart && tvCart.classList.contains("ovh-stowed")) {
+        tvCart.classList.remove("ovh-stowed");
+        cartParked = false;
+        startRollTo(1.0, 0, 1100);
+        syncCartParkUI();
+      } else if (cartParked) {
+        cartParked = false;
+        startRollTo(1.0, 0, 1100);
+        syncCartParkUI();
+      }
       zoomed = !zoomed;
       document.getElementById("vhs-camera").classList.toggle("zoomed", zoomed);
-      document.getElementById("btn-vhs-zoom").textContent = zoomed ? "⤡ Classroom View" : "⤢ Zoom Into TV";
+      syncZoomBtnUI();
       playFoley("tap", 0.45);
     },
     togglePark() {
@@ -1969,13 +2000,17 @@ window.CorrVHSTV = (function () {
         tvCart.classList.remove("ovh-stowed");
         cartParked = false;
         startRollTo(1.0, 0, 1200);
-        document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back";
+        syncCartParkUI();
         return;
       }
       cartParked = !cartParked;
-      if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
+      if (zoomed) {
+        zoomed = false;
+        document.getElementById("vhs-camera").classList.remove("zoomed");
+        syncZoomBtnUI();
+      }
       startRollTo(cartParked ? 0.0 : 1.0, 0, 1400);
-      document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ Roll TV Cart Forward" : "↕ Park Cart Back";
+      syncCartParkUI();
     },
     _clickIntlBanner() {
       playFoley("tap", 0.5);
@@ -2162,9 +2197,10 @@ window.CorrVHSTV = (function () {
         const cb = document.getElementById("vhs-chalk-bar");
         if (cb) cb.classList.remove("show");
 
-        // Authentic 1990s classroom theater: pull window shades DOWN + CLACK ceiling lights OFF!
+        // Authentic classroom theater: pull window shades DOWN + CLACK ceiling lights OFF + roll projector out from back center!
         this.toggleLights(true);
         playFoley("screenPull", 0.65);
+        playFoley("cartRoll", 0.44);
         setTimeout(() => { if (ovhOpen) playFoley("projOn", 0.55); }, 420);
         if (drop) drop.classList.add("down");
         if (beam) beam.classList.add("on");
@@ -2174,9 +2210,11 @@ window.CorrVHSTV = (function () {
         ovhLesson.step = 1;
         ovhLesson.stepTime = 0;
         ovhLesson.sheetDropT = 0;
-        ovhLesson.revealY = 0.56;
+        ovhLesson.revealY = 0.54;
         ovhLesson.quizChoice = null;
         initOvhDraw();
+        syncZoomBtnUI();
+        syncCartParkUI();
         renderOvhControls();
         updateClassroomPresenter();
       } else {
@@ -2186,11 +2224,14 @@ window.CorrVHSTV = (function () {
         if (ovhVid && !ovhVid.paused) ovhVid.pause();
         this.toggleLights(false);
         playFoley("screenPull", 0.45);
+        playFoley("cartRoll", 0.36);
         if (drop) drop.classList.remove("down");
         if (beam) beam.classList.remove("on");
         if (cart) cart.classList.remove("show");
         if (bar) bar.classList.remove("show");
         if (btn) btn.classList.remove("teal");
+        syncZoomBtnUI();
+        syncCartParkUI();
         if (activeSpeakerId === "fontana") {
           sendActorToSeat("fontana");
           activeSpeakerId = null;
@@ -2204,6 +2245,7 @@ window.CorrVHSTV = (function () {
       ovhZoom = !ovhZoom;
       document.getElementById("vhs-camera").classList.toggle("zoomed-ovh", ovhZoom);
       playFoley("tap", 0.45);
+      syncZoomBtnUI();
       renderOvhControls();
     },
     setOvhSheet(idx) {
@@ -2284,7 +2326,7 @@ window.CorrVHSTV = (function () {
         }
         ovhVid.play().catch(() => {});
         showInRoomSpeech("Dr. Mars G. Fontana", "OSU FONTANA CORROSION CENTER (1910–1988)",
-          "Now projecting our <b>Manim Overhead Acetate Animation: The 8 Forms of Corrosion!</b> Click <b>⤢ Zoom Screen</b> for a front-row seat!",
+          "Now projecting our <b>animated 8 Forms of Corrosion transparency lesson!</b> Click <b>⤢ Zoom Into Projector Screen</b> for a front-row view.",
           `<button class="sp-btn gold" onclick="CorrVHSTV.setOvhMode('sheet')">📄 Back to Live Lesson</button>
            <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`);
       } else if (ovhVid) {
@@ -2361,6 +2403,25 @@ window.CorrVHSTV = (function () {
       }
     }
   };
+
+  function syncZoomBtnUI() {
+    const zb = document.getElementById("btn-vhs-zoom");
+    if (!zb) return;
+    if (ovhOpen) {
+      zb.textContent = ovhZoom ? "⤡ Full Classroom View" : "⤢ Zoom Into Projector Screen";
+    } else {
+      zb.textContent = zoomed ? "⤡ Classroom View" : "⤢ Zoom Into TV";
+    }
+  }
+
+  function syncCartParkUI() {
+    const pk = document.getElementById("btn-vhs-park");
+    const tip = document.getElementById("cart-push-tip");
+    const tvCart = document.getElementById("rolling-cart");
+    const isBack = cartParked || (tvCart && tvCart.classList.contains("ovh-stowed"));
+    if (pk) pk.textContent = isBack ? "▶ Pull TV Cart Forward" : "↕ Push TV Cart Back";
+    if (tip) tip.textContent = isBack ? "▶ Click Cart to Pull Forward" : "↕ Click Cart to Push Back";
+  }
 
   function showAnthonyBoardSpeech(ratio) {
     const shift = Math.log10(ratio).toFixed(1);
@@ -2918,9 +2979,9 @@ window.CorrVHSTV = (function () {
     bar.innerHTML = `
       <div class="ovh-sheet-row">
         <button class="v-btn ${ovhSubMode==='manim'?'teal':''}" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.setOvhMode('${ovhSubMode==='manim'?'sheet':'manim'}')">
-          ${ovhSubMode==='manim' ? '📄 Back to Acetate Lesson' : '🎬 Play Manim 8-Forms Projection'}
+          ${ovhSubMode==='manim' ? '📄 Back to Acetate Lesson' : '🎞 Play Animated 8-Forms Lesson'}
         </button>
-        <button class="v-btn cyan" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.toggleOvhZoom()">${ovhZoom ? '⤡ Full Room' : '⤢ Zoom Screen'}</button>
+        <button class="v-btn cyan" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.toggleOvhZoom()">${ovhZoom ? '⤡ Full Room' : '⤢ Zoom Projector Screen'}</button>
         <span style="font-size:11px;color:#ffd166;font-weight:800;margin-left:4px;">VIS-À-VIS PEN:</span>
         ${["#1d4ed8","#dc2626","#15803d","#111827"].map(c =>
           `<button class="chalk-swatch ${ovhMarkerCol===c?'active':''}" style="background:${c};width:20px;height:20px;" onclick="CorrVHSTV.setOvhMarker('${c}')"></button>`
@@ -2973,16 +3034,26 @@ window.CorrVHSTV = (function () {
 
   function updateOverheadCart(dt, tSec) {
     const target = ovhOpen ? 1.0 : 0.0;
-    ovhDepth += (target - ovhDepth) * Math.min(1, dt * 4.2);
+    // Smooth natural rolling pace down the center aisle from back center!
+    ovhDepth += (target - ovhDepth) * Math.min(1, dt * 2.75);
+    if (Math.abs(target - ovhDepth) < 0.004) ovhDepth = target;
     const cart = document.getElementById("ovh-cart");
     if (cart) {
-      const xPct = 85 - 21 * ovhDepth; // Rolls cleanly to 64% right beside screen edge (zero text overlap!)
-      const bPct = 28 - 13 * ovhDepth;
-      const sc = 0.62 + 0.38 * ovhDepth;
-      const bump = Math.abs(target - ovhDepth) > 0.03 ? Math.sin(ovhDepth * 32) * 2.2 : 0;
-      cart.style.left = `${xPct.toFixed(1)}%`;
-      cart.style.bottom = `${bPct.toFixed(1)}%`;
-      cart.style.transform = `translateX(-50%) translateY(${bump.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+      // Physically rolls OUT from back-center of the open linoleum aisle (x=50%, b=35.8%, scale=0.42)
+      // straight down the sunlit center aisle, then gently angles right into operating spot (x=64%, b=15%, scale=1.0)!
+      const d = ovhDepth;
+      const ease = d < 0.5 ? 2 * d * d : 1 - Math.pow(-2 * d + 2, 2) / 2;
+      const xPct = 50.0 + 14.0 * Math.pow(ease, 1.45);
+      const bPct = 35.8 - 20.8 * ease;
+      const sc = 0.42 + 0.58 * ease;
+      const moving = Math.abs(target - d) > 0.02;
+      const bump = moving ? Math.sin(d * 38) * 2.2 : 0;
+      const sway = moving ? Math.sin(d * 19) * 1.1 : 0;
+      cart.style.left = `${xPct.toFixed(2)}%`;
+      cart.style.bottom = `${bPct.toFixed(2)}%`;
+      cart.style.opacity = d <= 0.01 ? "0" : Math.min(1, d * 5.5).toFixed(2);
+      cart.style.pointerEvents = (ovhOpen && d > 0.4) ? "auto" : "none";
+      cart.style.transform = `translateX(-50%) translateY(${bump.toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${sway.toFixed(2)}deg)`;
     }
     if (ovhOpen && ovhSubMode === "sheet") {
       ovhLesson.stepTime += dt;
