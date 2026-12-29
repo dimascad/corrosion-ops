@@ -62,6 +62,22 @@ window.CorrVHSTV = (function () {
   let ovhLast = null;
   const ovhPb = { water: true, fe: true, al: false };
 
+  // ── LIVING FULL-BODY CLASSROOM CAST: SEATED IN ACTUAL DESKS -> WALK UP AISLE -> PRESENT! ──
+  const CLASS_ACTORS = [
+    { id: "anthony",  name: "Anthony DiMascio",       meta: "OSU MSE Classroom Host",          seatX: 24.5, seatB: 14.0, seatH: 30, aisleX: 43, flipSeat: false, sheetIdx: 1 },
+    { id: "fontana",  name: "Dr. Mars G. Fontana",    meta: "OSU Fontana Center (1910–1988)",  seatX: 30.8, seatB: 30.5, seatH: 23, aisleX: 44, flipSeat: false, sheetIdx: 0 },
+    { id: "easley",   name: "Dr. Annie Easley",       meta: "NASA Glenn, OH (1933–2011)",      seatX: 14.5, seatB:  1.5, seatH: 36, aisleX: 41, flipSeat: false, sheetIdx: 2 },
+    { id: "pourbaix", name: "Dr. Marcel Pourbaix",    meta: "E–pH Diagrams (1904–1998)",       seatX: 12.2, seatB: 26.5, seatH: 25, aisleX: 41, flipSeat: false, sheetIdx: 8 },
+    { id: "sato",     name: "Dr. Norio Sato",         meta: "Passive Films (1927–2023)",       seatX: 69.5, seatB: 30.5, seatH: 23, aisleX: 55, flipSeat: true,  sheetIdx: 3 },
+    { id: "franklin", name: "Dr. Ursula Franklin",    meta: "Metallurgist (1921–2016)",        seatX: 76.2, seatB: 15.0, seatH: 30, aisleX: 56, flipSeat: true,  sheetIdx: 4 },
+    { id: "blodgett", name: "Dr. Katharine Blodgett", meta: "Thin Films (1898–1979)",          seatX: 87.5, seatB: 26.5, seatH: 25, aisleX: 58, flipSeat: true,  sheetIdx: 6 },
+    { id: "hawkins",  name: "Dr. Walter L. Hawkins",  meta: "Bell Labs (1911–1992)",           seatX: 85.8, seatB:  1.5, seatH: 36, aisleX: 58, flipSeat: true,  sheetIdx: 7 }
+  ];
+  const FRONT_SPOT = { x: 35.8, b: 32.8, h: 31.5 };
+  let actorsMounted = false;
+  let activeSpeakerId = null;
+  const actorState = {};
+
   const OVH_SHEETS = [
     {
       id: "uniform", num: "FORM 1", short: "1. Uniform", title: "1. Uniform (General) Attack",
@@ -172,16 +188,58 @@ window.CorrVHSTV = (function () {
 
   const TAPES = {
     area: {
-      code: "TAPE 01",
+      code: "TAPE 01", short: "1: Area Ratio",
       label: "Area Ratio & Logarithm Shift",
       subHtml: "log I = log i + log A",
       mp4: `${BASE}/assets/vhs_tape01_area_ratio.mp4?v=7`
     },
     hyst: {
-      code: "TAPE 02",
+      code: "TAPE 02", short: "2: Hysteresis",
       label: "CPP Hysteresis (+ vs −)",
       subHtml: "E<sub>pit</sub> vs E<sub>rp</sub> Repassivation",
       mp4: `${BASE}/assets/vhs_tape02_hysteresis.mp4?v=5`
+    },
+    pourbaix: {
+      code: "TAPE 03", short: "3: Pourbaix",
+      label: "Pourbaix Diagrams (E–pH) & Amphoteric Al",
+      subHtml: "ΔG = −nFE · Lines (a) &amp; (b)",
+      mp4: `${BASE}/assets/vhs_tape03_pourbaix.mp4?v=1`
+    },
+    tafel: {
+      code: "TAPE 04", short: "4: Tafel & LPR",
+      label: "Mixed-Potential, Tafel & Stern–Geary LPR",
+      subHtml: "i<sub>corr</sub> = B / R<sub>p</sub>",
+      mp4: `${BASE}/assets/vhs_tape04_tafel_lpr.mp4?v=1`
+    },
+    faraday: {
+      code: "TAPE 05", short: "5: Faraday",
+      label: "Faraday's Law: Current to mm/yr",
+      subHtml: "m = (I·t·M) / (n·F)",
+      mp4: `${BASE}/assets/vhs_tape05_faraday.mp4?v=1`
+    },
+    passivity: {
+      code: "TAPE 06", short: "6: Passivity",
+      label: "Active-Passive Flade Nose & Cl⁻ Breakdown",
+      subHtml: "E<sub>pp</sub> &lt; E &lt; E<sub>pit</sub>",
+      mp4: `${BASE}/assets/vhs_tape06_passivity.mp4?v=1`
+    },
+    cp_ir: {
+      code: "TAPE 07", short: "7: CP & IR Drop",
+      label: "Cathodic Protection (SACP/ICCP) & IR Drop",
+      subHtml: "−0.85 V to −1.20 V CSE",
+      mp4: `${BASE}/assets/vhs_tape07_cp_ir.mp4?v=1`
+    },
+    scc_he: {
+      code: "TAPE 08", short: "8: SCC & H₂",
+      label: "Stress Corrosion Cracking & Hydrogen",
+      subHtml: "K<sub>I</sub> vs K<sub>ISCC</sub>",
+      mp4: `${BASE}/assets/vhs_tape08_scc_he.mp4?v=1`
+    },
+    pbr: {
+      code: "TAPE 09", short: "9: High-T PBR",
+      label: "High-Temp Oxidation & Pilling–Bedworth",
+      subHtml: "1 &lt; PBR &lt; 2 · x² = k<sub>p</sub>t",
+      mp4: `${BASE}/assets/vhs_tape09_pbr_oxidation.mp4?v=1`
     }
   };
 
@@ -295,12 +353,12 @@ window.CorrVHSTV = (function () {
         transform: scale(2.05) translateY(8.5%);
       }
 
-      /* ── SPRING-LOADED PULL-DOWN PROJECTION SCREEN (OVER CHALKBOARD!) ── */
+      /* ── SPRING-LOADED PULL-DOWN PROJECTION SCREEN (ON FRONT WALL — BEHIND AISLE CARTS!) ── */
       .ovh-screen-housing {
         position: absolute; left: 31.2%; top: 20.6%; width: 37.6%; height: 2.1%;
         background: linear-gradient(180deg, #d8d3c8 0%, #9b9589 55%, #6e695f 100%);
         border: 1.5px solid #3f3b34; border-radius: 5px;
-        z-index: 8; pointer-events: auto; cursor: pointer;
+        z-index: 4; pointer-events: auto; cursor: pointer;
         box-shadow: 0 3px 8px rgba(0,0,0,0.45);
       }
       .ovh-screen-drop {
@@ -309,7 +367,7 @@ window.CorrVHSTV = (function () {
           radial-gradient(ellipse at 50% 48%, #fffef8 0%, #f6f2e2 68%, #ded7c0 100%);
         border-left: 3px solid #2b2a27; border-right: 3px solid #2b2a27; border-bottom: 5px solid #444038;
         box-shadow: 0 12px 28px rgba(0,0,0,0.52), inset 0 0 28px rgba(255, 224, 150, 0.25);
-        z-index: 7; overflow: hidden; pointer-events: none;
+        z-index: 4; overflow: hidden; pointer-events: none;
         transition: height 0.72s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .ovh-screen-drop.down { height: 34.8%; pointer-events: auto; }
@@ -356,7 +414,7 @@ window.CorrVHSTV = (function () {
         bottom: 14%;
         height: 44%;
         aspect-ratio: 389 / 720;
-        z-index: 9;
+        z-index: 11;
         pointer-events: auto;
         transform-origin: 50% 100%;
         opacity: 0;
@@ -369,26 +427,70 @@ window.CorrVHSTV = (function () {
         user-select: none; pointer-events: none;
       }
 
-      /* CLASSROOM PRESENTER STAGE (CARTOON ANTHONY + INCLUSIVE PIONEERS!) */
-      .classroom-presenter {
-        position: absolute; left: 14px; bottom: 214px; z-index: 26;
-        display: flex; align-items: center; gap: 11px;
-        max-width: min(395px, 34vw);
-        background: linear-gradient(155deg, rgba(16, 26, 52, 0.95), rgba(8, 13, 28, 0.97));
-        border: 2px solid #ffd166; border-left: 7px solid #38d6ff;
-        border-radius: 18px 14px 18px 10px; padding: 9px 13px 9px 10px;
-        box-shadow: 0 18px 42px rgba(0,0,0,0.72);
-        backdrop-filter: blur(8px);
-        transition: transform 0.3s ease, opacity 0.3s ease;
+      /* ── LIVING FULL-BODY CLASSROOM CHARACTERS (SEATED IN CHAIRS -> WALK UP AISLE -> PRESENT!) ── */
+      .class-actor {
+        position: absolute;
+        transform-origin: 50% 100%;
+        pointer-events: auto;
+        cursor: pointer;
+        user-select: none;
+        will-change: left, bottom, transform;
+        transition: filter 0.18s;
       }
-      .classroom-presenter img {
-        width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
-        border: 2.5px solid #ffd166; flex-shrink: 0;
-        box-shadow: 0 0 14px rgba(255,209,102,0.45);
+      .class-actor:hover { filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.95)); }
+      .class-actor img {
+        display: block; height: 100%; width: auto;
+        filter: drop-shadow(0 5px 8px rgba(20, 12, 5, 0.42));
+        transition: clip-path 0.32s ease;
       }
-      .cp-meta { font-size: 10px; font-weight: 800; color: #38d6ff; letter-spacing: 0.04em; text-transform: uppercase; }
-      .cp-name { font-size: 13.5px; font-weight: 900; color: #ffd166; margin-bottom: 2px; }
-      .cp-quote { font-size: 11.8px; line-height: 1.38; color: #eef5ff; }
+      .class-actor.is-seated img {
+        clip-path: inset(0 0 44% 0);
+      }
+      .class-actor .actor-shadow {
+        position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
+        width: 72%; height: 11px; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(22, 13, 5, 0.58) 0%, rgba(22, 13, 5, 0) 74%);
+        pointer-events: none; transition: opacity 0.25s;
+      }
+      .class-actor.is-seated .actor-shadow { opacity: 0; }
+      .class-actor .actor-tag {
+        position: absolute; left: 50%; top: -18px; transform: translateX(-50%);
+        background: rgba(11, 18, 34, 0.92); color: #ffd166;
+        border: 1.5px solid #ffaa33; border-radius: 99px;
+        padding: 2px 8px; font-size: 10px; font-weight: 800; white-space: nowrap;
+        opacity: 0; pointer-events: none; transition: opacity 0.16s;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+      }
+      .class-actor:hover .actor-tag, .class-actor.is-presenting .actor-tag { opacity: 1; }
+
+      /* IN-ROOM COMIC SPEECH BUBBLE FLOATING RIGHT OVER THE FRONT SPEAKER! */
+      .inroom-speech {
+        position: absolute; left: 8.5%; top: 14.5%; width: 24.5%;
+        background: linear-gradient(180deg, #fffdf5 0%, #f5edd6 100%);
+        border: 2.5px solid #2b241c; border-radius: 16px;
+        padding: 9px 12px; color: #1c1917;
+        box-shadow: 0 12px 28px rgba(15, 10, 4, 0.45);
+        z-index: 18; pointer-events: auto;
+        opacity: 0; transform: translateY(8px) scale(0.95);
+        transition: opacity 0.28s ease, transform 0.28s ease;
+      }
+      .inroom-speech.show { opacity: 1; transform: translateY(0) scale(1); }
+      .inroom-speech::after {
+        content: ""; position: absolute; right: 12%; bottom: -13px;
+        border-width: 13px 10px 0 10px; border-style: solid;
+        border-color: #2b241c transparent transparent transparent;
+      }
+      .inroom-speech::before {
+        content: ""; position: absolute; right: calc(12% + 2px); bottom: -9px; z-index: 1;
+        border-width: 10px 8px 0 8px; border-style: solid;
+        border-color: #f5edd6 transparent transparent transparent;
+      }
+      .sp-who { font-size: 10.5px; font-weight: 900; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.04em; }
+      .sp-era { font-size: 9.5px; font-weight: 700; color: #9a3412; margin-bottom: 4px; }
+      .sp-txt { font-size: 11.6px; line-height: 1.38; color: #1c1917; }
+      .sp-txt b { color: #991b1b; }
+      .sp-x { position: absolute; top: 5px; right: 8px; background: none; border: none; font-size: 14px; font-weight: 900; color: #78716c; cursor: pointer; }
+      .sp-x:hover { color: #1c1917; }
       .vhs-ovh-bar {
         display: none; flex-direction: column; gap: 7px;
         padding-top: 8px; border-top: 1px solid rgba(255,209,102,0.35);
@@ -402,7 +504,7 @@ window.CorrVHSTV = (function () {
       }
       .ovh-chip.active { background: linear-gradient(135deg, #ffd166, #ff9f43); border-color: #fff3c4; color: #1a1004; }
       @media (max-width: 980px) {
-        .classroom-presenter { display: none !important; }
+        .inroom-speech { width: 46%; font-size: 10px; }
       }
 
       .classroom-bg {
@@ -506,10 +608,16 @@ window.CorrVHSTV = (function () {
         bottom: 35.6%;
         height: 76%;
         aspect-ratio: 532 / 864;
-        z-index: 6;
+        z-index: 12;
         pointer-events: auto;
-        will-change: transform, bottom;
+        will-change: transform, bottom, left, opacity;
         transform-origin: 50% 100%;
+        transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      }
+      .rolling-cart.ovh-stowed {
+        left: -18% !important;
+        opacity: 0;
+        pointer-events: none;
       }
       .cart-floor-shadow {
         position: absolute;
@@ -798,6 +906,17 @@ window.CorrVHSTV = (function () {
             <div class="cart-floor-shadow"></div>
             <img src="${BASE}/assets/overhead_projector.png" alt="Rolling 3M Overhead Transparency Projector Cart" />
           </div>
+
+          <!-- LIVING FULL-BODY CLASSROOM CHARACTERS (SEATED IN ACTUAL DESKS & WALKING UP THE AISLE!) -->
+          <div id="class-cast-layer"></div>
+
+          <!-- IN-ROOM COMIC SPEECH BUBBLE OVER THE PRESENTER AT THE FRONT! -->
+          <div class="inroom-speech" id="inroom-speech">
+            <button class="sp-x" onclick="document.getElementById('inroom-speech').classList.remove('show')" title="Close speech bubble">✕</button>
+            <div class="sp-who" id="sp-who">Anthony DiMascio</div>
+            <div class="sp-era" id="sp-era">OSU MSE Classroom Host</div>
+            <div class="sp-txt" id="sp-txt"></div>
+          </div>
           <div class="c-hotspot" style="left:27.5%;top:7.8%;width:57.5%;height:12.8%;pointer-events:auto;" onclick="CorrVHSTV._clickIntlBanner()">
             <canvas id="intl-banner-cv" width="900" height="150"></canvas>
             <span class="prop-ping"></span>
@@ -851,16 +970,6 @@ window.CorrVHSTV = (function () {
       <!-- NON-BLOCKING FLOATING GLOBE HOTSPOT CARD -->
       <div class="globe-toast" id="globe-toast"></div>
 
-      <!-- CLASSROOM PRESENTER AT FRONT (CARTOON ANTHONY + INCLUSIVE CORROSION PIONEERS!) -->
-      <div class="classroom-presenter" id="classroom-presenter">
-        <img id="cp-img" src="${BASE}/assets/chars/anthony.jpg" alt="Classroom Presenter" />
-        <div style="flex:1;min-width:0;">
-          <div class="cp-meta" id="cp-meta">OSU MSE CLASSROOM HOST</div>
-          <div class="cp-name" id="cp-name">Anthony DiMascio</div>
-          <div class="cp-quote" id="cp-quote">Welcome to our 1990s Corrosion Lab classroom! Watch Manim VHS tapes on the CRT, draw on the chalkboard, or pull down the <b>Overhead Transparency Screen</b> to meet Dr. Fontana &amp; corrosion pioneers!</div>
-        </div>
-      </div>
-
       <!-- FLOATING TOP BAR -->
       <div class="vhs-hud-top">
         <div class="vhs-badge">
@@ -877,18 +986,20 @@ window.CorrVHSTV = (function () {
 
       <!-- FLOATING BOTTOM CONTROLS -->
       <div class="vhs-dock">
-        <div class="vhs-dock-row">
-          <div style="display:flex;gap:7px;flex-wrap:wrap;">
-            <button class="v-btn active" id="vt-area" onclick="CorrVHSTV.insertTape('area')">📼 Tape 1: Area Ratio</button>
-            <button class="v-btn" id="vt-hyst" onclick="CorrVHSTV.insertTape('hyst')">📼 Tape 2: CPP Hysteresis</button>
+        <div class="vhs-dock-row" style="gap:5px;">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:10px;font-weight:900;color:#ffd166;letter-spacing:0.04em;">📼 VHS SHELF:</span>
+            ${Object.keys(TAPES).map(k => `<button class="ovh-chip ${k==='area'?'active':''}" id="vt-${k}" onclick="CorrVHSTV.insertTape('${k}')">${TAPES[k].short}</button>`).join("")}
           </div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;">
-            <button class="v-btn teal" id="vm-video" onclick="CorrVHSTV.setMode('video')">▶ Watch Video</button>
+        </div>
+        <div class="vhs-dock-row" style="padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="v-btn teal" id="vm-video" onclick="CorrVHSTV.setMode('video')">▶ Watch VHS</button>
             <button class="v-btn" id="vm-lab" onclick="CorrVHSTV.setMode('lab')">🧪 Try It Live</button>
-            <button class="v-btn" onclick="CorrVHSTV._openProp('periodic')">⚛️ Periodic Table</button>
-            <button class="v-btn" onclick="CorrVHSTV._openProp('galvanic')">⚡ Galvanic Series</button>
             <button class="v-btn active" id="btn-ovh-mode" onclick="CorrVHSTV.toggleOverhead()">📽 Overhead (8 Forms)</button>
             <button class="v-btn" id="btn-chalk-mode" onclick="CorrVHSTV._openChalkboard()">🖍 Draw on Board</button>
+            <button class="v-btn" onclick="CorrVHSTV._openProp('periodic')">⚛️ Periodic Table</button>
+            <button class="v-btn" onclick="CorrVHSTV._openProp('galvanic')">⚡ Galvanic Series</button>
           </div>
         </div>
         <div class="vhs-lab-bar" id="vhs-lab-bar"></div>
@@ -1326,11 +1437,12 @@ window.CorrVHSTV = (function () {
       drawGlobe3D();
     }
 
-    // 3b. Live Real-Time Classroom Wall Clock + Cohesive International/Pride Flag Banner + Sharpener + Overhead Projector!
+    // 3b. Live Real-Time Classroom Wall Clock + Cohesive International/Pride Flag Banner + Sharpener + Overhead Projector + Living Classroom Actors!
     drawWallClock();
     drawIntlBanner(nowMs / 1000);
     drawSharpener(dt);
     updateOverheadCart(dt, nowMs / 1000);
+    updateClassroomActors(dt, nowMs / 1000);
 
     // 4. CRT Snow Static flicker on tape insert
     const scv = document.getElementById("vhs-static-cv");
@@ -1390,7 +1502,7 @@ window.CorrVHSTV = (function () {
   }
 
   function updateTapeButtons() {
-    ["area", "hyst"].forEach(k => {
+    Object.keys(TAPES).forEach(k => {
       const b = document.getElementById("vt-" + k);
       if (b) b.classList.toggle("active", k === tape);
     });
@@ -1732,6 +1844,7 @@ window.CorrVHSTV = (function () {
     close,
     insertTape(t) {
       tape = TAPES[t] ? t : "area";
+      if (ovhOpen) this.toggleOverhead();
       if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1200); document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back"; }
       updateTapeButtons();
       renderLabControls();
@@ -1918,10 +2031,11 @@ window.CorrVHSTV = (function () {
 
       if (ovhOpen) {
         if (vid && !vid.paused) vid.pause();
-        // Park CRT cart out of the way to the back-left while overhead rolls into aisle!
+        // Roll CRT cart cleanly off-stage left so it NEVER pokes under the pull-down screen!
         cartParked = true;
         if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
-        startRollTo(0.0, 0, 950);
+        const tvCart = document.getElementById("rolling-cart");
+        if (tvCart) tvCart.classList.add("ovh-stowed");
         const pk = document.getElementById("btn-vhs-park");
         if (pk) pk.textContent = "▶ Roll TV Cart Forward";
         const cb = document.getElementById("vhs-chalk-bar");
@@ -1940,6 +2054,8 @@ window.CorrVHSTV = (function () {
       } else {
         ovhZoom = false;
         document.getElementById("vhs-camera").classList.remove("zoomed-ovh");
+        const tvCart = document.getElementById("rolling-cart");
+        if (tvCart) tvCart.classList.remove("ovh-stowed");
         if (ovhVid && !ovhVid.paused) ovhVid.pause();
         playFoley("screenPull", 0.45);
         if (drop) drop.classList.remove("down");
@@ -1948,7 +2064,7 @@ window.CorrVHSTV = (function () {
         if (bar) bar.classList.remove("show");
         if (btn) btn.classList.remove("teal");
         setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
-          "Welcome back! Watch Manim VHS tapes on the CRT, draw on the chalkboard, or pull down the <b>Overhead Transparency Screen</b> to explore Fontana's 8 Forms of Corrosion!");
+          "Welcome back! Click anyone sitting in the desks to call them up front, play a Manim VHS tape, or pull down the <b>Overhead Transparency Screen</b>!");
       }
     },
     toggleOvhZoom() {
@@ -2008,18 +2124,175 @@ window.CorrVHSTV = (function () {
       const cv = document.getElementById("ovh-draw-cv");
       if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
       playFoley("chalkWipe", 0.5);
+    },
+    callActor(actorId) {
+      playFoley("tap", 0.45);
+      // If this actor owns an Overhead 8-Forms sheet, open Overhead mode & jump straight to their lesson!
+      const sheetIdx = OVH_SHEETS.findIndex(s => s.speaker === actorId);
+      if (sheetIdx >= 0) {
+        ovhSheetIdx = sheetIdx;
+        if (!ovhOpen) {
+          this.toggleOverhead();
+        } else {
+          this.setOvhSheet(sheetIdx);
+        }
+      } else {
+        setPresenter(actorId, "CLASSROOM GUEST", actorId, "Happy to help explain corrosion engineering!");
+      }
     }
   };
 
+  function initClassroomActors() {
+    const layer = document.getElementById("class-cast-layer");
+    if (!layer || actorsMounted) return;
+    actorsMounted = true;
+    layer.innerHTML = "";
+    CLASS_ACTORS.forEach((a, idx) => {
+      actorState[a.id] = {
+        mode: "seated",   // "seated" | "walk_to_front" | "presenting" | "walk_to_seat"
+        x: a.seatX, b: a.seatB, h: a.seatH,
+        waypoints: [],
+        wpIdx: 0,
+        walkPhase: idx * 1.1,
+        facingLeft: a.flipSeat,
+        pendingSpeech: null
+      };
+      const el = document.createElement("div");
+      el.className = "class-actor is-seated";
+      el.id = `actor-${a.id}`;
+      el.onclick = (e) => { e.stopPropagation(); CorrVHSTV.callActor(a.id); };
+      el.innerHTML = `
+        <div class="actor-shadow"></div>
+        <div class="actor-tag">${a.name}</div>
+        <img src="${BASE}/assets/sprites/${a.id}.png?v=1" alt="${a.name}" />
+      `;
+      layer.appendChild(el);
+    });
+    // Start with Cartoon Anthony walking right up to welcome you to the classroom!
+    setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
+      "Welcome to our 1990s Corrosion Lab classroom! Click <b>any scientist sitting in the desks</b> to call them up front, play Manim VHS tapes, or pull down the <b>Overhead Screen</b> for Fontana's 8 Forms!");
+  }
+
+  function sendActorToSeat(id) {
+    const a = CLASS_ACTORS.find(x => x.id === id);
+    const st = actorState[id];
+    if (!a || !st || st.mode === "seated" || st.mode === "walk_to_seat") return;
+    st.mode = "walk_to_seat";
+    st.pendingSpeech = null;
+    st.waypoints = [
+      { x: a.aisleX, b: 33.8, h: 31 },
+      { x: a.aisleX, b: a.seatB, h: a.seatH },
+      { x: a.seatX,  b: a.seatB, h: a.seatH }
+    ];
+    st.wpIdx = 0;
+  }
+
+  function showInRoomSpeech(name, meta, quote) {
+    const box = document.getElementById("inroom-speech");
+    const wEl = document.getElementById("sp-who");
+    const eEl = document.getElementById("sp-era");
+    const tEl = document.getElementById("sp-txt");
+    if (wEl) wEl.textContent = name;
+    if (eEl) eEl.textContent = meta;
+    if (tEl) tEl.innerHTML = quote;
+    if (box) box.classList.add("show");
+  }
+
   function setPresenter(charId, meta, name, quote) {
-    const img = document.getElementById("cp-img");
-    const mEl = document.getElementById("cp-meta");
-    const nEl = document.getElementById("cp-name");
-    const qEl = document.getElementById("cp-quote");
-    if (img) img.src = `${BASE}/assets/chars/${charId}.jpg`;
-    if (mEl) mEl.textContent = meta;
-    if (nEl) nEl.textContent = name;
-    if (qEl) qEl.innerHTML = quote;
+    initClassroomActors();
+    if (activeSpeakerId && activeSpeakerId !== charId) {
+      sendActorToSeat(activeSpeakerId);
+    }
+    activeSpeakerId = charId;
+    const a = CLASS_ACTORS.find(x => x.id === charId);
+    const st = actorState[charId];
+    if (!a || !st) {
+      showInRoomSpeech(name, meta, quote);
+      return;
+    }
+    if (st.mode === "presenting") {
+      showInRoomSpeech(name, meta, quote);
+      return;
+    }
+    // Stand up from chair -> step into center aisle -> walk smoothly up to Front Presenter Spot!
+    st.mode = "walk_to_front";
+    st.pendingSpeech = { name, meta, quote };
+    st.waypoints = [
+      { x: a.aisleX, b: a.seatB, h: a.seatH },
+      { x: a.aisleX, b: FRONT_SPOT.b, h: 33 },
+      { x: FRONT_SPOT.x, b: FRONT_SPOT.b, h: FRONT_SPOT.h }
+    ];
+    st.wpIdx = 0;
+    // Show speech bubble promptly as they walk up so user gets immediate teaching context!
+    showInRoomSpeech(name, meta, quote);
+  }
+
+  function updateClassroomActors(dt, tSec) {
+    if (!actorsMounted) initClassroomActors();
+    const walkSpeed = 28; // % of classroom width per second (brisk, natural ~1.2s walk up aisle!)
+
+    CLASS_ACTORS.forEach((a, idx) => {
+      const st = actorState[a.id];
+      const el = document.getElementById(`actor-${a.id}`);
+      if (!st || !el) return;
+
+      let bobPx = 0, tiltDeg = 0;
+      if (st.mode === "walk_to_front" || st.mode === "walk_to_seat") {
+        const tgt = st.waypoints[st.wpIdx];
+        if (tgt) {
+          const dx = tgt.x - st.x;
+          const dy = tgt.b - st.b;
+          const dist = Math.hypot(dx, dy);
+          if (Math.abs(dx) > 0.5) st.facingLeft = dx < 0;
+          const step = walkSpeed * dt;
+          if (dist <= step) {
+            st.x = tgt.x; st.b = tgt.b; st.h = tgt.h;
+            st.wpIdx++;
+            if (st.wpIdx >= st.waypoints.length) {
+              if (st.mode === "walk_to_front") {
+                st.mode = "presenting";
+                st.facingLeft = false; // face right toward screen & class!
+                if (st.pendingSpeech) {
+                  showInRoomSpeech(st.pendingSpeech.name, st.pendingSpeech.meta, st.pendingSpeech.quote);
+                }
+              } else {
+                st.mode = "seated";
+                st.facingLeft = a.flipSeat;
+              }
+            }
+          } else {
+            const f = step / dist;
+            st.x += dx * f;
+            st.b += dy * f;
+            st.h += (tgt.h - st.h) * Math.min(1, f * 1.4);
+          }
+          st.walkPhase += dt * 13.5;
+          bobPx = -Math.abs(Math.sin(st.walkPhase)) * 6.5;
+          tiltDeg = Math.sin(st.walkPhase) * 2.8;
+        }
+      } else if (st.mode === "presenting") {
+        // Expressive gentle talking motion at the front beside the screen!
+        bobPx = Math.sin(tSec * 3.4 + idx) * 2.2;
+        tiltDeg = Math.sin(tSec * 2.1 + idx) * 1.4;
+      } else {
+        // Seated subtle breathing bob in their wooden chair!
+        bobPx = Math.sin(tSec * 1.9 + idx * 0.9) * 1.3;
+      }
+
+      const isSeated = st.mode === "seated";
+      el.classList.toggle("is-seated", isSeated);
+      el.classList.toggle("is-presenting", st.mode === "presenting");
+      el.style.left = `${st.x.toFixed(2)}%`;
+      el.style.bottom = `${st.b.toFixed(2)}%`;
+      el.style.height = `${st.h.toFixed(2)}%`;
+      // Depth sorting: lower bottom% (closer to camera!) gets higher z-index; front presenter sits cleanly beside screen (z=9)!
+      const z = st.mode === "presenting" ? 9 : Math.max(5, Math.min(16, Math.round(16 - st.b * 0.25)));
+      el.style.zIndex = String(z);
+      const sx = st.facingLeft ? -1 : 1;
+      el.style.transform = `translateX(-50%) translateY(${bobPx.toFixed(1)}px) rotate(${tiltDeg.toFixed(2)}deg)`;
+      const img = el.querySelector("img");
+      if (img) img.style.transform = `scaleX(${sx})`;
+    });
   }
 
   function updateClassroomPresenter() {

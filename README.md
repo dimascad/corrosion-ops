@@ -58,9 +58,10 @@ Playable virtual simulations of all five physical OSU Corrosion Lab experiments:
 ## Interactive 1990s Science Classroom & Manim VHS Lab
 
 Click **🏫 CLASSROOM** from HQ or any mission to visit the sunlit classroom featuring:
-- **Rolling AV Cart & CRT TV** playing custom 3Blue1Brown-paced **Manim** videos with illustrated hardware cutaways (`Tape 01: Area Ratio & Product Rule of Logarithms`, `Tape 02: Positive vs. Negative CPP Hysteresis`) plus live interactive curve labs.
-- **Interactive On-Wall Chalkboard** (draw freehand or stamp Evans, Pourbaix, and Faraday equations directly onto the green chalkboard on the wall).
-- **Interactive Props:** Real-time local-timezone wall clock, 3D spinning world corrosion globe, Periodic Table with $E^\circ$ values, Galvanic/EMF series calculator, wall-mounted crank pencil sharpener, and global + Pride flag garland.
+- **Living Animated Classroom Cast:** **Cartoon Anthony** and **7 inclusive historical corrosion pioneers** (Dr. Mars G. Fontana, Dr. Annie Easley, Dr. Norio Sato, Dr. Ursula Franklin, Dr. Katharine Burr Blodgett, Dr. Walter Lincoln Hawkins, Dr. Marcel Pourbaix) seated in the classroom desks — click anyone to watch them stand up, walk up the center aisle, and present at the front!
+- **Rolling 3M Overhead Transparency Projector & Spring Pull-Down Screen:** Pull down the screen over the chalkboard to explore **Fontana's 8 Forms of Corrosion**, stackable **Pourbaix ($E$–$\text{pH}$) acetate sheets**, live **Vis-à-Vis wet-erase pens**, and a **Manim Overhead Acetate Projection video**.
+- **Rolling AV Cart & Full 9-Tape Manim VHS Shelf:** Covers Area Ratio, CPP Hysteresis, Pourbaix & Amphoteric Al, Mixed-Potential/Tafel/LPR, Faraday's Law, Active-Passive Flade Nose, Cathodic Protection & IR Drop, SCC/Hydrogen Embrittlement, and High-Temp PBR Oxidation.
+- **Interactive On-Wall Chalkboard & Props:** Freehand chalkboard, live local-timezone wall clock, 3D spinning world corrosion globe, Periodic Table with $E^\circ$ values, Galvanic/EMF series calculator, wall-mounted crank pencil sharpener, and 20-flag global + Pride garland.
 
 ---
 
