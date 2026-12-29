@@ -51,6 +51,74 @@ window.CorrVHSTV = (function () {
   let chalkDrawing = false;
   let chalkLast = null;
 
+  // Overhead Transparency Projector + Pull-Down Screen + Fontana's 8 Forms of Corrosion!
+  let ovhOpen = false;
+  let ovhZoom = false;
+  let ovhDepth = 0.0;        // 0.0 (stowed off-stage right) -> 1.0 (rolled into aisle)
+  let ovhSubMode = "sheet";  // "sheet" (interactive acetate) | "manim" (projected Manim MP4!)
+  let ovhSheetIdx = 0;       // 0..8 (8 Forms of Corrosion + Stackable Pourbaix!)
+  let ovhMarkerCol = "#1d4ed8"; // Vis-a-Vis wet-erase blue/red/green/black
+  let ovhDrawing = false;
+  let ovhLast = null;
+  const ovhPb = { water: true, fe: true, al: false };
+
+  const OVH_SHEETS = [
+    {
+      id: "uniform", num: "FORM 1", short: "1. Uniform", title: "1. Uniform (General) Attack",
+      speaker: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Corrosion Center (1910–1988)",
+      quote: "Uniform corrosion accounts for the greatest tonnage of metal lost worldwide — yet it's the most predictable! Measure i<sub>corr</sub>, apply Faraday's Law, and protect with coatings, inhibitors, or cathodic protection.",
+      eq: "Rate (mm/yr) = 0.00327 · (i_corr · EW) / ρ"
+    },
+    {
+      id: "galvanic", num: "FORM 2", short: "2. Galvanic", title: "2. Galvanic (Two-Metal) Corrosion",
+      speaker: "anthony", name: "Anthony DiMascio", meta: "OSU MSE Classroom Host",
+      quote: "Connect two dissimilar metals in an electrolyte and the more active metal becomes the anode! Watch the area ratio — a huge bronze cathode bolted to a tiny steel bolt drives catastrophic pinhole attack!",
+      eq: "log I_c = log i_c + log A_c   (Break couple or coat cathode!)"
+    },
+    {
+      id: "crevice", num: "FORM 3", short: "3. Crevice", title: "3. Crevice Corrosion (Occluded Cell)",
+      speaker: "easley", name: "Dr. Annie Easley", meta: "NASA Glenn Research Center, Cleveland OH (1933–2011)",
+      quote: "Under gaskets, lap joints, or tight washers, dissolved O₂ runs out fast. Metal dissolution pulls Cl⁻ inward and hydrolyzes water into HCl — turning the tight gap into a self-accelerating acid trap!",
+      eq: "M⁺ + H₂O → MOH + H⁺  (pH drops < 2 inside stagnant gap!)"
+    },
+    {
+      id: "pitting", num: "FORM 4", short: "4. Pitting", title: "4. Pitting Corrosion (Passivity Breakdown)",
+      speaker: "sato", name: "Dr. Norio Sato", meta: "Hokkaido Univ. · Passive Oxide Pioneer (1927–2023)",
+      quote: "Stainless steel and titanium rely on a nanometer-thin passive oxide film. Above the pitting potential E<sub>pit</sub>, chloride ions punch microscopic holes that perforate hulls with almost zero weight loss! Add Mo (316L / Alloy 625) to raise E<sub>pit</sub> and E<sub>rp</sub>.",
+      eq: "Safe Window: E_corr < E_rp < E_pit   (PREN = %Cr + 3.3%Mo)"
+    },
+    {
+      id: "igc", num: "FORM 5", short: "5. Intergranular", title: "5. Intergranular Corrosion (IGC)",
+      speaker: "franklin", name: "Dr. Ursula Franklin", meta: "Univ. of Toronto · Metallurgist (1921–2016)",
+      quote: "Heat-treat stainless steel near 650 °C and chromium carbides (Cr₂₃C₆) precipitate right along grain boundaries — starving the adjacent zone of Cr! Or in AA2024 aircraft skin, Cu-depleted boundaries corrode unless protected by Alclad or L-grade low-carbon alloys.",
+      eq: "Sensitization: Cr₂₃C₆ depletes grain boundary below 11% Cr → Use 304L / 316L!"
+    },
+    {
+      id: "dealloy", num: "FORM 6", short: "6. Dealloying", title: "6. Selective Leaching (Dealloying)",
+      speaker: "franklin", name: "Dr. Ursula Franklin", meta: "Univ. of Toronto · Metallurgist (1921–2016)",
+      quote: "In yellow brass (Cu-30%Zn), active zinc dissolves out leaving behind a weak, porous red copper sponge (dezincification)! Similarly, gray cast iron suffers graphitic corrosion — keeping its shape while losing all strength.",
+      eq: "Cu-Zn (Yellow Brass) → Zn²⁺(aq) + porous Cu sponge  (Fix: Red Brass / As-inhibited)"
+    },
+    {
+      id: "erosion", num: "FORM 7", short: "7. Erosion-Corr", title: "7. Erosion-Corrosion & Film Stripping",
+      speaker: "blodgett", name: "Dr. Katharine Burr Blodgett", meta: "GE Research · Thin-Film Monolayer Pioneer (1898–1979)",
+      quote: "Protective oxide scales and adsorbed inhibitor monolayers only shield metal while intact! Push fluid velocity past v<sub>crit</sub> and turbulent shear tears the surface film away, carving horseshoe-shaped pits downstream.",
+      eq: "v > v_crit → Shear strips Cu₂O / inhibitor film!  (Fix: 90-10 Cu-Ni)"
+    },
+    {
+      id: "scc", num: "FORM 8", short: "8. SCC", title: "8. Stress Corrosion Cracking (SCC)",
+      speaker: "hawkins", name: "Dr. Walter Lincoln Hawkins", meta: "Bell Labs · Degradation Protection Pioneer (1911–1992)",
+      quote: "SCC requires all three legs of the triad: tensile stress, a susceptible alloy, and a specific corrosive ion (like Cl⁻ on 7075-T6 or H₂S on high-strength steel). Remove ANY one leg — shot peen, over-age to T73, or stabilize barriers — to arrest fracture!",
+      eq: "Cracking when K_I > K_ISCC  (Break triad: Stress / Alloy / Environment!)"
+    },
+    {
+      id: "pourbaix", num: "STACKABLE", short: "⊞ Pourbaix Sheets", title: "Stackable Pourbaix (E–pH) Acetates",
+      speaker: "pourbaix", name: "Dr. Marcel Pourbaix", meta: "Brussels · Creator of E–pH Diagrams (1904–1998)",
+      quote: "Stack clear acetate sheets right on the overhead glass! Start with Water lines (a) and (b), lay Iron (Fe) on top, then add Aluminum (Al) — you'll see immediately why high pH passivates steel while dissolving amphoteric aluminum!",
+      eq: "ΔG = −nFE   |   Water lines slope: −59 mV / pH"
+    }
+  ];
+
   // Authentic classroom mechanical foley audio (NO Star Trek sci-fi beeps in the classroom!)
   const FOLEY = {
     vhsLoad:   `${BASE}/assets/sfx/vhs_load.mp3`,
@@ -59,7 +127,9 @@ window.CorrVHSTV = (function () {
     globeSpin: `${BASE}/assets/sfx/globe_spin.mp3`,
     tap:       `${BASE}/assets/sfx/prop_tap.mp3`,
     sharpener: `${BASE}/assets/sfx/pencil_sharpener.mp3`,
-    chalkWipe: `${BASE}/assets/sfx/chalk_wipe.mp3`
+    chalkWipe: `${BASE}/assets/sfx/chalk_wipe.mp3`,
+    screenPull:`${BASE}/assets/sfx/screen_pulldown.mp3`,
+    projOn:    `${BASE}/assets/sfx/projector_on.mp3`
   };
   function playFoley(key, vol = 0.55) {
     if (window.CorrAudio && !CorrAudio.isEnabled()) return;
@@ -220,6 +290,119 @@ window.CorrVHSTV = (function () {
       }
       .vhs-camera.zoomed {
         transform: scale(2.15) translateY(6.5%);
+      }
+      .vhs-camera.zoomed-ovh {
+        transform: scale(2.05) translateY(8.5%);
+      }
+
+      /* ── SPRING-LOADED PULL-DOWN PROJECTION SCREEN (OVER CHALKBOARD!) ── */
+      .ovh-screen-housing {
+        position: absolute; left: 31.2%; top: 20.6%; width: 37.6%; height: 2.1%;
+        background: linear-gradient(180deg, #d8d3c8 0%, #9b9589 55%, #6e695f 100%);
+        border: 1.5px solid #3f3b34; border-radius: 5px;
+        z-index: 8; pointer-events: auto; cursor: pointer;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+      }
+      .ovh-screen-drop {
+        position: absolute; left: 32.0%; top: 22.3%; width: 36.0%; height: 0%;
+        background:
+          radial-gradient(ellipse at 50% 48%, #fffef8 0%, #f6f2e2 68%, #ded7c0 100%);
+        border-left: 3px solid #2b2a27; border-right: 3px solid #2b2a27; border-bottom: 5px solid #444038;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.52), inset 0 0 28px rgba(255, 224, 150, 0.25);
+        z-index: 7; overflow: hidden; pointer-events: none;
+        transition: height 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .ovh-screen-drop.down { height: 34.8%; pointer-events: auto; }
+      .ovh-screen-ring {
+        position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%);
+        width: 14px; height: 14px; border-radius: 50%;
+        border: 2.5px solid #d4af37; background: transparent; pointer-events: none;
+      }
+      .ovh-proj-frame {
+        position: absolute; inset: 3.5% 3.2% 4.5% 3.2%;
+        background: radial-gradient(circle at 50% 50%, rgba(255,254,244,0.98) 0%, rgba(248,243,224,0.96) 72%, rgba(226,217,188,0.94) 100%);
+        box-shadow: inset 0 0 24px rgba(180, 145, 70, 0.28), 0 0 18px rgba(255, 245, 200, 0.75);
+        border: 1px solid rgba(120, 105, 75, 0.25);
+        overflow: hidden;
+        opacity: 0; transition: opacity 0.45s ease 0.35s;
+      }
+      .ovh-screen-drop.down .ovh-proj-frame { opacity: 1; }
+      #ovh-sheet-cv, #ovh-draw-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+      }
+      #ovh-draw-cv { cursor: crosshair; touch-action: none; z-index: 3; }
+      #ovh-manim-video {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        object-fit: contain; display: none; z-index: 2;
+        background: #fbf8ee;
+        mix-blend-mode: multiply;
+      }
+      .ovh-fresnel-vignette {
+        position: absolute; inset: 0; pointer-events: none; z-index: 4;
+        background:
+          radial-gradient(circle at 50% 50%, rgba(255,255,235,0.08) 0%, transparent 56%, rgba(120,95,45,0.18) 100%);
+      }
+
+      /* ROLLING 3M OVERHEAD PROJECTOR CART + VOLUMETRIC HALOGEN LIGHT BEAM */
+      .ovh-beam-svg {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 8; pointer-events: none;
+        opacity: 0; transition: opacity 0.45s ease 0.4s;
+      }
+      .ovh-beam-svg.on { opacity: 1; }
+      .ovh-cart {
+        position: absolute;
+        left: 66%;
+        bottom: 14%;
+        height: 44%;
+        aspect-ratio: 389 / 720;
+        z-index: 9;
+        pointer-events: auto;
+        transform-origin: 50% 100%;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+      }
+      .ovh-cart.show { opacity: 1; }
+      .ovh-cart img {
+        position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain;
+        filter: drop-shadow(0 8px 14px rgba(15, 10, 4, 0.45));
+        user-select: none; pointer-events: none;
+      }
+
+      /* CLASSROOM PRESENTER STAGE (CARTOON ANTHONY + INCLUSIVE PIONEERS!) */
+      .classroom-presenter {
+        position: absolute; left: 14px; bottom: 214px; z-index: 26;
+        display: flex; align-items: center; gap: 11px;
+        max-width: min(395px, 34vw);
+        background: linear-gradient(155deg, rgba(16, 26, 52, 0.95), rgba(8, 13, 28, 0.97));
+        border: 2px solid #ffd166; border-left: 7px solid #38d6ff;
+        border-radius: 18px 14px 18px 10px; padding: 9px 13px 9px 10px;
+        box-shadow: 0 18px 42px rgba(0,0,0,0.72);
+        backdrop-filter: blur(8px);
+        transition: transform 0.3s ease, opacity 0.3s ease;
+      }
+      .classroom-presenter img {
+        width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+        border: 2.5px solid #ffd166; flex-shrink: 0;
+        box-shadow: 0 0 14px rgba(255,209,102,0.45);
+      }
+      .cp-meta { font-size: 10px; font-weight: 800; color: #38d6ff; letter-spacing: 0.04em; text-transform: uppercase; }
+      .cp-name { font-size: 13.5px; font-weight: 900; color: #ffd166; margin-bottom: 2px; }
+      .cp-quote { font-size: 11.8px; line-height: 1.38; color: #eef5ff; }
+      .vhs-ovh-bar {
+        display: none; flex-direction: column; gap: 7px;
+        padding-top: 8px; border-top: 1px solid rgba(255,209,102,0.35);
+      }
+      .vhs-ovh-bar.show { display: flex; }
+      .ovh-sheet-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+      .ovh-chip {
+        background: #14233f; border: 1.5px solid rgba(56,214,255,0.4); color: #dbeafe;
+        font-family: "Avenir Next", sans-serif; font-size: 11px; font-weight: 800;
+        padding: 4px 9px; border-radius: 99px; cursor: pointer;
+      }
+      .ovh-chip.active { background: linear-gradient(135deg, #ffd166, #ff9f43); border-color: #fff3c4; color: #1a1004; }
+      @media (max-width: 980px) {
+        .classroom-presenter { display: none !important; }
       }
 
       .classroom-bg {
@@ -585,6 +768,36 @@ window.CorrVHSTV = (function () {
             <canvas id="board-live-cv" width="640" height="310"></canvas>
             <span class="c-tip">🖍 Draw Directly on Chalkboard!</span>
           </div>
+
+          <!-- SPRING-LOADED PULL-DOWN PROJECTION SCREEN + OVERHEAD TRANSPARENCY STAGE! -->
+          <div class="ovh-screen-housing" onclick="CorrVHSTV.toggleOverhead()" title="Click to Pull Down / Retract Overhead Projection Screen"></div>
+          <div class="ovh-screen-drop" id="ovh-screen-drop">
+            <div class="ovh-proj-frame">
+              <canvas id="ovh-sheet-cv" width="720" height="460"></canvas>
+              <video id="ovh-manim-video" playsinline controls></video>
+              <canvas id="ovh-draw-cv" width="720" height="460"></canvas>
+              <div class="ovh-fresnel-vignette"></div>
+            </div>
+            <div class="ovh-screen-ring"></div>
+          </div>
+
+          <!-- VOLUMETRIC HALOGEN LIGHT CONE FROM OVERHEAD MIRROR HEAD -> PULL-DOWN SCREEN -->
+          <svg class="ovh-beam-svg" id="ovh-beam-svg" viewBox="0 0 1000 562" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="ovhBeamG" x1="100%" y1="100%" x2="0%" y2="0%">
+                <stop offset="0%" stop-color="#fff7d6" stop-opacity="0.46" />
+                <stop offset="65%" stop-color="#fff3c4" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#fffef0" stop-opacity="0.06" />
+              </linearGradient>
+            </defs>
+            <polygon points="656,282 320,128 680,128 680,318 320,318" fill="url(#ovhBeamG)" />
+          </svg>
+
+          <!-- ROLLING 3M OVERHEAD TRANSPARENCY PROJECTOR CART (FLOOR-LOCKED!) -->
+          <div class="ovh-cart" id="ovh-cart" onclick="CorrVHSTV.toggleOvhZoom()" title="Click to Zoom Into Projected Transparency">
+            <div class="cart-floor-shadow"></div>
+            <img src="${BASE}/assets/overhead_projector.png" alt="Rolling 3M Overhead Transparency Projector Cart" />
+          </div>
           <div class="c-hotspot" style="left:27.5%;top:7.8%;width:57.5%;height:12.8%;pointer-events:auto;" onclick="CorrVHSTV._clickIntlBanner()">
             <canvas id="intl-banner-cv" width="900" height="150"></canvas>
             <span class="prop-ping"></span>
@@ -638,6 +851,16 @@ window.CorrVHSTV = (function () {
       <!-- NON-BLOCKING FLOATING GLOBE HOTSPOT CARD -->
       <div class="globe-toast" id="globe-toast"></div>
 
+      <!-- CLASSROOM PRESENTER AT FRONT (CARTOON ANTHONY + INCLUSIVE CORROSION PIONEERS!) -->
+      <div class="classroom-presenter" id="classroom-presenter">
+        <img id="cp-img" src="${BASE}/assets/chars/anthony.jpg" alt="Classroom Presenter" />
+        <div style="flex:1;min-width:0;">
+          <div class="cp-meta" id="cp-meta">OSU MSE CLASSROOM HOST</div>
+          <div class="cp-name" id="cp-name">Anthony DiMascio</div>
+          <div class="cp-quote" id="cp-quote">Welcome to our 1990s Corrosion Lab classroom! Watch Manim VHS tapes on the CRT, draw on the chalkboard, or pull down the <b>Overhead Transparency Screen</b> to meet Dr. Fontana &amp; corrosion pioneers!</div>
+        </div>
+      </div>
+
       <!-- FLOATING TOP BAR -->
       <div class="vhs-hud-top">
         <div class="vhs-badge">
@@ -664,10 +887,12 @@ window.CorrVHSTV = (function () {
             <button class="v-btn" id="vm-lab" onclick="CorrVHSTV.setMode('lab')">🧪 Try It Live</button>
             <button class="v-btn" onclick="CorrVHSTV._openProp('periodic')">⚛️ Periodic Table</button>
             <button class="v-btn" onclick="CorrVHSTV._openProp('galvanic')">⚡ Galvanic Series</button>
+            <button class="v-btn active" id="btn-ovh-mode" onclick="CorrVHSTV.toggleOverhead()">📽 Overhead (8 Forms)</button>
             <button class="v-btn" id="btn-chalk-mode" onclick="CorrVHSTV._openChalkboard()">🖍 Draw on Board</button>
           </div>
         </div>
         <div class="vhs-lab-bar" id="vhs-lab-bar"></div>
+        <div class="vhs-ovh-bar" id="vhs-ovh-bar"></div>
         <div class="vhs-chalk-bar" id="vhs-chalk-bar">
           <div style="display:flex;align-items:center;gap:7px;">
             <strong style="color:#ffd166;">🖍 ON-WALL CHALK:</strong>
@@ -1101,10 +1326,11 @@ window.CorrVHSTV = (function () {
       drawGlobe3D();
     }
 
-    // 3b. Live Real-Time Classroom Wall Clock + Cohesive International/Pride Flag Banner + Right-Wall Sharpener!
+    // 3b. Live Real-Time Classroom Wall Clock + Cohesive International/Pride Flag Banner + Sharpener + Overhead Projector!
     drawWallClock();
     drawIntlBanner(nowMs / 1000);
     drawSharpener(dt);
+    updateOverheadCart(dt, nowMs / 1000);
 
     // 4. CRT Snow Static flicker on tape insert
     const scv = document.getElementById("vhs-static-cv");
@@ -1679,6 +1905,402 @@ window.CorrVHSTV = (function () {
     _labSet(k, v) {
       L[k] = v;
       renderLabControls();
+    },
+    toggleOverhead() {
+      ovhOpen = !ovhOpen;
+      const drop = document.getElementById("ovh-screen-drop");
+      const beam = document.getElementById("ovh-beam-svg");
+      const cart = document.getElementById("ovh-cart");
+      const bar = document.getElementById("vhs-ovh-bar");
+      const btn = document.getElementById("btn-ovh-mode");
+      const vid = document.getElementById("vhs-video");
+      const ovhVid = document.getElementById("ovh-manim-video");
+
+      if (ovhOpen) {
+        if (vid && !vid.paused) vid.pause();
+        // Park CRT cart out of the way to the back-left while overhead rolls into aisle!
+        cartParked = true;
+        if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
+        startRollTo(0.0, 0, 950);
+        const pk = document.getElementById("btn-vhs-park");
+        if (pk) pk.textContent = "▶ Roll TV Cart Forward";
+        const cb = document.getElementById("vhs-chalk-bar");
+        if (cb) cb.classList.remove("show");
+
+        playFoley("screenPull", 0.65);
+        setTimeout(() => { if (ovhOpen) playFoley("projOn", 0.55); }, 420);
+        if (drop) drop.classList.add("down");
+        if (beam) beam.classList.add("on");
+        if (cart) cart.classList.add("show");
+        if (bar) bar.classList.add("show");
+        if (btn) btn.classList.add("teal");
+        initOvhDraw();
+        renderOvhControls();
+        updateClassroomPresenter();
+      } else {
+        ovhZoom = false;
+        document.getElementById("vhs-camera").classList.remove("zoomed-ovh");
+        if (ovhVid && !ovhVid.paused) ovhVid.pause();
+        playFoley("screenPull", 0.45);
+        if (drop) drop.classList.remove("down");
+        if (beam) beam.classList.remove("on");
+        if (cart) cart.classList.remove("show");
+        if (bar) bar.classList.remove("show");
+        if (btn) btn.classList.remove("teal");
+        setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
+          "Welcome back! Watch Manim VHS tapes on the CRT, draw on the chalkboard, or pull down the <b>Overhead Transparency Screen</b> to explore Fontana's 8 Forms of Corrosion!");
+      }
+    },
+    toggleOvhZoom() {
+      if (!ovhOpen) return;
+      ovhZoom = !ovhZoom;
+      document.getElementById("vhs-camera").classList.toggle("zoomed-ovh", ovhZoom);
+      playFoley("tap", 0.45);
+      renderOvhControls();
+    },
+    setOvhSheet(idx) {
+      ovhSheetIdx = idx;
+      ovhSubMode = "sheet";
+      const ovhVid = document.getElementById("ovh-manim-video");
+      const shCv = document.getElementById("ovh-sheet-cv");
+      const drCv = document.getElementById("ovh-draw-cv");
+      if (ovhVid) { ovhVid.pause(); ovhVid.style.display = "none"; }
+      if (shCv) shCv.style.display = "block";
+      if (drCv) drCv.style.pointerEvents = "auto";
+      playFoley("tap", 0.5);
+      renderOvhControls();
+      updateClassroomPresenter();
+    },
+    setOvhMode(m) {
+      ovhSubMode = m;
+      const ovhVid = document.getElementById("ovh-manim-video");
+      const shCv = document.getElementById("ovh-sheet-cv");
+      const drCv = document.getElementById("ovh-draw-cv");
+      playFoley("tap", 0.5);
+      if (shCv) shCv.style.display = m === "manim" ? "none" : "block";
+      if (drCv) drCv.style.pointerEvents = m === "manim" ? "none" : "auto";
+      if (m === "manim" && ovhVid) {
+        ovhVid.style.display = "block";
+        if (!ovhVid.src || !ovhVid.src.includes("ovh_8forms_manim")) {
+          ovhVid.src = `${BASE}/assets/ovh_8forms_manim.mp4?v=3`;
+        }
+        ovhVid.play().catch(() => {});
+        setPresenter("fontana", "OSU FONTANA CORROSION CENTER (1910–1988)", "Dr. Mars G. Fontana & Anthony",
+          "Now projecting our <b>Manim Overhead Acetate Animation: The 8 Forms of Corrosion!</b> Click <b>⤢ Zoom Screen</b> for a full front-row view!");
+      } else if (ovhVid) {
+        ovhVid.pause();
+        ovhVid.style.display = "none";
+        updateClassroomPresenter();
+      }
+      renderOvhControls();
+    },
+    toggleOvhPb(layer) {
+      ovhPb[layer] = !ovhPb[layer];
+      playFoley("tap", 0.45);
+      renderOvhControls();
+    },
+    setOvhMarker(col) {
+      ovhMarkerCol = col;
+      playFoley("tap", 0.35);
+      renderOvhControls();
+    },
+    wipeOvhMarker() {
+      const cv = document.getElementById("ovh-draw-cv");
+      if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
+      playFoley("chalkWipe", 0.5);
     }
   };
+
+  function setPresenter(charId, meta, name, quote) {
+    const img = document.getElementById("cp-img");
+    const mEl = document.getElementById("cp-meta");
+    const nEl = document.getElementById("cp-name");
+    const qEl = document.getElementById("cp-quote");
+    if (img) img.src = `${BASE}/assets/chars/${charId}.jpg`;
+    if (mEl) mEl.textContent = meta;
+    if (nEl) nEl.textContent = name;
+    if (qEl) qEl.innerHTML = quote;
+  }
+
+  function updateClassroomPresenter() {
+    const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
+    setPresenter(sh.speaker, sh.meta, sh.name, `<b>${sh.title}:</b> ${sh.quote}`);
+  }
+
+  function renderOvhControls() {
+    const bar = document.getElementById("vhs-ovh-bar");
+    if (!bar) return;
+    const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
+    const pbRow = sh.id === "pourbaix" && ovhSubMode === "sheet"
+      ? `<div class="ovh-sheet-row" style="font-size:11px;color:#ffd166;font-weight:800;">
+           <span>STACK CLEAR ACETATES:</span>
+           <button class="ovh-chip ${ovhPb.water?'active':''}" onclick="CorrVHSTV.toggleOvhPb('water')">${ovhPb.water?'✓ ':''}Sheet 1: H₂O Lines (a &amp; b)</button>
+           <button class="ovh-chip ${ovhPb.fe?'active':''}" onclick="CorrVHSTV.toggleOvhPb('fe')">${ovhPb.fe?'✓ ':''}Sheet 2: Iron (Fe)</button>
+           <button class="ovh-chip ${ovhPb.al?'active':''}" onclick="CorrVHSTV.toggleOvhPb('al')">${ovhPb.al?'✓ ':''}Sheet 3: Amphoteric Al</button>
+         </div>`
+      : "";
+    bar.innerHTML = `
+      <div class="ovh-sheet-row">
+        <button class="v-btn ${ovhSubMode==='manim'?'teal':''}" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.setOvhMode('${ovhSubMode==='manim'?'sheet':'manim'}')">
+          ${ovhSubMode==='manim' ? '📄 Back to Acetate Sheets' : '🎬 Play Manim 8-Forms Projection'}
+        </button>
+        <button class="v-btn cyan" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.toggleOvhZoom()">${ovhZoom ? '⤡ Full Room' : '⤢ Zoom Screen'}</button>
+        <span style="font-size:11px;color:#ffd166;font-weight:800;margin-left:4px;">VIS-À-VIS PEN:</span>
+        ${["#1d4ed8","#dc2626","#15803d","#111827"].map(c =>
+          `<button class="chalk-swatch ${ovhMarkerCol===c?'active':''}" style="background:${c};width:20px;height:20px;" onclick="CorrVHSTV.setOvhMarker('${c}')"></button>`
+        ).join("")}
+        <button class="v-btn" style="padding:4px 9px;font-size:10.5px;" onclick="CorrVHSTV.wipeOvhMarker()">🧽 Wipe Acetate</button>
+      </div>
+      <div class="ovh-sheet-row">
+        ${OVH_SHEETS.map((s, i) =>
+          `<button class="ovh-chip ${ovhSubMode==='sheet' && i===ovhSheetIdx ? 'active' : ''}" onclick="CorrVHSTV.setOvhSheet(${i})">${s.short}</button>`
+        ).join("")}
+      </div>
+      ${pbRow}
+    `;
+  }
+
+  function initOvhDraw() {
+    const cv = document.getElementById("ovh-draw-cv");
+    if (!cv || cv._bound) return;
+    cv._bound = true;
+    const ctx = cv.getContext("2d");
+    const pt = ev => {
+      const r = cv.getBoundingClientRect();
+      return { x: (ev.clientX - r.left) * (cv.width / r.width), y: (ev.clientY - r.top) * (cv.height / r.height) };
+    };
+    cv.addEventListener("pointerdown", ev => {
+      if (!ovhOpen || ovhSubMode === "manim") return;
+      ovhDrawing = true; ovhLast = pt(ev); cv.setPointerCapture(ev.pointerId);
+    });
+    cv.addEventListener("pointermove", ev => {
+      if (!ovhDrawing || !ovhLast) return;
+      const p = pt(ev);
+      ctx.strokeStyle = ovhMarkerCol; ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 4.2; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(ovhLast.x, ovhLast.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.globalAlpha = 1; ovhLast = p;
+    });
+    const end = () => { ovhDrawing = false; ovhLast = null; };
+    cv.addEventListener("pointerup", end);
+    cv.addEventListener("pointercancel", end);
+  }
+
+  function updateOverheadCart(dt, tSec) {
+    const target = ovhOpen ? 1.0 : 0.0;
+    ovhDepth += (target - ovhDepth) * Math.min(1, dt * 4.2);
+    const cart = document.getElementById("ovh-cart");
+    if (cart) {
+      const xPct = 86 - 20 * ovhDepth;
+      const bPct = 28 - 14 * ovhDepth;
+      const sc = 0.62 + 0.38 * ovhDepth;
+      const bump = Math.abs(target - ovhDepth) > 0.03 ? Math.sin(ovhDepth * 32) * 2.2 : 0;
+      cart.style.left = `${xPct.toFixed(1)}%`;
+      cart.style.bottom = `${bPct.toFixed(1)}%`;
+      cart.style.transform = `translateX(-50%) translateY(${bump.toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    }
+    if (ovhOpen && ovhSubMode === "sheet") {
+      drawOverheadSheet(tSec);
+    }
+  }
+
+  // Draws authentic Vis-a-Vis wet-erase ink overhead acetate sheets for all 8 Forms + Stackable Pourbaix!
+  function drawOverheadSheet(t) {
+    const cv = document.getElementById("ovh-sheet-cv");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle translucent acetate grid lines + header bar (looks like a 90s professor's overhead transparency!)
+    ctx.strokeStyle = "rgba(37, 99, 235, 0.08)"; ctx.lineWidth = 1;
+    for (let x = 36; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 36; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
+    // Acetate registration marks in corners
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.4)"; ctx.lineWidth = 2;
+    ctx.strokeRect(14, 12, w - 28, h - 24);
+
+    // Handwritten-feel bold overhead title in Vis-a-Vis Royal Blue (zero overlap with presenter tag!)
+    ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 20px Georgia, serif"; ctx.textAlign = "left";
+    ctx.fillText(sh.title.toUpperCase(), 26, 46);
+    ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(26, 56); ctx.lineTo(w - 26, 56); ctx.stroke();
+
+    // Presenter credit stamp top-right
+    ctx.fillStyle = "#991b1b"; ctx.font = "bold 11.5px 'SF Mono', monospace"; ctx.textAlign = "right";
+    ctx.fillText(sh.name.toUpperCase(), w - 26, 44);
+    ctx.textAlign = "left";
+
+    // Draw live animated mechanism diagram for each of the 8 Forms + Stackable Pourbaix!
+    ctx.save();
+    if (sh.id === "uniform") {
+      // Uniform surface recession with animated Fe2+ ions leaving evenly
+      const loss = (Math.sin(t * 1.4) * 0.5 + 0.5) * 32;
+      ctx.fillStyle = "rgba(100,116,139,0.28)"; ctx.fillRect(90, 210 + loss, 540, 120 - loss);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(90, 210 + loss, 540, 120 - loss);
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = "#dc2626";
+      ctx.beginPath(); ctx.moveTo(90, 210); ctx.lineTo(630, 210); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("Original Surface (even thinning Δx)", 100, 198);
+      for (let i = 0; i < 8; i++) {
+        const yOff = (t * 45 + i * 19) % 75;
+        ctx.fillStyle = "#dc2626"; ctx.font = "bold 14px 'SF Mono', monospace";
+        ctx.fillText("Fe²⁺", 118 + i * 64, 200 + loss - yOff);
+      }
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 18px Georgia, serif"; ctx.fillText("CARBON STEEL SUBSTRATE", 240, 285);
+    } else if (sh.id === "galvanic") {
+      // Small Steel Anode bolt coupled to Large Bronze Cathode flange
+      ctx.fillStyle = "rgba(217,119,6,0.28)"; ctx.fillRect(300, 185, 340, 130);
+      ctx.strokeStyle = "#b45309"; ctx.lineWidth = 3; ctx.strokeRect(300, 185, 340, 130);
+      ctx.fillStyle = "rgba(220,38,38,0.25)"; ctx.fillRect(110, 210, 85, 105);
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 3; ctx.strokeRect(110, 210, 85, 105);
+      // Electron wire arc
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(152, 210); ctx.quadraticCurveTo(310, 95, 470, 185); ctx.stroke();
+      const ex = 152 + ((t * 110) % 318);
+      const ey = 195 - Math.sin(((ex - 152) / 318) * Math.PI) * 72;
+      ctx.fillStyle = "#1d4ed8"; ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif"; ctx.fillText("e⁻", ex - 5, ey + 3);
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("SMALL ANODE", 102, 336);
+      ctx.fillStyle = "#b45309"; ctx.fillText("LARGE BRONZE CATHODE (O₂ + 2H₂O + 4e⁻ → 4OH⁻)", 285, 336);
+    } else if (sh.id === "crevice") {
+      // Occluded gasket lap joint with H+ & Cl- concentrating inside!
+      ctx.fillStyle = "rgba(100,116,139,0.25)"; ctx.fillRect(85, 250, 550, 85);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(85, 250, 550, 85);
+      ctx.fillStyle = "rgba(51,65,85,0.45)"; ctx.fillRect(210, 175, 290, 52);
+      ctx.strokeRect(210, 175, 290, 52);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("GASKET / WASHER (BLOCKS O₂)", 230, 206);
+      // Acidic occluded crevice gap (y=227..250)
+      const pulse = 0.25 + 0.2 * Math.sin(t * 4);
+      ctx.fillStyle = `rgba(220,38,38,${pulse})`; ctx.fillRect(215, 227, 280, 23);
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 13px 'SF Mono', monospace";
+      ctx.fillText("O₂ DEPLETED!  M⁺ + Cl⁻ + H⁺ (pH < 2!)", 222, 244);
+      ctx.fillStyle = "#15803d"; ctx.font = "bold 14px Georgia, serif";
+      ctx.fillText("O₂ Rich Cathode", 92, 165); ctx.fillText("O₂ Rich Cathode", 518, 165);
+    } else if (sh.id === "pitting") {
+      // Passive Cr2O3 film broken by Cl- into deep undercut pit
+      ctx.fillStyle = "rgba(100,116,139,0.24)"; ctx.fillRect(90, 205, 540, 130);
+      ctx.fillStyle = "rgba(21,128,61,0.35)"; ctx.fillRect(90, 185, 230, 20); ctx.fillRect(400, 185, 230, 20);
+      ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.5; ctx.strokeRect(90, 185, 230, 20); ctx.strokeRect(400, 185, 230, 20);
+      // Undercut deep pit cavity
+      const pDepth = 65 + Math.sin(t * 2) * 14;
+      ctx.fillStyle = "#fef2f2"; ctx.beginPath(); ctx.ellipse(360, 205 + pDepth * 0.55, 58, pDepth * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 14px 'SF Mono', monospace";
+      ctx.fillText("Cl⁻ BREAKDOWN", 300, 152);
+      ctx.fillText("H⁺ + Cl⁻ + Fe²⁺", 296, 205 + pDepth * 0.58);
+      ctx.fillStyle = "#15803d"; ctx.fillText("Intact Cr₂O₃ Film", 112, 174); ctx.fillText("Intact Cr₂O₃ Film", 442, 174);
+    } else if (sh.id === "igc") {
+      // Polygonal grains with Cr23C6 carbide dots along grain boundaries!
+      const polys = [
+        [[110,120],[260,110],[285,220],[135,235]],
+        [[260,110],[440,115],[420,230],[285,220]],
+        [[440,115],[605,125],[585,240],[420,230]],
+        [[135,235],[285,220],[310,335],[125,330]],
+        [[285,220],[420,230],[455,335],[310,335]],
+        [[420,230],[585,240],[595,335],[455,335]]
+      ];
+      polys.forEach(p => {
+        ctx.fillStyle = "rgba(59,130,246,0.12)"; ctx.beginPath();
+        p.forEach((pt, i) => i===0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1]));
+        ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 3.5; ctx.stroke();
+      });
+      // Glowing Cr23C6 precipitates on boundary
+      ctx.fillStyle = "#111827";
+      [[272,165],[285,220],[352,225],[420,230],[430,175],[298,280]].forEach(([x,y]) => {
+        ctx.beginPath(); ctx.arc(x, y, 5.5 + Math.sin(t*4)*1.2, 0, Math.PI*2); ctx.fill();
+      });
+      ctx.fillStyle = "#991b1b"; ctx.font = "bold 15px Georgia, serif";
+      ctx.fillText("Cr₂₃C₆ carbides starve grain boundaries (<11% Cr) → Corrosion races between grains!", 92, 360);
+    } else if (sh.id === "dealloy") {
+      // Yellow Brass turning into porous red Copper sponge!
+      ctx.fillStyle = "rgba(234,179,8,0.35)"; ctx.fillRect(95, 165, 270, 160);
+      ctx.fillStyle = "rgba(185,28,28,0.28)"; ctx.fillRect(365, 165, 260, 160);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(95, 165, 530, 160);
+      for (let i = 0; i < 24; i++) {
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath(); ctx.arc(385 + (i % 6) * 40, 185 + Math.floor(i / 6) * 36, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#b91c1c"; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      ctx.fillStyle = "#92400e"; ctx.font = "bold 16px Georgia, serif"; ctx.fillText("INTACT YELLOW BRASS (Cu-30%Zn)", 108, 250);
+      ctx.fillStyle = "#991b1b"; ctx.fillText("POROUS Cu SPONGE (Zn Leached!)", 378, 352);
+      ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 14px 'SF Mono', monospace";
+      ctx.fillText("Zn²⁺ →", 500 + (t * 35) % 90, 145);
+    } else if (sh.id === "erosion") {
+      // Turbulent flow tearing thin film off tube wall!
+      ctx.fillStyle = "rgba(180,83,9,0.28)"; ctx.fillRect(85, 255, 550, 75);
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.strokeRect(85, 255, 550, 75);
+      // Protective film intact on left, stripped into flying flakes on right!
+      ctx.fillStyle = "#15803d"; ctx.fillRect(85, 241, 210, 14);
+      ctx.fillStyle = "#dc2626";
+      for (let f = 0; f < 6; f++) {
+        const fx = 300 + ((t * 130 + f * 52) % 310);
+        const fy = 236 - Math.sin((fx - 300) * 0.03) * 44;
+        ctx.fillRect(fx, fy, 16, 7);
+      }
+      // Flow streamlines
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
+      for (let r = 0; r < 3; r++) {
+        const y = 132 + r * 32;
+        ctx.beginPath(); ctx.moveTo(95, y); ctx.bezierCurveTo(280, y, 360, y + 32, 620, y - 10); ctx.stroke();
+      }
+      ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("Turbulent Fluid Velocity v > v_crit → Tears off oxide & monolayer film!", 115, 112);
+    } else if (sh.id === "scc") {
+      // Classic SCC Triad + branching transgranular/intergranular crack under tensile pull!
+      ctx.fillStyle = "rgba(100,116,139,0.22)"; ctx.fillRect(150, 185, 420, 130);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(150, 185, 420, 130);
+      // Tensile stress pull arrows left & right
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(140, 250); ctx.lineTo(70, 250); ctx.moveTo(580, 250); ctx.lineTo(650, 250); ctx.stroke();
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 16px Georgia, serif"; ctx.fillText("← σ", 68, 238); ctx.fillText("σ →", 615, 238);
+      // Branching lightning crack growing downward
+      const prog = 0.55 + 0.45 * Math.sin(t * 2.2);
+      ctx.strokeStyle = "#991b1b"; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(360, 185); ctx.lineTo(352, 185 + 45 * prog); ctx.lineTo(372, 185 + 85 * prog); ctx.lineTo(355, 185 + 118 * prog);
+      ctx.moveTo(352, 185 + 45 * prog); ctx.lineTo(324, 185 + 82 * prog);
+      ctx.moveTo(372, 185 + 85 * prog); ctx.lineTo(405, 185 + 110 * prog);
+      ctx.stroke();
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14px Georgia, serif";
+      ctx.fillText("SCC TRIAD: Tensile Stress (σ) + Susceptible Alloy + Specific Ion (Cl⁻/H₂S)", 112, 145);
+    } else if (sh.id === "pourbaix") {
+      // STACKABLE CLEAR ACETATE POURBAIX SHEETS!
+      const ox = 95, oy = 355, pw = 545, ph = 265;
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ox, oy - ph); ctx.lineTo(ox, oy); ctx.lineTo(ox + pw, oy); ctx.stroke();
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 14px 'SF Mono', monospace";
+      ctx.fillText("E (V SHE)", 22, oy - ph + 14); ctx.fillText("pH  0 ──────────── 7 ──────────── 14", ox + 80, oy + 24);
+      if (ovhPb.water) {
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.6; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(ox, oy - 210); ctx.lineTo(ox + pw, oy - 95); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox, oy - 120); ctx.lineTo(ox + pw, oy - 5); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 13px Georgia, serif";
+        ctx.fillText("Line (b): O₂ / H₂O (−59 mV/pH)", ox + 280, oy - 185);
+        ctx.fillText("Line (a): H⁺ / H₂ (−59 mV/pH)", ox + 35, oy - 48);
+      }
+      if (ovhPb.fe) {
+        ctx.fillStyle = "rgba(21, 128, 61, 0.20)"; ctx.fillRect(ox + pw * 0.56, oy - 230, pw * 0.44, 155);
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.4; ctx.strokeRect(ox + pw * 0.56, oy - 230, pw * 0.44, 155);
+        ctx.fillStyle = "#15803d"; ctx.font = "bold 14px Georgia, serif";
+        ctx.fillText("Fe PASSIVE (Fe₂O₃/Fe₃O₄)", ox + pw * 0.61, oy - 145);
+        ctx.fillStyle = "#dc2626"; ctx.fillText("Fe²⁺ Corrosion", ox + 55, oy - 150);
+      }
+      if (ovhPb.al) {
+        ctx.fillStyle = "rgba(220, 38, 38, 0.22)"; ctx.fillRect(ox + pw * 0.68, oy - 245, pw * 0.32, 195);
+        ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.6; ctx.strokeRect(ox + pw * 0.68, oy - 245, pw * 0.32, 195);
+        ctx.fillStyle = "#991b1b"; ctx.font = "bold 15px Georgia, serif";
+        ctx.fillText("AMPHOTERIC AlO₂⁻!", ox + pw * 0.70, oy - 110);
+        ctx.fillStyle = "#15803d"; ctx.fillText("Al₂O₃ (pH 4–8.5)", ox + pw * 0.32, oy - 195);
+      }
+    }
+    ctx.restore();
+
+    // Bottom Vis-a-Vis Equation Band
+    ctx.fillStyle = "rgba(30, 58, 138, 0.10)"; ctx.fillRect(26, h - 56, w - 52, 34);
+    ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14px 'SF Mono', monospace"; ctx.textAlign = "center";
+    ctx.fillText(sh.eq, w / 2, h - 34);
+    ctx.textAlign = "left";
+  }
 })();

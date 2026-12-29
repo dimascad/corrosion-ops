@@ -5,6 +5,7 @@
 > ### 🚀 [**▶ LAUNCH CORROSION OPS (SOLAR SYSTEM HQ)**](https://dimascad.github.io/corrosion-ops/hq.html)
 > - 🔬 [**Play Fontana Virtual Labs (MSE 5951 Labs 1–5)**](https://dimascad.github.io/corrosion-ops/fontana_labs/index.html)
 > - 🏫 [**Open the 1990s Science Classroom & Manim VHS Lab**](https://dimascad.github.io/corrosion-ops/hq.html?vhs=area)
+> - 📽 [**Open Overhead Transparency Projector (Fontana's 8 Forms of Corrosion)**](https://dimascad.github.io/corrosion-ops/hq.html?vhs=ovh)
 > - 🔥 [**Try Mission 07: NASA Glenn Orbital Thermal Shield**](https://dimascad.github.io/corrosion-ops/mission07_orbital/index.html)
 > - 💧 [**Try Mission 15: Flint, MI Lead Pipe Crisis (Orthophosphate)**](https://dimascad.github.io/corrosion-ops/mission15_flint/index.html)
 > - 🛸 [**Try Mission 08 / 13: Europa & Enceladus Cryobot Pilot**](https://dimascad.github.io/corrosion-ops/mission08_europa/index.html)

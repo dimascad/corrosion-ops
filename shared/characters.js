@@ -13,11 +13,19 @@ window.CorrChars = (function () {
   const BASE = isSubdir ? ".." : ".";
 
   const CAST = {
-    glenn:    { name: "John Glenn",      role: "Ohio Astronaut & NASA Glenn", color: "#38d6ff", img: `${BASE}/assets/chars/glenn.jpg` },
-    faraday:  { name: "Michael Faraday", role: "Electrochemistry Pioneer",    color: "#ffd166", img: `${BASE}/assets/chars/faraday.jpg` },
-    sherlock: { name: "Sherlock Holmes", role: "Forensic Failure Detective",  color: "#c78aff", img: `${BASE}/assets/chars/sherlock.jpg` },
-    leo:      { name: "Leo the Lion",    role: "LEO says GER · OIL RIG!",     color: "#2ee8a5", img: `${BASE}/assets/chars/leo.jpg` },
-    gremlin:  { name: "Ferrous Gremlin", role: "Iron-Oxide Saboteur",         color: "#ff7058", img: `${BASE}/assets/chars/gremlin.jpg` }
+    anthony:  { name: "Anthony DiMascio",      role: "OSU MSE Classroom Host",          color: "#38d6ff", img: `${BASE}/assets/chars/anthony.jpg` },
+    fontana:  { name: "Dr. Mars G. Fontana",   role: "OSU Fontana Corrosion Center",    color: "#ffd166", img: `${BASE}/assets/chars/fontana.jpg` },
+    easley:   { name: "Dr. Annie Easley",      role: "NASA Glenn Rocket & Battery Lab", color: "#2ee8a5", img: `${BASE}/assets/chars/easley.jpg` },
+    sato:     { name: "Dr. Norio Sato",        role: "Passive Films & Pitting Pioneer", color: "#59c8ff", img: `${BASE}/assets/chars/sato.jpg` },
+    franklin: { name: "Dr. Ursula Franklin",   role: "Metallurgist & Materials Ethicist", color: "#c78aff", img: `${BASE}/assets/chars/franklin.jpg` },
+    blodgett: { name: "Dr. Katharine Blodgett",role: "Monomolecular Thin-Film Pioneer", color: "#f472b6", img: `${BASE}/assets/chars/blodgett.jpg` },
+    hawkins:  { name: "Dr. Walter L. Hawkins", role: "Bell Labs Degradation Pioneer",   color: "#ffaa33", img: `${BASE}/assets/chars/hawkins.jpg` },
+    pourbaix: { name: "Dr. Marcel Pourbaix",   role: "Creator of E–pH Diagrams",        color: "#60a5fa", img: `${BASE}/assets/chars/pourbaix.jpg` },
+    glenn:    { name: "John Glenn",            role: "Ohio Astronaut & NASA Glenn",     color: "#38d6ff", img: `${BASE}/assets/chars/glenn.jpg` },
+    faraday:  { name: "Michael Faraday",       role: "Electrochemistry Pioneer",        color: "#ffd166", img: `${BASE}/assets/chars/faraday.jpg` },
+    sherlock: { name: "Sherlock Holmes",       role: "Forensic Failure Detective",      color: "#c78aff", img: `${BASE}/assets/chars/sherlock.jpg` },
+    leo:      { name: "Leo the Lion",          role: "LEO says GER · OIL RIG!",         color: "#2ee8a5", img: `${BASE}/assets/chars/leo.jpg` },
+    gremlin:  { name: "Ferrous Gremlin",       role: "Iron-Oxide Saboteur",             color: "#ff7058", img: `${BASE}/assets/chars/gremlin.jpg` }
   };
 
   let mounted = false;
