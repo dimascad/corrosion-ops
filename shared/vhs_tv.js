@@ -413,7 +413,38 @@ window.CorrVHSTV = (function () {
         transform: scale(2.15) translateY(6.5%);
       }
       .vhs-camera.zoomed-ovh {
-        transform: scale(2.05) translateY(8.5%);
+        transform-origin: 50% 39.7%;
+        transform: translateY(3.2%) scale(2.34);
+      }
+      /* FULL-SCREEN UNOBSTRUCTED PROJECTOR VIEW WHEN ZOOMED IN! */
+      .vhs-stage.ovh-zoom-active .vhs-badge,
+      .vhs-stage.ovh-zoom-active .inroom-speech,
+      .vhs-stage.ovh-zoom-active #ovh-cart,
+      .vhs-stage.ovh-zoom-active #class-cast-layer,
+      .vhs-stage.ovh-zoom-active .ovh-beam-svg,
+      .vhs-stage.ovh-zoom-active #btn-vhs-park,
+      .vhs-stage.ovh-zoom-active #btn-room-lights,
+      .vhs-stage.ovh-zoom-active .vhs-hud-top a {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      .vhs-stage.ovh-zoom-active .vhs-dock {
+        padding: 6px 12px;
+        gap: 4px;
+        bottom: 6px;
+        width: min(860px, 94vw);
+        background: rgba(10, 16, 30, 0.88);
+      }
+      .vhs-stage.ovh-zoom-active .vhs-dock > .vhs-dock-row {
+        display: none !important;
+      }
+      .vhs-stage.ovh-zoom-active .vhs-ovh-bar {
+        padding-top: 0;
+        border-top: none;
+        gap: 5px;
+      }
+      .vhs-stage.ovh-zoom-active .ovh-sheet-row.ovh-sheets-tabs {
+        display: none;
       }
 
       /* ── SPRING-LOADED PULL-DOWN PROJECTION SCREEN (ON FRONT WALL — BEHIND AISLE CARTS!) ── */
@@ -571,7 +602,7 @@ window.CorrVHSTV = (function () {
         border-width: 10px 8px 0 8px; border-style: solid;
         border-color: #f5edd6 transparent transparent transparent;
       }
-      .sp-who { font-size: 10.5px; font-weight: 900; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.04em; }
+      .sp-who { font-size: 11.5px; font-weight: 900; color: #1e3a8a; letter-spacing: 0.02em; }
       .sp-era { font-size: 9.5px; font-weight: 700; color: #9a3412; margin-bottom: 4px; }
       .sp-txt { font-size: 11.6px; line-height: 1.38; color: #1c1917; }
       .sp-txt b { color: #991b1b; }
@@ -1647,7 +1678,9 @@ window.CorrVHSTV = (function () {
     const vid = document.getElementById("vhs-video");
     if (vid) vid.pause();
     zoomed = false;
-    document.getElementById("vhs-camera").classList.remove("zoomed");
+    ovhZoom = false;
+    document.getElementById("vhs-camera").classList.remove("zoomed", "zoomed-ovh");
+    document.getElementById("vhs-stage").classList.remove("ovh-zoom-active");
     document.getElementById("prop-modal-bg").classList.remove("show");
     document.getElementById("globe-toast").classList.remove("show");
     startRollTo(0.0, 0, 580);
@@ -2223,6 +2256,7 @@ window.CorrVHSTV = (function () {
       } else {
         ovhZoom = false;
         document.getElementById("vhs-camera").classList.remove("zoomed-ovh");
+        document.getElementById("vhs-stage").classList.remove("ovh-zoom-active");
         // Keep CRT cart stowed cleanly out of the aisle while speaker walks back to seat!
         if (ovhVid && !ovhVid.paused) ovhVid.pause();
         this.toggleLights(false);
@@ -2247,6 +2281,7 @@ window.CorrVHSTV = (function () {
       if (!ovhOpen) return;
       ovhZoom = !ovhZoom;
       document.getElementById("vhs-camera").classList.toggle("zoomed-ovh", ovhZoom);
+      document.getElementById("vhs-stage").classList.toggle("ovh-zoom-active", ovhZoom);
       playFoley("tap", 0.45);
       syncZoomBtnUI();
       renderOvhControls();
@@ -3031,7 +3066,7 @@ window.CorrVHSTV = (function () {
         <button class="v-btn" style="padding:4px 9px;font-size:10.5px;" onclick="CorrVHSTV.wipeOvhMarker()">🧽 Wipe Acetate</button>
       </div>
       ${uniformRow}
-      <div class="ovh-sheet-row">
+      <div class="ovh-sheet-row ovh-sheets-tabs">
         ${OVH_SHEETS.map((s, i) =>
           `<button class="ovh-chip ${ovhSubMode==='sheet' && i===ovhSheetIdx ? 'active' : ''}" onclick="CorrVHSTV.setOvhSheet(${i})">${s.short}</button>`
         ).join("")}
@@ -3140,8 +3175,8 @@ window.CorrVHSTV = (function () {
     ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(26, 56); ctx.lineTo(w - 26, 56); ctx.stroke();
 
-    ctx.fillStyle = "#991b1b"; ctx.font = "bold 11.5px 'SF Mono', monospace"; ctx.textAlign = "right";
-    ctx.fillText(sh.name.toUpperCase(), w - 26, 44);
+    ctx.fillStyle = "#991b1b"; ctx.font = "bold 12px 'SF Mono', monospace"; ctx.textAlign = "right";
+    ctx.fillText(sh.name, w - 26, 44);
     ctx.textAlign = "left";
 
     // Draw live animated mechanism diagram for each of the 8 Forms + Stackable Pourbaix!
@@ -3160,15 +3195,15 @@ window.CorrVHSTV = (function () {
       ctx.setLineDash([7, 5]); ctx.strokeStyle = "#dc2626";
       ctx.beginPath(); ctx.moveTo(62, 134); ctx.lineTo(658, 134); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = "#dc2626"; ctx.font = "bold 14px Georgia, serif";
-      ctx.fillText("Original 6.0 mm Wall (even thinning Δx)", 70, 114);
+      ctx.fillText("Original 6.0 mm Wall (even thinning Δx)", 70, 98);
 
       // Animated Fe2+ ions leaving (rate visually slows WAY down when Inhibitor Acetate drops!)
       const ionCount = ovhLesson.inhibitorOn ? 2 : Math.max(4, Math.round(effI / 12));
       for (let i = 0; i < ionCount; i++) {
-        const yOff = (t * (ovhLesson.inhibitorOn ? 14 : 44) + i * 21) % 34;
+        const yOff = (t * (ovhLesson.inhibitorOn ? 12 : 34) + i * 19) % 24;
         ctx.fillStyle = ovhLesson.inhibitorOn ? "#15803d" : "#dc2626";
         ctx.font = "bold 12.5px 'SF Mono', monospace";
-        ctx.fillText("Fe²⁺", 86 + (i * (540 / ionCount)), 128 + lossPx - yOff);
+        ctx.fillText("Fe²⁺", 86 + (i * (540 / ionCount)), 134 + lossPx - yOff);
       }
       ctx.fillStyle = "#0f172a"; ctx.font = "bold 16px Georgia, serif";
       ctx.fillText("CARBON STEEL SUBSTRATE  (Fe → Fe²⁺ + 2e⁻)", 148, 222);
