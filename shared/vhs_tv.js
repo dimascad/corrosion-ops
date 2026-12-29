@@ -72,7 +72,7 @@ window.CorrVHSTV = (function () {
     {
       id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE · Classroom Host",
       side: "left", seatZ: 6, clearX: 26.8,
-      seatX: 18.4, seatB: 23.0, seatH: 29.8,
+      seatX: 18.6, seatB: 10.3, seatH: 39.5,
       floorRowB: 11.8, exitX: 35.0, aisleX: 35.0,
       actionSpot: { x: 35.2, b: 11.8 },
       presentSpot: { x: 35.2, b: 11.8 },
@@ -88,7 +88,7 @@ window.CorrVHSTV = (function () {
     {
       id: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Center (1910–1988)",
       side: "right", seatZ: 6, clearX: 73.2,
-      seatX: 81.1, seatB: 26.8, seatH: 25.0,
+      seatX: 81.1, seatB: 10.3, seatH: 39.5,
       floorRowB: 12.0, exitX: 65.0, aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -104,7 +104,7 @@ window.CorrVHSTV = (function () {
     {
       id: "pourbaix", name: "Dr. Marcel Pourbaix", meta: "Brussels · E–pH Diagrams (1904–1998)",
       side: "left", seatZ: 4, clearX: 30.8,
-      seatX: 25.5, seatB: 32.8, seatH: 22.8,
+      seatX: 25.5, seatB: 19.0, seatH: 34.0,
       floorRowB: 19.2, exitX: 37.5, aisleX: 43.5,
       actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge (39.8%) -> ZERO floating!
@@ -120,7 +120,7 @@ window.CorrVHSTV = (function () {
     {
       id: "sato", name: "Dr. Norio Sato", meta: "Hokkaido Univ. · Passive Films (1927–2023)",
       side: "right", seatZ: 4, clearX: 69.2,
-      seatX: 74.4, seatB: 32.2, seatH: 24.0,
+      seatX: 74.4, seatB: 19.0, seatH: 34.0,
       floorRowB: 19.2, exitX: 62.5, aisleX: 57.5,
       actionSpot: { x: 52.5, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 58.0, b: 34.0 },  // 5.5% CLEAR of right back desks -> ZERO floating!
@@ -136,7 +136,7 @@ window.CorrVHSTV = (function () {
     {
       id: "franklin", name: "Dr. Ursula Franklin", meta: "Univ. of Toronto · Metallurgist (1921–2016)",
       side: "left", seatZ: 8, clearX: 13.8,
-      seatX: 6.5, seatB: 10.2, seatH: 35.5,
+      seatX: 6.8, seatB: 0.4, seatH: 43.2,
       floorRowB: 3.5, exitX: 35.0, aisleX: 43.5,
       actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge -> ZERO floating!
@@ -152,7 +152,7 @@ window.CorrVHSTV = (function () {
     {
       id: "easley", name: "Dr. Annie Easley", meta: "NASA Glenn, Cleveland OH (1933–2011)",
       side: "left", seatZ: 4, clearX: 30.8,
-      seatX: 7.2, seatB: 32.2, seatH: 23.6,
+      seatX: 7.2, seatB: 19.0, seatH: 34.0,
       floorRowB: 19.2, exitX: 37.5, aisleX: 55.0,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -168,7 +168,7 @@ window.CorrVHSTV = (function () {
     {
       id: "blodgett", name: "Dr. Katharine Burr Blodgett", meta: "GE Research · Thin Films (1898–1979)",
       side: "right", seatZ: 4, clearX: 69.2,
-      seatX: 92.8, seatB: 32.8, seatH: 23.2,
+      seatX: 92.8, seatB: 19.0, seatH: 34.0,
       floorRowB: 19.2, exitX: 62.5, aisleX: 63.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -184,7 +184,7 @@ window.CorrVHSTV = (function () {
     {
       id: "hawkins", name: "Dr. Walter Lincoln Hawkins", meta: "Bell Labs · Degradation Protection (1911–1992)",
       side: "right", seatZ: 8, clearX: 86.2,
-      seatX: 93.4, seatB: 17.5, seatH: 29.5,
+      seatX: 93.4, seatB: 0.4, seatH: 43.2,
       floorRowB: 3.5, exitX: 65.0, aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -1135,13 +1135,13 @@ window.CorrVHSTV = (function () {
           <!-- LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (SEATED BEHIND REAL WOODEN CHAIR BACKS!) -->
           <div id="class-cast-layer"></div>
 
-          <!-- PIXEL-EXACT 4-TIER SLICED WOODEN CHAIR BACKRESTS & DESKS (TRUE 3D OCCLUSION FOR ALL 8 SEATS!) -->
-          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_left_fg.png?v=1" alt="" />
-          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_right_fg.png?v=1" alt="" />
-          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=1" alt="" />
-          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=1" alt="" />
-          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_left_fg.png?v=1" alt="" />
-          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_right_fg.png?v=1" alt="" />
+          <!-- PIXEL-EXACT 4-TIER HOLLOW WOODEN CHAIR BACKRESTS & STEEL FRAMES (SHOWS REAL HIPS ON SEATS & FEET UNDER DESKS!) -->
+          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_left_fg.png?v=2" alt="" />
+          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_right_fg.png?v=2" alt="" />
+          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=2" alt="" />
+          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=2" alt="" />
+          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_left_fg.png?v=2" alt="" />
+          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_right_fg.png?v=2" alt="" />
 
           <!-- DYNAMIC CLASSROOM LIGHTING / DARKENED PROJECTOR TWILIGHT + GLOWING BEAM DUST MOTES -->
           <canvas id="room-light-cv" width="1344" height="756"></canvas>
@@ -2643,7 +2643,7 @@ window.CorrVHSTV = (function () {
   }
 
   function spriteUrl(actor, key) {
-    return `${BASE}/assets/sprites/v2/${actor.sprites[key]}?v=2`;
+    return `${BASE}/assets/sprites/v2/${actor.sprites[key]}?v=3`;
   }
 
   function initClassroomActors() {
@@ -2655,7 +2655,7 @@ window.CorrVHSTV = (function () {
     CLASS_ACTORS.forEach(a => {
       Object.values(a.sprites).forEach(fn => {
         const pre = new Image();
-        pre.src = `${BASE}/assets/sprites/v2/${fn}?v=2`;
+        pre.src = `${BASE}/assets/sprites/v2/${fn}?v=3`;
       });
     });
 
