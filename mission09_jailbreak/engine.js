@@ -50,6 +50,7 @@
     wonAnim: false,
     wonTimer: 0,
     scope: "faraday",
+    flowConv: "electrons", // "electrons" (e⁻: Anode→Batt+→Batt−→Cathode) | "conventional" (I: Batt+→Anode→Electrolyte→Cathode→Batt−)
     time: 0,
     simHours: 0,        // 0 -> 8.0 hours (10:00 PM -> 6:00 AM)
     barRemaining: 12.0, // mm steel bar diameter
@@ -192,6 +193,12 @@
     CorrAudio.sfxView();
     document.getElementById("st-faraday").classList.toggle("active", m === "faraday");
     document.getElementById("st-circuit").classList.toggle("active", m === "circuit");
+  };
+
+  window.toggleFlowConv = function () {
+    J.flowConv = J.flowConv === "electrons" ? "conventional" : "electrons";
+    CorrAudio.sfxView();
+    renderWorkBay();
   };
 
   window.quickWire = function (mode) {
@@ -538,6 +545,7 @@
             <button class="tactile-btn ${r.wiredAnode?'good':''}" style="flex:1;" onclick="quickWire('anode')">Red (+) → Bar</button>
             <button class="tactile-btn ${r.wiredBackwards?'trap':''}" style="flex:1;" onclick="quickWire('cathode')">Black (−) → Bar</button>
             <button class="tactile-btn" onclick="quickWire('clear')">Clear</button>
+            <button class="tactile-btn on" onclick="toggleFlowConv()" title="Toggle external wire arrow convention: Electron Flow (e⁻) vs Conventional Current (I)">${J.flowConv === "electrons" ? "Wire: e⁻" : "Wire: I"}</button>
           </div>
         </div>
         <div class="ctrl-card cool">
@@ -737,7 +745,7 @@
   // ---------------------------------------------------------------------------
   // RENDER: HAND-CRAFTED 2D COASTAL FORTRESS WINDOW + INTERACTIVE BENCH
   // ---------------------------------------------------------------------------
-  function drawWire(p1, p2, col, flowDir, active) {
+  function drawWire(p1, p2, col, flowDir, active, badgeTxt) {
     const midX = (p1.x + p2.x) / 2;
     const midY = Math.max(p1.y, p2.y) + 46;
     ctx.save();
@@ -749,16 +757,39 @@
     ctx.quadraticCurveTo(midX, midY, p2.x, p2.y);
     ctx.stroke();
 
-    // Animated electron flow chevrons along the wire when active!
+    // Animated directional chevrons along the wire (physically locked to battery polarity!)
     if (active) {
+      const sign = flowDir < 0 ? -1 : 1;
       for (let i = 0; i < 4; i++) {
-        let t = ((J.time * 0.55 + i * 0.25) % 1);
-        if (flowDir < 0) t = 1 - t;
+        let t = ((J.time * 0.45 + i * 0.25) % 1);
+        if (sign < 0) t = 1 - t;
         const x = (1 - t) * (1 - t) * p1.x + 2 * (1 - t) * t * midX + t * t * p2.x;
         const y = (1 - t) * (1 - t) * p1.y + 2 * (1 - t) * t * midY + t * t * p2.y;
-        ctx.fillStyle = "#fff8c4";
-        ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+        // Exact tangent along quadratic Bezier
+        const tx = (2 * (1 - t) * (midX - p1.x) + 2 * t * (p2.x - midX)) * sign;
+        const ty = (2 * (1 - t) * (midY - p1.y) + 2 * t * (p2.y - midY)) * sign;
+        const ang = Math.atan2(ty, tx);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.fillStyle = J.flowConv === "electrons" ? "#fff6b3" : "#6ef7c7";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(7, 0); ctx.lineTo(-5, -4.5); ctx.lineTo(-2.5, 0); ctx.lineTo(-5, 4.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
       }
+      // Clear convention badge right at curve apex so flow convention is never ambiguous!
+      const ax = 0.25 * p1.x + 0.5 * midX + 0.25 * p2.x;
+      const ay = 0.25 * p1.y + 0.5 * midY + 0.25 * p2.y;
+      ctx.fillStyle = "rgba(8, 13, 30, 0.90)";
+      ctx.strokeStyle = J.flowConv === "electrons" ? "#ffd166" : "#2ee8a5";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(ax - 17, ay - 9, 34, 18, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = J.flowConv === "electrons" ? "#ffd166" : "#6ef7c7";
+      ctx.font = "bold 10px SF Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText(badgeTxt, ax, ay + 3.5);
     }
     ctx.restore();
   }
@@ -891,16 +922,32 @@
     ctx.beginPath(); ctx.roundRect(spongeL, spongeTop, spongeW, spongeH, 10); ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Current-density field arrows inside the poultice (pack tightly when kerf is narrow!)
-    if (r.wiredAnode && !J.killSwitch) {
+    // Ionic & Conventional Current field lines inside the wet poultice (ALWAYS Anode -> Cathode!)
+    if (r.circuitClosed && !J.killSwitch) {
       const nLines = 5;
-      ctx.strokeStyle = "rgba(255, 209, 102, 0.72)";
-      ctx.lineWidth = J.kerfMm <= 8 ? 2.2 : 1.4;
+      const forward = r.wiredAnode; // true: Bar(+) -> Mesh(-); false: Mesh(+) -> Bar(-)
+      ctx.strokeStyle = forward ? "rgba(255, 209, 102, 0.78)" : "rgba(46, 232, 165, 0.78)";
+      ctx.fillStyle = forward ? "#ffd166" : "#2ee8a5";
+      ctx.lineWidth = J.kerfMm <= 8 ? 2.2 : 1.5;
+      const xStart = BAR_X + BAR_W + 2;
+      const xEnd = mx;
       for (let i = 0; i < nLines; i++) {
         const y0 = BAR_MID - kh * 0.42 + (kh * 0.84) * (i / (nLines - 1));
         const y1 = BAR_MID - 42 + 84 * (i / (nLines - 1));
-        ctx.beginPath(); ctx.moveTo(BAR_X + BAR_W + 2, y0); ctx.lineTo(mx, y1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xStart, y0); ctx.lineTo(xEnd, y1); ctx.stroke();
+        // Moving directional cation/conventional-current arrowhead inside the sponge!
+        let f = ((J.time * 0.6 + i * 0.17) % 1);
+        if (!forward) f = 1 - f;
+        const ax = xStart + (xEnd - xStart) * f;
+        const ay = y0 + (y1 - y0) * f;
+        const ang = Math.atan2((y1 - y0) * (forward ? 1 : -1), (xEnd - xStart) * (forward ? 1 : -1));
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
+        ctx.beginPath(); ctx.moveTo(5.5, 0); ctx.lineTo(-4, -3.5); ctx.lineTo(-4, 3.5); ctx.closePath(); ctx.fill();
+        ctx.restore();
       }
+      ctx.fillStyle = forward ? "#ffd166" : "#6ef7c7";
+      ctx.font = "bold 9px SF Mono, monospace"; ctx.textAlign = "center";
+      ctx.fillText(forward ? "Fe²⁺ / I →" : "← Cu²⁺ / I", (xStart + xEnd) / 2, spongeTop - 6);
     }
 
     // 4. MAIN INTERACTIVE 12.0 mm CARBON STEEL WINDOW BAR
@@ -1023,7 +1070,10 @@
     ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px SF Mono, monospace";
     ctx.fillText(J.killSwitch ? "KILL SWITCH: OFF" : `OUTPUT: ${r.currentA.toFixed(2)} A`, BATT_X + BATT_W / 2, BATT_Y + 82);
     ctx.fillStyle = "#38d6ff";
-    ctx.fillText(`R_sol = ${r.rOhm.toFixed(1)} Ω`, BATT_X + BATT_W / 2, BATT_Y + 102);
+    ctx.fillText(`R(sol) = ${r.rOhm.toFixed(1)} Ω`, BATT_X + BATT_W / 2, BATT_Y + 102);
+    ctx.fillStyle = J.flowConv === "electrons" ? "#ffd166" : "#6ef7c7";
+    ctx.font = "bold 8.5px SF Mono, monospace";
+    ctx.fillText(J.flowConv === "electrons" ? "e⁻: (−) OUT · (+) IN" : "I: (+) OUT · (−) IN", BATT_X + BATT_W / 2, BATT_Y + 116);
     ctx.restore();
 
     // 7. CLICKABLE INGREDIENT BOTTLES ON RIGHT STONE SILL (Salt, Vinegar, Hot Tea)
@@ -1049,11 +1099,18 @@
     });
 
     // 8. FLEXIBLE ALLIGATOR CABLES & DRAGGABLE CLIPS
+    // TEXTBOOK ELECTROCHEMISTRY LOCK (DC Battery NEVER reverses its own polarity when clips move!):
+    //   • Electron Flow (e⁻): ALWAYS leaves Anode (Red + clip) -> into Battery (+), and leaves Battery (−) -> into Cathode (Black − clip)!
+    //   • Conventional Current (I): ALWAYS leaves Battery (+) -> into Anode (Red + clip), and leaves Cathode (Black − clip) -> into Battery (−)!
     const rp = getClipCoords("red");
     const bp = getClipCoords("black");
     const activeFlow = r.circuitClosed && !J.killSwitch;
-    drawWire(BATT_POS_TERM, rp, "#ff4769", r.wiredAnode ? -1 : 1, activeFlow);
-    drawWire(BATT_NEG_TERM, bp, "#38d6ff", r.wiredAnode ? 1 : -1, activeFlow);
+    const isElec = J.flowConv === "electrons";
+    const redDir = isElec ? -1 : 1;   // p1=BATT_POS -> p2=RedClip: e⁻ goes clip->BATT_POS (-1); I goes BATT_POS->clip (+1)
+    const blkDir = isElec ? 1 : -1;   // p1=BATT_NEG -> p2=BlkClip: e⁻ goes BATT_NEG->clip (+1); I goes clip->BATT_NEG (-1)
+    const badge = isElec ? "e⁻" : "I";
+    drawWire(BATT_POS_TERM, rp, "#ff4769", redDir, activeFlow, badge);
+    drawWire(BATT_NEG_TERM, bp, "#38d6ff", blkDir, activeFlow, badge);
     drawClip(rp, "#e11d48", "+", J.hoverItem === "red" || J.dragItem === "red");
     drawClip(bp, "#1e293b", "−", J.hoverItem === "black" || J.dragItem === "black");
 
@@ -1146,7 +1203,7 @@
 
     if (J.scope === "faraday") {
       sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px SF Mono, monospace"; sctx.textAlign = "left";
-      sctx.fillText("FARADAY DISSOLUTION: Rate = 1.324 × (I / A_kerf) mm/hr", pad.l, pad.t + 12);
+      sctx.fillText("FARADAY DISSOLUTION: Rate = 1.323 × (I / A) mm/hr", pad.l, pad.t + 12);
       const bars = [
         { lbl: `Penetration Rate (${r.rateMmHr.toFixed(2)} mm/hr — Need ≥ 1.6!)`, val: r.rateMmHr, max: 3.6, col: r.rateMmHr >= 1.6 ? "#2ee8a5" : "#ff7058" },
         { lbl: `Cell Current I (${r.currentA.toFixed(2)} A)`, val: r.currentA, max: 2.8, col: "#38d6ff" },
@@ -1163,7 +1220,7 @@
     } else {
       // Ohm's Law IR-Drop Voltage Budget Bar
       sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px SF Mono, monospace"; sctx.textAlign = "left";
-      sctx.fillText(`OHM'S LAW CIRCUIT: V_batt = 9.0 V  ·  R_sol = ${r.rOhm.toFixed(1)} Ω`, pad.l, pad.t + 12);
+      sctx.fillText(`OHM'S LAW CIRCUIT: V(batt) = 9.0 V  ·  R(sol) = ${r.rOhm.toFixed(1)} Ω`, pad.l, pad.t + 12);
       const vDecomp = 1.6;
       const vIR = Math.min(7.4, r.currentA * r.rOhm);
       const y = pad.t + 46;
@@ -1176,8 +1233,8 @@
       sctx.fillStyle = "#fff"; sctx.font = "bold 9.5px SF Mono, monospace";
       sctx.fillText(`Decomp (1.6V)  |  IR Drop (${vIR.toFixed(1)}V)  |  Drive (${Math.max(0, 9 - vDecomp - vIR).toFixed(1)}V)`, pad.l, y + 44);
       sctx.fillStyle = "#96e6d3";
-      sctx.fillText(`Lower R_sol (salt + vinegar + 0.4 cm gap) = higher current I!`, pad.l, y + 66);
-      sctx.fillText(`Smaller A_kerf (2 mm tape notch) = 60× higher i = I / A!`, pad.l, y + 84);
+      sctx.fillText(`Lower R(sol) (salt + vinegar + 0.4 cm gap) = higher current I!`, pad.l, y + 66);
+      sctx.fillText(`Smaller kerf area A (2 mm notch) = 60× higher i = I / A!`, pad.l, y + 84);
     }
   }
 

@@ -148,3 +148,68 @@
 - **From:** Anthony (the author, via live `widget`)
 - **Critique:** *"The pronunciation is wrong of many words. Cadence is bad too. There are certain words and phrases that sound bad. Also there’s no emotion or inflection in the voice."*
 - **Status:** `FIXED & PUSHED LIVE (M08 intro 'cry-oh-bot'/Pourbaix + urgent H₂S trap re-recorded & verified)`
+
+### FB-014 · `g2Sh2EpmRnYE072x6DSp` (2026-12-29 02:29 UTC)
+- **Page / Part:** `mission15_flint` (Flint, MI Lead Water Crisis) · Gameplay & Controls (4/5)
+- **Critique:** *"Sherlock Holmes here disappeared too quickly. Also it would have been nice if there was some kind of british voice that could be like sherlock which played here and read whatever was in that text box (it disappeared too quickly)."*
+- **Status:** `LOGGED & QUEUED (Hold autopsy open until user dismisses + audition British male Sherlock Holmes voice!)`
+
+### FB-015 · `8Dje3g262df5MikSVaAF` (2026-12-29 02:33 UTC)
+- **Page / Part:** `mission15_flint` (Flint, MI Lead Water Crisis) · Gameplay & Controls (4/5)
+- **Critique:** *"Some of this stuff in the bottom right panel is difficult to read/see. We need to make this better to see and to interpret. More intuitive. More clear about what's going on. More tools of an electrochemist, as well. We need to make sure the buttons work. We need to make sure that this is the best interface to control and play with this? Seems that it's just buttons and sliders. We need to make sure you're learning something here. What're we learning? How does it apply to this corrosion class?"*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-016 · `6L8wEBaTyKytFRdOGkjx` (2026-12-29 02:34 UTC)
+- **Page / Part:** `mission15_flint` (Flint, MI Lead Water Crisis) · Gameplay & Controls (4/5)
+- **Critique:** *"why does adjusting the pH to within this certain range reduce the lead levels? How does that work?"*
+- **Status:** `LOGGED & QUEUED (Show live Pb Pourbaix E–pH stability zone + orthophosphate pyromorphite Pb₅(PO₄)₃OH precipitation visually!)`
+
+### FB-017 · `OLsGw5ht47p87SCqOqFs` (2026-12-29 02:38 UTC)
+- **Page / Part:** `mission14_venus` (Venus Atmospheric Cloud-Skimmer) · Gameplay & Controls (4/5)
+- **Critique:** *"This is fine, but the gameplay is boring. It's just buttons and I'm not exactly learning anything. This will need work to become something more interesting and worthwhile. We'll need to workshop this. There needs to be a challenge. There needs to be a story. There needs to be some learning objective/outcome."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-018 · `e3vMWcSbHDWXM5gKoZTJ` (2026-12-29 02:41 UTC)
+- **Page / Part:** `fontana_labs` — **Lab 5 (ASTM G61 Cyclic Pitting)** · Gameplay & Controls (4/5)
+- **Critique:** *"Are you sure these CPP loops are accurate? They don't look right. I'm talking about Lab 5. This is important. This seems like low effort, if this is supposed to replicate the lab somehow or teach the same thing. This is boring, plain, and I don't think it's presented very well. It's a decent start, but not a great one."*
+- **Status:** `LOGGED & QUEUED (Audit real ASTM G61 forward/reverse CPP physics, hysteresis loop geometry, E_pit vs E_rp crossover, and visual presentation!)`
+
+### FB-019 · `JTmRC9IJ8Bws8VCazFHF` (2026-12-29 02:42 UTC)
+- **Page / Part:** `fontana_labs` — **Lab 4 (Galvanic Area-Ratio ZRA)** · Gameplay & Controls (4/5)
+- **Critique:** *"Lab 4 as well needs to have a better/clearer interface, especially this stuff at the bottom. It's too out of the way and not super clear and easy to see. Good concept though. We need to be able to make sure the learning outcome is good."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-020 · `8KcNoQTfct78J8VJHZFx` (2026-12-29 02:43 UTC)
+- **Page / Part:** `fontana_labs` — **Lab 3 (Potentiodynamic / H-Cell)** · Gameplay & Controls (4/5)
+- **Critique:** *"See the rest of the feedback, because the same applies here. This is boring and I'm not really learning that much. Nice bubbling animation though! Not a terrible start, but not great. Not perfect. But it's on the way at least in that direction."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-021 · `5cAqz8u4MpiGRNllhLOW` (2026-12-29 02:44 UTC)
+- **Page / Part:** `fontana_labs` (Wires & Font Overlap — plus general game-wide audit!) · Gameplay & Controls (4/5)
+- **Critique:** *"It's also just too jumbled, with the wires and with some font. This is NOT the only place across this game where such an issue happens. We need to inspect more generally for that and fix it where it appears."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-022 · `Sx8Is7ulgD7W92yNSrdJ` (2026-12-29 02:44 UTC)
+- **Page / Part:** `fontana_labs` (Lab 2 / IGC) · Gameplay & Controls (4/5)
+- **Critique:** *"Very boring. Just a couple of buttons."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-023 · `I6XDj0UChdCpF3TxcSw3` (2026-12-29 02:45 UTC)
+- **Page / Part:** `fontana_labs` (Lab 1 / OCP) · Gameplay & Controls (4/5)
+- **Critique:** *"Also boring. Easy to just click through, and not understand anything."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-024 · `UyZTqZYpVRdcDRtt4pFH` (2026-12-29 02:45 UTC)
+- **Page / Part:** `mission05_pipeline` (Trans-Alaska / Buried Pipeline CP) · Gameplay & Controls (4/5)
+- **Critique:** *"This looks boring. This could look better. Better artwork."*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-025 · `1GOqaoaxbcQoeRBDSMG3` (2026-12-29 02:46 UTC)
+- **Page / Part:** `mission05_pipeline` (Buried Pipeline CP) · Gameplay & Controls (4/5)
+- **Critique:** *"This suffers from the same issue that a lot of the other missions suffer from. The best other mission is the prison escape. That's more like what these should be like."*
+- **Status:** `LOGGED & QUEUED (Redesign around M09 Electrochemical Escape tactile hands-on wiring/probe/placement gameplay!)`
+
+### FB-026 · `Z8TDPuelw4CnkHx8BNbl` (2026-12-29 02:49 UTC)
+- **Page / Part:** `mission09_jailbreak` (Electrochemical Escape) · Gameplay & Controls (4/5)
+- **Critique:** *"When this mission is finished, the voice cadence isn't really that good. It needs work. It needs better pacing and improvement."*
+- **Status:** `LOGGED & QUEUED (Re-record M09 victory narration with crisp natural cadence & pauses!)`
