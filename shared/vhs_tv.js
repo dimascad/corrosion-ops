@@ -66,15 +66,16 @@ window.CorrVHSTV = (function () {
   // Calibrated directly to classroom_90s_bg.jpg (1344x756) 1-point perspective & sliced wooden chair masks!
   const CLASS_ACTORS = [
     {
-      id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE Classroom Host",
+      id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE · Classroom Host",
       side: "left",
       seatX: 18.4, seatB: 23.0, seatH: 29.8,
-      exitX: 34.5, exitB: 13.0,
-      aisleX: 43.0,
-      actionSpot: { x: 46.8, b: 34.6 },   // Standing right in front of the green chalkboard!
-      presentSpot: { x: 35.5, b: 32.8 },  // Stepping slightly left to face class while showing the board!
-      actionKind: "chalkboard",
-      hoverTip: "👋 Click Anthony — Live Chalkboard Derivation!",
+      floorRowB: 11.8,                    // True Row-2 linoleum floor plane (never floats above front desk!)
+      exitX: 35.0, exitB: 11.8,
+      aisleX: 35.0,
+      actionSpot: { x: 35.2, b: 11.8 },   // Stands 100% on open sunlit aisle tiles right beside the AV Cart wheel!
+      presentSpot: { x: 35.2, b: 11.8 },  // Clear of desk legs & speech bubble, pointing right at the CRT TV!
+      actionKind: "avcart",
+      hoverTip: "👋 Click Anthony — Roll Out Mini VHS Lecture!",
       sprites: {
         seated_back:   "anthony_seated_back.png",
         seated_glance: "anthony_seated_glance.png",
@@ -82,7 +83,7 @@ window.CorrVHSTV = (function () {
         walk_away_2:   "anthony_walk_away_2.png",
         walk_toward_1: "anthony_walk_toward_1.png",
         walk_toward_2: "anthony_walk_toward_2.png",
-        action:        "anthony_board_action.png",
+        action:        "anthony_present.png",
         present:       "anthony_present.png"
       }
     },
@@ -90,8 +91,9 @@ window.CorrVHSTV = (function () {
       id: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Center (1910–1988)",
       side: "right",
       seatX: 81.1, seatB: 26.8, seatH: 25.0,
-      exitX: 65.5, exitB: 13.0,
-      aisleX: 61.5,
+      floorRowB: 12.0,                    // True Row-2 linoleum floor plane (steps out cleanly behind right front desk!)
+      exitX: 66.5, exitB: 12.0,
+      aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },   // Standing beside the glowing 3M projector glass (zero screen text overlap!)
       presentSpot: { x: 72.4, b: 19.8 },  // Standing right next to the 3M cart teaching the class!
       actionKind: "projector",
@@ -1967,6 +1969,7 @@ window.CorrVHSTV = (function () {
       updateTapeButtons();
       renderLabControls();
       triggerTapeInsertAnimation(tape);
+      if (activeSpeakerId === "anthony") showAnthonyAvSpeech();
     },
     setMode(m) {
       mode = m;
@@ -2377,16 +2380,15 @@ window.CorrVHSTV = (function () {
     },
     callActor(actorId) {
       playFoley("tap", 0.5);
-      // Park TV cart cleanly off-stage so the aisle, chalkboard, and screen are wide open!
       const tvCart = document.getElementById("rolling-cart");
-      if (tvCart) tvCart.classList.add("ovh-stowed");
-      cartParked = true;
-      const pk = document.getElementById("btn-vhs-park");
-      if (pk) pk.textContent = "▶ Roll TV Cart Forward";
       const vid = document.getElementById("vhs-video");
-      if (vid && !vid.paused) vid.pause();
 
       if (actorId === "fontana") {
+        // Park TV cart cleanly off-stage so the aisle and overhead screen are wide open!
+        if (tvCart) tvCart.classList.add("ovh-stowed");
+        cartParked = true;
+        syncCartParkUI();
+        if (vid && !vid.paused) vid.pause();
         ovhSheetIdx = 0;
         if (!ovhOpen) {
           this.toggleOverhead();
@@ -2395,12 +2397,24 @@ window.CorrVHSTV = (function () {
         }
       } else if (actorId === "anthony") {
         if (ovhOpen) this.toggleOverhead();
-        if (tvCart) tvCart.classList.add("ovh-stowed"); // Keep TV stowed for sunlit chalkboard!
-        boardAnim = { active: false, t: 0, dur: 2.6, ratio: 10, done: false };
-        setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
-          "Headed up to the chalkboard! Watch how <b>I = i · A</b> shifts the cathodic Evans curve rightward by <b>log₁₀(A)</b>…",
-          `<button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`);
+        // Roll the AV Cart right forward into center aisle so Anthony can talk through the mini VHS lecture!
+        if (tvCart) tvCart.classList.remove("ovh-stowed");
+        cartParked = false;
+        startRollTo(1.0, 0, 1150);
+        syncCartParkUI();
+        if (!vid || !vid.src) {
+          setTimeout(() => { if (open && !ovhOpen) triggerTapeInsertAnimation(tape); }, 950);
+        } else if (vid.paused) {
+          vid.play().catch(() => {});
+        }
+        showAnthonyAvSpeech();
       }
+    },
+    toggleAvPlay() {
+      const vid = document.getElementById("vhs-video");
+      if (!vid) return;
+      if (!vid.src) { triggerTapeInsertAnimation(tape); return; }
+      if (vid.paused) vid.play().catch(() => {}); else vid.pause();
     }
   };
 
@@ -2421,6 +2435,20 @@ window.CorrVHSTV = (function () {
     const isBack = cartParked || (tvCart && tvCart.classList.contains("ovh-stowed"));
     if (pk) pk.textContent = isBack ? "▶ Pull TV Cart Forward" : "↕ Push TV Cart Back";
     if (tip) tip.textContent = isBack ? "▶ Click Cart to Pull Forward" : "↕ Click Cart to Push Back";
+  }
+
+  function showAnthonyAvSpeech() {
+    const tObj = TAPES[tape] || TAPES.area;
+    setPresenter(
+      "anthony",
+      "OSU MSE · MINI VHS LECTURE HOST",
+      "Anthony DiMascio",
+      `Now cueing <b>${tObj.code}: ${tObj.label}</b> right on the AV cart! Watch the short lecture, switch tapes below, or hit <b>Try It Live</b> to adjust the curves yourself.`,
+      `<button class="sp-btn gold" onclick="CorrVHSTV.toggleAvPlay()">⏯ Play / Pause Tape</button>
+       <button class="sp-btn" onclick="CorrVHSTV.setMode('lab')">🧪 Try It Live</button>
+       <button class="sp-btn" onclick="CorrVHSTV.toggleLights()">💡 Dim Room</button>
+       <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`
+    );
   }
 
   function showAnthonyBoardSpeech(ratio) {
@@ -2492,10 +2520,10 @@ window.CorrVHSTV = (function () {
     if (!a || !st || st.mode === "seated" || st.mode === "walk_to_seat") return;
     st.mode = "walk_to_seat";
     st.pendingSpeech = null;
+    // Stay strictly on the real floor plane (floorRowB) all the way back behind the front desk before sitting!
     st.waypoints = [
-      { x: a.aisleX, b: Math.max(24, st.b), walkDir: "toward" },
-      { x: a.exitX,  b: a.exitB, walkDir: "toward" },
-      { x: a.seatX,  b: a.seatB, walkDir: "seat" }
+      { x: a.exitX, b: a.floorRowB, walkDir: "toward" },
+      { x: a.seatX, b: a.floorRowB, walkDir: "seat" }
     ];
     st.wpIdx = 0;
   }
@@ -2533,10 +2561,13 @@ window.CorrVHSTV = (function () {
       showInRoomSpeech(name, meta, quote, actionsHtml);
       return;
     }
-    // Stand up from behind wooden chair backrest -> step into open aisle -> walk AWAY up the aisle to Action Spot!
+    // Stand up IN PLACE on the real Row-2 floor plane (strictly BEHIND front desk z=6!)
+    // then step horizontally out into the open sunlit aisle -> walk up aisle to Action Spot!
+    st.b = a.floorRowB;
+    st.h = perspectiveHeight(a.floorRowB);
     st.mode = "walk_to_action";
     st.waypoints = [
-      { x: a.exitX,        b: a.exitB,        walkDir: "away" },
+      { x: a.exitX,        b: a.floorRowB,    walkDir: "away" },
       { x: a.aisleX,       b: a.actionSpot.b, walkDir: "away" },
       { x: a.actionSpot.x, b: a.actionSpot.b, walkDir: "away" }
     ];
@@ -2569,14 +2600,22 @@ window.CorrVHSTV = (function () {
             st.wpIdx++;
             if (st.wpIdx >= st.waypoints.length) {
               if (st.mode === "walk_to_action") {
-                st.mode = "acting";
-                st.actionTimer = a.actionKind === "chalkboard" ? 2.6 : 1.5;
-                if (a.actionKind === "chalkboard") {
-                  boardAnim = { active: true, t: 0, dur: 2.6, ratio: boardAnim.ratio || 10, done: false };
-                  playFoley("chalkWipe", 0.35);
+                if (a.actionKind === "avcart") {
+                  // Anthony steps cleanly beside the AV Cart and turns right to present the mini VHS lecture!
+                  st.mode = "presenting";
+                  if (st.pendingSpeech) {
+                    showInRoomSpeech(st.pendingSpeech.name, st.pendingSpeech.meta, st.pendingSpeech.quote, st.pendingSpeech.actionsHtml);
+                  }
                 } else {
-                  ovhLesson.sheetDropT = 0;
-                  playFoley("tap", 0.45);
+                  st.mode = "acting";
+                  st.actionTimer = a.actionKind === "chalkboard" ? 2.6 : 1.5;
+                  if (a.actionKind === "chalkboard") {
+                    boardAnim = { active: true, t: 0, dur: 2.6, ratio: boardAnim.ratio || 10, done: false };
+                    playFoley("chalkWipe", 0.35);
+                  } else {
+                    ovhLesson.sheetDropT = 0;
+                    playFoley("tap", 0.45);
+                  }
                 }
               } else if (st.mode === "walk_to_present") {
                 st.mode = "presenting";
@@ -2595,17 +2634,15 @@ window.CorrVHSTV = (function () {
             st.x += dx * f;
             st.b += dy * f;
           }
-          // Calibrated 1-point perspective standing height while on the linoleum floor!
-          st.h = tgt.walkDir === "seat"
-            ? a.seatH + (perspectiveHeight(a.exitB) - a.seatH) * Math.min(1, dist / 16)
-            : perspectiveHeight(st.b);
+          // Calibrated 1-point perspective standing height strictly anchored to the floor plane!
+          st.h = perspectiveHeight(st.b);
           st.walkPhase += dt * 11.0;
           const strideIdx = Math.floor(st.walkPhase / Math.PI) % 2;
           targetPose = (tgt.walkDir === "toward")
             ? (strideIdx === 0 ? "walk_toward_1" : "walk_toward_2")
             : (strideIdx === 0 ? "walk_away_1" : "walk_away_2");
-          bobPx = -Math.abs(Math.sin(st.walkPhase)) * 5.0;
-          tiltDeg = Math.sin(st.walkPhase) * 1.4;
+          bobPx = -Math.abs(Math.sin(st.walkPhase)) * 4.5;
+          tiltDeg = Math.sin(st.walkPhase) * 1.3;
         }
       } else if (st.mode === "acting") {
         st.h = perspectiveHeight(st.b);
@@ -2653,11 +2690,16 @@ window.CorrVHSTV = (function () {
       el.style.bottom = `${st.b.toFixed(2)}%`;
       el.style.height = `${st.h.toFixed(2)}%`;
 
-      // True 3D Depth Sorting:
-      // Seated actors sit at z=6 (strictly BEHIND the pixel-exact wooden chair-back masks at z=7!).
-      // Standing/walking actors on the aisle sit at z=8..13 (strictly IN FRONT of row-2 chair masks, sorted by floor depth!).
-      const z = isSeated ? 6 : Math.max(8, Math.min(13, Math.round(13 - (st.b - 10) * 0.18)));
+      // True 3D Depth Sorting (ZERO floating in front of foreground Row-1 desks!):
+      // Any actor still inside their desk column (left x < 26.8% or right x > 73.2%) stays at z=6
+      // STRICTLY BEHIND the pixel-exact foreground desk/chair occlusion masks (z=7)!
+      // Once they step out past the desk edge onto the open aisle tiles, z shifts seamlessly to 8..13!
+      const behindFrontDesk = (a.side === "left" && st.x < 26.8) || (a.side === "right" && st.x > 73.2);
+      const z = (isSeated || behindFrontDesk) ? 6 : Math.max(8, Math.min(13, Math.round(13 - (st.b - 10) * 0.18)));
       el.style.zIndex = String(z);
+      // Hide floor shadow only when seated or tucked behind front desk mask
+      const shEl = el.querySelector(".actor-shadow");
+      if (shEl) shEl.style.opacity = (isSeated || behindFrontDesk) ? "0" : "1";
       el.style.transform = `translateX(-50%) translateY(${bobPx.toFixed(1)}px) rotate(${tiltDeg.toFixed(2)}deg)`;
 
       const img = el.querySelector("img");
