@@ -72,7 +72,7 @@ window.CorrVHSTV = (function () {
     {
       id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE · Classroom Host",
       side: "left", seatZ: 6, clearX: 26.8,
-      seatX: 18.6, seatB: 10.3, seatH: 39.5,
+      seatX: 18.5, seatB: 10.5, seatH: 39.0,
       floorRowB: 11.8, exitX: 35.0, aisleX: 35.0,
       actionSpot: { x: 35.2, b: 11.8 },
       presentSpot: { x: 35.2, b: 11.8 },
@@ -88,7 +88,7 @@ window.CorrVHSTV = (function () {
     {
       id: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Center (1910–1988)",
       side: "right", seatZ: 6, clearX: 73.2,
-      seatX: 81.1, seatB: 10.3, seatH: 39.5,
+      seatX: 81.3, seatB: 10.5, seatH: 39.0,
       floorRowB: 12.0, exitX: 65.0, aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -136,7 +136,7 @@ window.CorrVHSTV = (function () {
     {
       id: "franklin", name: "Dr. Ursula Franklin", meta: "Univ. of Toronto · Metallurgist (1921–2016)",
       side: "left", seatZ: 8, clearX: 13.8,
-      seatX: 6.8, seatB: 0.4, seatH: 43.2,
+      seatX: 6.6, seatB: -0.4, seatH: 39.2,
       floorRowB: 3.5, exitX: 35.0, aisleX: 43.5,
       actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge -> ZERO floating!
@@ -184,7 +184,7 @@ window.CorrVHSTV = (function () {
     {
       id: "hawkins", name: "Dr. Walter Lincoln Hawkins", meta: "Bell Labs · Degradation Protection (1911–1992)",
       side: "right", seatZ: 8, clearX: 86.2,
-      seatX: 93.4, seatB: 0.4, seatH: 43.2,
+      seatX: 93.4, seatB: -0.4, seatH: 39.2,
       floorRowB: 3.5, exitX: 65.0, aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -1136,12 +1136,12 @@ window.CorrVHSTV = (function () {
           <div id="class-cast-layer"></div>
 
           <!-- PIXEL-EXACT 4-TIER HOLLOW WOODEN CHAIR BACKRESTS & STEEL FRAMES (SHOWS REAL HIPS ON SEATS & FEET UNDER DESKS!) -->
-          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_left_fg.png?v=2" alt="" />
-          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_right_fg.png?v=2" alt="" />
-          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=2" alt="" />
-          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=2" alt="" />
-          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_left_fg.png?v=2" alt="" />
-          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_right_fg.png?v=2" alt="" />
+          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_left_fg.png?v=3" alt="" />
+          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_right_fg.png?v=3" alt="" />
+          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=3" alt="" />
+          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=3" alt="" />
+          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_left_fg.png?v=3" alt="" />
+          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_right_fg.png?v=3" alt="" />
 
           <!-- DYNAMIC CLASSROOM LIGHTING / DARKENED PROJECTOR TWILIGHT + GLOWING BEAM DUST MOTES -->
           <canvas id="room-light-cv" width="1344" height="756"></canvas>
@@ -2643,7 +2643,7 @@ window.CorrVHSTV = (function () {
   }
 
   function spriteUrl(actor, key) {
-    return `${BASE}/assets/sprites/v2/${actor.sprites[key]}?v=3`;
+    return `${BASE}/assets/sprites/v2/${actor.sprites[key]}?v=4`;
   }
 
   function initClassroomActors() {
@@ -2655,7 +2655,7 @@ window.CorrVHSTV = (function () {
     CLASS_ACTORS.forEach(a => {
       Object.values(a.sprites).forEach(fn => {
         const pre = new Image();
-        pre.src = `${BASE}/assets/sprites/v2/${fn}?v=3`;
+        pre.src = `${BASE}/assets/sprites/v2/${fn}?v=4`;
       });
     });
 
