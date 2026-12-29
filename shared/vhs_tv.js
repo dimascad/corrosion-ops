@@ -62,21 +62,80 @@ window.CorrVHSTV = (function () {
   let ovhLast = null;
   const ovhPb = { water: true, fe: true, al: false };
 
-  // ── LIVING FULL-BODY CLASSROOM CAST: SEATED IN ACTUAL DESKS -> WALK UP AISLE -> PRESENT! ──
+  // ── 2.5D MULTI-ANGLE CLASSROOM VERTICAL SLICE (ANTHONY + DR. MARS G. FONTANA) ──
+  // Calibrated directly to classroom_90s_bg.jpg (1344x756) 1-point perspective & sliced wooden chair masks!
   const CLASS_ACTORS = [
-    { id: "anthony",  name: "Anthony DiMascio",       meta: "OSU MSE Classroom Host",          seatX: 24.5, seatB: 14.0, seatH: 30, aisleX: 43, flipSeat: false, sheetIdx: 1 },
-    { id: "fontana",  name: "Dr. Mars G. Fontana",    meta: "OSU Fontana Center (1910–1988)",  seatX: 30.8, seatB: 30.5, seatH: 23, aisleX: 44, flipSeat: false, sheetIdx: 0 },
-    { id: "easley",   name: "Dr. Annie Easley",       meta: "NASA Glenn, OH (1933–2011)",      seatX: 14.5, seatB:  1.5, seatH: 36, aisleX: 41, flipSeat: false, sheetIdx: 2 },
-    { id: "pourbaix", name: "Dr. Marcel Pourbaix",    meta: "E–pH Diagrams (1904–1998)",       seatX: 12.2, seatB: 26.5, seatH: 25, aisleX: 41, flipSeat: false, sheetIdx: 8 },
-    { id: "sato",     name: "Dr. Norio Sato",         meta: "Passive Films (1927–2023)",       seatX: 69.5, seatB: 30.5, seatH: 23, aisleX: 55, flipSeat: true,  sheetIdx: 3 },
-    { id: "franklin", name: "Dr. Ursula Franklin",    meta: "Metallurgist (1921–2016)",        seatX: 76.2, seatB: 15.0, seatH: 30, aisleX: 56, flipSeat: true,  sheetIdx: 4 },
-    { id: "blodgett", name: "Dr. Katharine Blodgett", meta: "Thin Films (1898–1979)",          seatX: 87.5, seatB: 26.5, seatH: 25, aisleX: 58, flipSeat: true,  sheetIdx: 6 },
-    { id: "hawkins",  name: "Dr. Walter L. Hawkins",  meta: "Bell Labs (1911–1992)",           seatX: 85.8, seatB:  1.5, seatH: 36, aisleX: 58, flipSeat: true,  sheetIdx: 7 }
+    {
+      id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE Classroom Host",
+      side: "left",
+      seatX: 18.4, seatB: 23.0, seatH: 29.8,
+      exitX: 34.5, exitB: 13.0,
+      aisleX: 43.0,
+      actionSpot: { x: 46.8, b: 34.6 },   // Standing right in front of the green chalkboard!
+      presentSpot: { x: 35.5, b: 32.8 },  // Stepping slightly left to face class while showing the board!
+      actionKind: "chalkboard",
+      hoverTip: "👋 Click Anthony — Live Chalkboard Derivation!",
+      sprites: {
+        seated_back:   "anthony_seated_back.png",
+        seated_glance: "anthony_seated_glance.png",
+        walk_away_1:   "anthony_walk_away_1.png",
+        walk_away_2:   "anthony_walk_away_2.png",
+        walk_toward_1: "anthony_walk_toward_1.png",
+        walk_toward_2: "anthony_walk_toward_2.png",
+        action:        "anthony_board_action.png",
+        present:       "anthony_present.png"
+      }
+    },
+    {
+      id: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Center (1910–1988)",
+      side: "right",
+      seatX: 81.1, seatB: 26.8, seatH: 25.0,
+      exitX: 65.5, exitB: 13.0,
+      aisleX: 61.5,
+      actionSpot: { x: 71.8, b: 18.6 },   // Standing beside the glowing 3M projector glass (zero screen text overlap!)
+      presentSpot: { x: 72.4, b: 19.8 },  // Standing right next to the 3M cart teaching the class!
+      actionKind: "projector",
+      hoverTip: "👋 Click Dr. Fontana — Darken Room & Overhead Lesson!",
+      sprites: {
+        seated_back:   "fontana_seated_back.png",
+        seated_glance: "fontana_seated_glance.png",
+        walk_away_1:   "fontana_walk_away_1.png",
+        walk_away_2:   "fontana_walk_away_2.png",
+        walk_toward_1: "fontana_walk_toward_1.png",
+        walk_toward_2: "fontana_walk_toward_2.png",
+        action:        "fontana_projector_action.png",
+        present:       "fontana_present.png"
+      }
+    }
   ];
-  const FRONT_SPOT = { x: 35.8, b: 32.8, h: 31.5 };
+  // Exact 1-point perspective standing height calibrated to painted desks in classroom_90s_bg.jpg!
+  function perspectiveHeight(bPct) {
+    return 32.2 + (35.8 - bPct) * 0.74;
+  }
   let actorsMounted = false;
   let activeSpeakerId = null;
   const actorState = {};
+
+  // Darkened Projector Room + Left-Window Pull-Down Roller Shades state!
+  let roomLightsOff = false;
+  let roomDim = 0.0;        // 0.0 (bright sunlit classroom) -> 1.0 (cozy darkened projector twilight)
+  let shadeDrop = 0.0;      // 0.0 (window shades rolled up) -> 1.0 (shades pulled down over left windows)
+  let beamMotes = [];
+
+  // Active Chalkboard Live-Writing Derivation state (Anthony!)
+  let boardAnim = { active: false, t: 0, dur: 2.6, ratio: 10, done: false };
+
+  // Active 3-Step Interactive Vis-a-Vis Overhead Lesson state (Dr. Fontana!)
+  let ovhLesson = {
+    step: 1,                // 1 = Live Marker + Paper Reveal | 2 = Faraday + Inhibitor Acetate Lab | 3 = On-Screen Concept Check
+    stepTime: 0,
+    sheetDropT: 1.0,        // 0 -> 1 acetate drop-and-straighten animation!
+    revealY: 0.56,          // paper reveal mask y-fraction (0.56 -> 0.80 -> 1.15 off-sheet)
+    icorr: 45,              // uA/cm^2 live interactive uniform corrosion rate
+    inhibitorOn: false,
+    inhibDropT: 1.0,        // 0 -> 1 green inhibitor acetate drop animation!
+    quizChoice: null        // null | 'A' | 'B' | 'C'
+  };
 
   const OVH_SHEETS = [
     {
@@ -137,15 +196,17 @@ window.CorrVHSTV = (function () {
 
   // Authentic classroom mechanical foley audio (NO Star Trek sci-fi beeps in the classroom!)
   const FOLEY = {
-    vhsLoad:   `${BASE}/assets/sfx/vhs_load.mp3`,
-    crtOn:     `${BASE}/assets/sfx/crt_on.mp3`,
-    cartRoll:  `${BASE}/assets/sfx/cart_roll.mp3`,
-    globeSpin: `${BASE}/assets/sfx/globe_spin.mp3`,
-    tap:       `${BASE}/assets/sfx/prop_tap.mp3`,
-    sharpener: `${BASE}/assets/sfx/pencil_sharpener.mp3`,
-    chalkWipe: `${BASE}/assets/sfx/chalk_wipe.mp3`,
-    screenPull:`${BASE}/assets/sfx/screen_pulldown.mp3`,
-    projOn:    `${BASE}/assets/sfx/projector_on.mp3`
+    vhsLoad:     `${BASE}/assets/sfx/vhs_load.mp3`,
+    crtOn:       `${BASE}/assets/sfx/crt_on.mp3`,
+    cartRoll:    `${BASE}/assets/sfx/cart_roll.mp3`,
+    globeSpin:   `${BASE}/assets/sfx/globe_spin.mp3`,
+    tap:         `${BASE}/assets/sfx/prop_tap.mp3`,
+    sharpener:   `${BASE}/assets/sfx/pencil_sharpener.mp3`,
+    chalkWipe:   `${BASE}/assets/sfx/chalk_wipe.mp3`,
+    screenPull:  `${BASE}/assets/sfx/screen_pulldown.mp3`,
+    projOn:      `${BASE}/assets/sfx/projector_on.mp3`,
+    lightSwitch: `${BASE}/assets/sfx/light_switch.mp3`,
+    windowShade: `${BASE}/assets/sfx/window_shade.mp3`
   };
   function playFoley(key, vol = 0.55) {
     if (window.CorrAudio && !CorrAudio.isEnabled()) return;
@@ -415,19 +476,33 @@ window.CorrVHSTV = (function () {
         height: 44%;
         aspect-ratio: 389 / 720;
         z-index: 11;
-        pointer-events: auto;
+        pointer-events: none;
         transform-origin: 50% 100%;
         opacity: 0;
         transition: opacity 0.35s ease;
       }
-      .ovh-cart.show { opacity: 1; }
+      .ovh-cart.show { opacity: 1; pointer-events: auto; }
       .ovh-cart img {
         position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain;
         filter: drop-shadow(0 8px 14px rgba(15, 10, 4, 0.45));
         user-select: none; pointer-events: none;
       }
 
-      /* ── LIVING FULL-BODY CLASSROOM CHARACTERS (SEATED IN CHAIRS -> WALK UP AISLE -> PRESENT!) ── */
+      /* ── PIXEL-EXACT WOODEN CHAIR & DESK FOREGROUND OCCLUSION MASKS + WINDOW SHADES + ROOM LIGHTING ── */
+      #window-shades-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 2; pointer-events: none;
+      }
+      .chair-fg-mask {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 7; pointer-events: none; user-select: none;
+      }
+      #room-light-cv {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 15; pointer-events: none;
+      }
+
+      /* ── LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (REAL SEATED BACK -> HOVER GLANCE -> WALK -> ACTION!) ── */
       .class-actor {
         position: absolute;
         transform-origin: 50% 100%;
@@ -437,31 +512,41 @@ window.CorrVHSTV = (function () {
         will-change: left, bottom, transform;
         transition: filter 0.18s;
       }
-      .class-actor:hover { filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.95)); }
+      .class-actor:hover { filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)); }
       .class-actor img {
         display: block; height: 100%; width: auto;
-        filter: drop-shadow(0 5px 8px rgba(20, 12, 5, 0.42));
-        transition: clip-path 0.32s ease;
-      }
-      .class-actor.is-seated img {
-        clip-path: inset(0 0 44% 0);
+        filter: drop-shadow(0 4px 7px rgba(20, 12, 5, 0.36));
+        transition: transform 0.16s ease;
       }
       .class-actor .actor-shadow {
         position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
-        width: 72%; height: 11px; border-radius: 50%;
-        background: radial-gradient(ellipse at center, rgba(22, 13, 5, 0.58) 0%, rgba(22, 13, 5, 0) 74%);
-        pointer-events: none; transition: opacity 0.25s;
+        width: 78%; height: 13px; border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(18, 11, 4, 0.62) 0%, rgba(18, 11, 4, 0) 74%);
+        pointer-events: none; transition: opacity 0.22s;
       }
       .class-actor.is-seated .actor-shadow { opacity: 0; }
       .class-actor .actor-tag {
-        position: absolute; left: 50%; top: -18px; transform: translateX(-50%);
-        background: rgba(11, 18, 34, 0.92); color: #ffd166;
+        position: absolute; left: 50%; top: -22px; transform: translateX(-50%);
+        background: rgba(11, 18, 34, 0.94); color: #ffd166;
         border: 1.5px solid #ffaa33; border-radius: 99px;
-        padding: 2px 8px; font-size: 10px; font-weight: 800; white-space: nowrap;
-        opacity: 0; pointer-events: none; transition: opacity 0.16s;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+        padding: 3px 10px; font-size: 10.5px; font-weight: 800; white-space: nowrap;
+        opacity: 0; pointer-events: none; transition: opacity 0.16s, transform 0.16s;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.6);
       }
-      .class-actor:hover .actor-tag, .class-actor.is-presenting .actor-tag { opacity: 1; }
+      .class-actor:hover .actor-tag, .class-actor.is-presenting .actor-tag, .class-actor.is-acting .actor-tag { opacity: 1; }
+      .sp-actions {
+        display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; padding-top: 6px;
+        border-top: 1px solid rgba(43, 36, 28, 0.18);
+      }
+      .sp-btn {
+        background: #1e3a8a; color: #fff; border: 1.5px solid #172554;
+        border-radius: 99px; padding: 3px 9px; font-size: 10px; font-weight: 800;
+        cursor: pointer; transition: transform 0.12s, background 0.12s;
+      }
+      .sp-btn:hover { background: #2563eb; transform: translateY(-1px); }
+      .sp-btn.gold { background: #d97706; border-color: #92400e; color: #fff; }
+      .sp-btn.green { background: #15803d; border-color: #14532d; color: #fff; }
+      .sp-btn.ghost { background: #f5edd6; color: #2b241c; border-color: #78716c; }
 
       /* IN-ROOM COMIC SPEECH BUBBLE FLOATING RIGHT OVER THE FRONT SPEAKER! */
       .inroom-speech {
@@ -866,8 +951,11 @@ window.CorrVHSTV = (function () {
         <img class="classroom-bg" src="${BASE}/assets/classroom_90s_bg.jpg" alt="Sunlit Science Classroom" />
         <canvas id="dust-cv" width="1280" height="720"></canvas>
 
-        <!-- PIXEL-LOCKED 16:9 FRAME: PROPS + FLOOR-LOCKED AV CART STAY ALIGNED ON EVERY SCREEN! -->
+        <!-- PIXEL-LOCKED 16:9 FRAME: PROPS + SHADES + CHAIR MASKS + 2.5D ACTORS + ROOM LIGHTING! -->
         <div class="prop-layer" id="prop-layer">
+          <!-- LEFT-WALL PERSPECTIVE PULL-DOWN ROLLER SHADES -->
+          <canvas id="window-shades-cv" width="1344" height="756"></canvas>
+
           <div class="c-hotspot" style="left:47.42%;top:10.78%;width:5.10%;height:9.08%;border-radius:50%;" onclick="CorrVHSTV._clickClock()">
             <canvas id="wall-clock-cv" width="140" height="140"></canvas>
             <span class="c-tip">🕒 Live Local Time</span>
@@ -880,7 +968,7 @@ window.CorrVHSTV = (function () {
           <!-- SPRING-LOADED PULL-DOWN PROJECTION SCREEN + OVERHEAD TRANSPARENCY STAGE! -->
           <div class="ovh-screen-housing" onclick="CorrVHSTV.toggleOverhead()" title="Click to Pull Down / Retract Overhead Projection Screen"></div>
           <div class="ovh-screen-drop" id="ovh-screen-drop">
-            <div class="ovh-proj-frame">
+            <div class="ovh-proj-frame" id="ovh-proj-frame">
               <canvas id="ovh-sheet-cv" width="720" height="460"></canvas>
               <video id="ovh-manim-video" playsinline controls></video>
               <canvas id="ovh-draw-cv" width="720" height="460"></canvas>
@@ -893,12 +981,12 @@ window.CorrVHSTV = (function () {
           <svg class="ovh-beam-svg" id="ovh-beam-svg" viewBox="0 0 1000 562" preserveAspectRatio="none">
             <defs>
               <linearGradient id="ovhBeamG" x1="100%" y1="100%" x2="0%" y2="0%">
-                <stop offset="0%" stop-color="#fff7d6" stop-opacity="0.46" />
-                <stop offset="65%" stop-color="#fff3c4" stop-opacity="0.16" />
-                <stop offset="100%" stop-color="#fffef0" stop-opacity="0.06" />
+                <stop offset="0%" stop-color="#fff6cc" stop-opacity="0.62" />
+                <stop offset="55%" stop-color="#ffefad" stop-opacity="0.24" />
+                <stop offset="100%" stop-color="#fffef0" stop-opacity="0.09" />
               </linearGradient>
             </defs>
-            <polygon points="656,282 320,128 680,128 680,318 320,318" fill="url(#ovhBeamG)" />
+            <polygon points="638,284 320,128 680,128 680,318 320,318" fill="url(#ovhBeamG)" />
           </svg>
 
           <!-- ROLLING 3M OVERHEAD TRANSPARENCY PROJECTOR CART (FLOOR-LOCKED!) -->
@@ -907,8 +995,15 @@ window.CorrVHSTV = (function () {
             <img src="${BASE}/assets/overhead_projector.png" alt="Rolling 3M Overhead Transparency Projector Cart" />
           </div>
 
-          <!-- LIVING FULL-BODY CLASSROOM CHARACTERS (SEATED IN ACTUAL DESKS & WALKING UP THE AISLE!) -->
+          <!-- LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (SEATED BEHIND REAL WOODEN CHAIR BACKS!) -->
           <div id="class-cast-layer"></div>
+
+          <!-- PIXEL-EXACT SLICED WOODEN CHAIR BACKRESTS & FOREGROUND DESKS (TRUE 3D OCCLUSION OVER SEATED CAST!) -->
+          <img class="chair-fg-mask" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=1" alt="" />
+          <img class="chair-fg-mask" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=1" alt="" />
+
+          <!-- DYNAMIC CLASSROOM LIGHTING / DARKENED PROJECTOR TWILIGHT + GLOWING BEAM DUST MOTES -->
+          <canvas id="room-light-cv" width="1344" height="756"></canvas>
 
           <!-- IN-ROOM COMIC SPEECH BUBBLE OVER THE PRESENTER AT THE FRONT! -->
           <div class="inroom-speech" id="inroom-speech">
@@ -916,6 +1011,7 @@ window.CorrVHSTV = (function () {
             <div class="sp-who" id="sp-who">Anthony DiMascio</div>
             <div class="sp-era" id="sp-era">OSU MSE Classroom Host</div>
             <div class="sp-txt" id="sp-txt"></div>
+            <div class="sp-actions" id="sp-actions"></div>
           </div>
           <div class="c-hotspot" style="left:27.5%;top:7.8%;width:57.5%;height:12.8%;pointer-events:auto;" onclick="CorrVHSTV._clickIntlBanner()">
             <canvas id="intl-banner-cv" width="900" height="150"></canvas>
@@ -974,10 +1070,11 @@ window.CorrVHSTV = (function () {
       <div class="vhs-hud-top">
         <div class="vhs-badge">
           <strong>🏫 MSE 5951 · Prof. Locke's Classroom</strong>
-          <span id="vhs-now-playing">Click the Globe, Periodic Table, Galvanic Chart, Apple, or Flag to explore.</span>
+          <span id="vhs-now-playing">Hover over Anthony or Dr. Fontana in their seats — click to call them up to the board or projector!</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <a class="v-btn teal" href="${BASE}/fontana_labs/index.html" style="text-decoration:none;">🔬 Fontana Labs (1–5)</a>
+          <button class="v-btn" id="btn-room-lights" onclick="CorrVHSTV.toggleLights()">💡 Lights &amp; Shades</button>
           <button class="v-btn" id="btn-vhs-park" onclick="CorrVHSTV.togglePark()">↕ Park Cart Back</button>
           <button class="v-btn cyan" id="btn-vhs-zoom" onclick="CorrVHSTV.toggleZoom()">⤢ Zoom Into TV</button>
           <button class="v-btn red" onclick="CorrVHSTV.close()">✕ Leave Classroom</button>
@@ -1437,12 +1534,14 @@ window.CorrVHSTV = (function () {
       drawGlobe3D();
     }
 
-    // 3b. Live Real-Time Classroom Wall Clock + Cohesive International/Pride Flag Banner + Sharpener + Overhead Projector + Living Classroom Actors!
+    // 3b. Live Real-Time Classroom Wall Clock + Cohesive International/Pride Flag Banner + Sharpener + Window Shades + Overhead Projector + Living 2.5D Actors + Room Lighting!
     drawWallClock();
     drawIntlBanner(nowMs / 1000);
     drawSharpener(dt);
+    updateWindowShadesAndLighting(dt, nowMs / 1000);
     updateOverheadCart(dt, nowMs / 1000);
     updateClassroomActors(dt, nowMs / 1000);
+    updateLiveBoardDerivation(dt);
 
     // 4. CRT Snow Static flicker on tape insert
     const scv = document.getElementById("vhs-static-cv");
@@ -1845,6 +1944,8 @@ window.CorrVHSTV = (function () {
     insertTape(t) {
       tape = TAPES[t] ? t : "area";
       if (ovhOpen) this.toggleOverhead();
+      const tvCart = document.getElementById("rolling-cart");
+      if (tvCart) tvCart.classList.remove("ovh-stowed");
       if (cartParked) { cartParked = false; startRollTo(1.0, 0, 1200); document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back"; }
       updateTapeButtons();
       renderLabControls();
@@ -1863,10 +1964,18 @@ window.CorrVHSTV = (function () {
       playFoley("tap", 0.45);
     },
     togglePark() {
+      const tvCart = document.getElementById("rolling-cart");
+      if (tvCart && tvCart.classList.contains("ovh-stowed")) {
+        tvCart.classList.remove("ovh-stowed");
+        cartParked = false;
+        startRollTo(1.0, 0, 1200);
+        document.getElementById("btn-vhs-park").textContent = "↕ Park Cart Back";
+        return;
+      }
       cartParked = !cartParked;
       if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
       startRollTo(cartParked ? 0.0 : 1.0, 0, 1400);
-      document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ Roll Cart Forward" : "↕ Park Cart Back";
+      document.getElementById("btn-vhs-park").textContent = cartParked ? "▶ Roll TV Cart Forward" : "↕ Park Cart Back";
     },
     _clickIntlBanner() {
       playFoley("tap", 0.5);
@@ -2019,6 +2128,18 @@ window.CorrVHSTV = (function () {
       L[k] = v;
       renderLabControls();
     },
+    toggleLights(forceOff) {
+      const next = typeof forceOff === "boolean" ? forceOff : !roomLightsOff;
+      if (next === roomLightsOff) return;
+      roomLightsOff = next;
+      playFoley("windowShade", 0.58);
+      setTimeout(() => playFoley("lightSwitch", 0.65), 240);
+      const btn = document.getElementById("btn-room-lights");
+      if (btn) {
+        btn.classList.toggle("active", roomLightsOff);
+        btn.textContent = roomLightsOff ? "☀️ Lights On & Shades Up" : "💡 Lights & Shades";
+      }
+    },
     toggleOverhead() {
       ovhOpen = !ovhOpen;
       const drop = document.getElementById("ovh-screen-drop");
@@ -2041,6 +2162,8 @@ window.CorrVHSTV = (function () {
         const cb = document.getElementById("vhs-chalk-bar");
         if (cb) cb.classList.remove("show");
 
+        // Authentic 1990s classroom theater: pull window shades DOWN + CLACK ceiling lights OFF!
+        this.toggleLights(true);
         playFoley("screenPull", 0.65);
         setTimeout(() => { if (ovhOpen) playFoley("projOn", 0.55); }, 420);
         if (drop) drop.classList.add("down");
@@ -2048,23 +2171,32 @@ window.CorrVHSTV = (function () {
         if (cart) cart.classList.add("show");
         if (bar) bar.classList.add("show");
         if (btn) btn.classList.add("teal");
+        ovhLesson.step = 1;
+        ovhLesson.stepTime = 0;
+        ovhLesson.sheetDropT = 0;
+        ovhLesson.revealY = 0.56;
+        ovhLesson.quizChoice = null;
         initOvhDraw();
         renderOvhControls();
         updateClassroomPresenter();
       } else {
         ovhZoom = false;
         document.getElementById("vhs-camera").classList.remove("zoomed-ovh");
-        const tvCart = document.getElementById("rolling-cart");
-        if (tvCart) tvCart.classList.remove("ovh-stowed");
+        // Keep CRT cart stowed cleanly out of the aisle while speaker walks back to seat!
         if (ovhVid && !ovhVid.paused) ovhVid.pause();
+        this.toggleLights(false);
         playFoley("screenPull", 0.45);
         if (drop) drop.classList.remove("down");
         if (beam) beam.classList.remove("on");
         if (cart) cart.classList.remove("show");
         if (bar) bar.classList.remove("show");
         if (btn) btn.classList.remove("teal");
-        setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
-          "Welcome back! Click anyone sitting in the desks to call them up front, play a Manim VHS tape, or pull down the <b>Overhead Transparency Screen</b>!");
+        if (activeSpeakerId === "fontana") {
+          sendActorToSeat("fontana");
+          activeSpeakerId = null;
+        }
+        const box = document.getElementById("inroom-speech");
+        if (box) box.classList.remove("show");
       }
     },
     toggleOvhZoom() {
@@ -2077,6 +2209,11 @@ window.CorrVHSTV = (function () {
     setOvhSheet(idx) {
       ovhSheetIdx = idx;
       ovhSubMode = "sheet";
+      ovhLesson.sheetDropT = 0;
+      ovhLesson.step = 1;
+      ovhLesson.stepTime = 0;
+      ovhLesson.revealY = 0.56;
+      ovhLesson.quizChoice = null;
       const ovhVid = document.getElementById("ovh-manim-video");
       const shCv = document.getElementById("ovh-sheet-cv");
       const drCv = document.getElementById("ovh-draw-cv");
@@ -2084,6 +2221,51 @@ window.CorrVHSTV = (function () {
       if (shCv) shCv.style.display = "block";
       if (drCv) drCv.style.pointerEvents = "auto";
       playFoley("tap", 0.5);
+      // Trigger Fontana's physical acetate-placement motion when swapping sheets!
+      if (actorState.fontana && actorState.fontana.mode === "presenting") {
+        actorState.fontana.mode = "acting";
+        actorState.fontana.actionTimer = 1.25;
+      }
+      renderOvhControls();
+      updateClassroomPresenter();
+    },
+    setOvhStep(stepNum) {
+      ovhLesson.step = stepNum;
+      ovhLesson.stepTime = 0;
+      if (stepNum === 1) ovhLesson.revealY = 0.54;
+      if (stepNum === 2) ovhLesson.revealY = 0.765;
+      if (stepNum === 3) ovhLesson.revealY = 1.15;
+      playFoley("tap", 0.45);
+      // Fontana briefly leans over projector to slide the paper reveal card down!
+      if (actorState.fontana && actorState.fontana.mode === "presenting") {
+        actorState.fontana.mode = "acting";
+        actorState.fontana.actionTimer = 0.9;
+      }
+      renderOvhControls();
+      updateClassroomPresenter();
+    },
+    setOvhIcorr(val) {
+      ovhLesson.icorr = Number(val);
+      renderOvhControls();
+    },
+    toggleInhibitorAcetate() {
+      ovhLesson.inhibitorOn = !ovhLesson.inhibitorOn;
+      ovhLesson.inhibDropT = 0;
+      playFoley("tap", 0.55);
+      if (actorState.fontana && actorState.fontana.mode === "presenting") {
+        actorState.fontana.mode = "acting";
+        actorState.fontana.actionTimer = 1.05;
+      }
+      renderOvhControls();
+      updateClassroomPresenter();
+    },
+    answerOvhQuiz(choice) {
+      ovhLesson.quizChoice = choice;
+      playFoley(choice === "A" ? "tap" : "chalkWipe", 0.55);
+      if (actorState.fontana && actorState.fontana.mode === "presenting") {
+        actorState.fontana.mode = "acting";
+        actorState.fontana.actionTimer = 0.85;
+      }
       renderOvhControls();
       updateClassroomPresenter();
     },
@@ -2101,8 +2283,10 @@ window.CorrVHSTV = (function () {
           ovhVid.src = `${BASE}/assets/ovh_8forms_manim.mp4?v=3`;
         }
         ovhVid.play().catch(() => {});
-        setPresenter("fontana", "OSU FONTANA CORROSION CENTER (1910–1988)", "Dr. Mars G. Fontana & Anthony",
-          "Now projecting our <b>Manim Overhead Acetate Animation: The 8 Forms of Corrosion!</b> Click <b>⤢ Zoom Screen</b> for a full front-row view!");
+        showInRoomSpeech("Dr. Mars G. Fontana", "OSU FONTANA CORROSION CENTER (1910–1988)",
+          "Now projecting our <b>Manim Overhead Acetate Animation: The 8 Forms of Corrosion!</b> Click <b>⤢ Zoom Screen</b> for a front-row seat!",
+          `<button class="sp-btn gold" onclick="CorrVHSTV.setOvhMode('sheet')">📄 Back to Live Lesson</button>
+           <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`);
       } else if (ovhVid) {
         ovhVid.pause();
         ovhVid.style.display = "none";
@@ -2125,52 +2309,120 @@ window.CorrVHSTV = (function () {
       if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
       playFoley("chalkWipe", 0.5);
     },
-    callActor(actorId) {
+    anthonyRedrawArea(ratio) {
+      boardAnim = { active: true, t: 0, dur: 2.1, ratio, done: false };
+      playFoley("chalkWipe", 0.45);
+      const st = actorState.anthony;
+      if (st && (st.mode === "presenting" || st.mode === "acting")) {
+        st.mode = "acting";
+        st.actionTimer = 2.1;
+        st.x = 46.8; st.b = 34.6;
+      }
+      showAnthonyBoardSpeech(ratio);
+    },
+    returnSpeakerToSeat() {
       playFoley("tap", 0.45);
-      // If this actor owns an Overhead 8-Forms sheet, open Overhead mode & jump straight to their lesson!
-      const sheetIdx = OVH_SHEETS.findIndex(s => s.speaker === actorId);
-      if (sheetIdx >= 0) {
-        ovhSheetIdx = sheetIdx;
+      if (ovhOpen) {
+        this.toggleOverhead();
+        return;
+      }
+      if (activeSpeakerId) {
+        sendActorToSeat(activeSpeakerId);
+        activeSpeakerId = null;
+      }
+      const box = document.getElementById("inroom-speech");
+      if (box) box.classList.remove("show");
+    },
+    callActor(actorId) {
+      playFoley("tap", 0.5);
+      // Park TV cart cleanly off-stage so the aisle, chalkboard, and screen are wide open!
+      const tvCart = document.getElementById("rolling-cart");
+      if (tvCart) tvCart.classList.add("ovh-stowed");
+      cartParked = true;
+      const pk = document.getElementById("btn-vhs-park");
+      if (pk) pk.textContent = "▶ Roll TV Cart Forward";
+      const vid = document.getElementById("vhs-video");
+      if (vid && !vid.paused) vid.pause();
+
+      if (actorId === "fontana") {
+        ovhSheetIdx = 0;
         if (!ovhOpen) {
           this.toggleOverhead();
         } else {
-          this.setOvhSheet(sheetIdx);
+          this.setOvhSheet(0);
         }
-      } else {
-        setPresenter(actorId, "CLASSROOM GUEST", actorId, "Happy to help explain corrosion engineering!");
+      } else if (actorId === "anthony") {
+        if (ovhOpen) this.toggleOverhead();
+        if (tvCart) tvCart.classList.add("ovh-stowed"); // Keep TV stowed for sunlit chalkboard!
+        boardAnim = { active: false, t: 0, dur: 2.6, ratio: 10, done: false };
+        setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
+          "Headed up to the chalkboard! Watch how <b>I = i · A</b> shifts the cathodic Evans curve rightward by <b>log₁₀(A)</b>…",
+          `<button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`);
       }
     }
   };
+
+  function showAnthonyBoardSpeech(ratio) {
+    const shift = Math.log10(ratio).toFixed(1);
+    showInRoomSpeech(
+      "Anthony DiMascio",
+      "OSU MSE · LIVE CHALKBOARD DERIVATION",
+      `Because <b>I = i · A</b>, taking logs gives <b>log₁₀(I) = log₁₀(i) + log₁₀(A)</b>. Making the bronze cathode <b>${ratio}× larger</b> shifts its curve right by <b>+${shift} decades</b> — dragging E<sub>couple</sub> up and spiking steel anode attack!`,
+      `<button class="sp-btn ${ratio===1?'gold':''}" onclick="CorrVHSTV.anthonyRedrawArea(1)">1× Equal</button>
+       <button class="sp-btn ${ratio===10?'gold':''}" onclick="CorrVHSTV.anthonyRedrawArea(10)">10× Cathode</button>
+       <button class="sp-btn ${ratio===100?'gold':''}" onclick="CorrVHSTV.anthonyRedrawArea(100)">100× Pinhole Trap!</button>
+       <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Back Down</button>`
+    );
+  }
+
+  function spriteUrl(actor, key) {
+    return `${BASE}/assets/sprites/v2/${actor.sprites[key]}?v=2`;
+  }
 
   function initClassroomActors() {
     const layer = document.getElementById("class-cast-layer");
     if (!layer || actorsMounted) return;
     actorsMounted = true;
     layer.innerHTML = "";
+    // Preload ALL 14 multi-angle turnaround sprites so pose transitions never blink!
+    CLASS_ACTORS.forEach(a => {
+      Object.values(a.sprites).forEach(fn => {
+        const pre = new Image();
+        pre.src = `${BASE}/assets/sprites/v2/${fn}?v=2`;
+      });
+    });
+
     CLASS_ACTORS.forEach((a, idx) => {
       actorState[a.id] = {
-        mode: "seated",   // "seated" | "walk_to_front" | "presenting" | "walk_to_seat"
+        mode: "seated",   // "seated" | "walk_to_action" | "acting" | "walk_to_present" | "presenting" | "walk_to_seat"
         x: a.seatX, b: a.seatB, h: a.seatH,
+        hovered: false,
+        poseKey: "seated_back",
+        flipX: false,
         waypoints: [],
         wpIdx: 0,
         walkPhase: idx * 1.1,
-        facingLeft: a.flipSeat,
+        actionTimer: 0,
         pendingSpeech: null
       };
       const el = document.createElement("div");
       el.className = "class-actor is-seated";
       el.id = `actor-${a.id}`;
       el.onclick = (e) => { e.stopPropagation(); CorrVHSTV.callActor(a.id); };
+      el.onmouseenter = () => {
+        actorState[a.id].hovered = true;
+        if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
+      };
+      el.onmouseleave = () => { actorState[a.id].hovered = false; };
       el.innerHTML = `
         <div class="actor-shadow"></div>
-        <div class="actor-tag">${a.name}</div>
-        <img src="${BASE}/assets/sprites/${a.id}.png?v=1" alt="${a.name}" />
+        <div class="actor-tag">${a.hoverTip}</div>
+        <img src="${spriteUrl(a, "seated_back")}" alt="${a.name}" />
       `;
       layer.appendChild(el);
     });
-    // Start with Cartoon Anthony walking right up to welcome you to the classroom!
-    setPresenter("anthony", "OSU MSE CLASSROOM HOST", "Anthony DiMascio",
-      "Welcome to our 1990s Corrosion Lab classroom! Click <b>any scientist sitting in the desks</b> to call them up front, play Manim VHS tapes, or pull down the <b>Overhead Screen</b> for Fontana's 8 Forms!");
+    // Start cleanly with BOTH Anthony & Fontana SEATED in their wooden chairs facing the board!
+    // User can hover over either seat to see them turn & grin back, then click to send them up!
   }
 
   function sendActorToSeat(id) {
@@ -2180,56 +2432,60 @@ window.CorrVHSTV = (function () {
     st.mode = "walk_to_seat";
     st.pendingSpeech = null;
     st.waypoints = [
-      { x: a.aisleX, b: 33.8, h: 31 },
-      { x: a.aisleX, b: a.seatB, h: a.seatH },
-      { x: a.seatX,  b: a.seatB, h: a.seatH }
+      { x: a.aisleX, b: Math.max(24, st.b), walkDir: "toward" },
+      { x: a.exitX,  b: a.exitB, walkDir: "toward" },
+      { x: a.seatX,  b: a.seatB, walkDir: "seat" }
     ];
     st.wpIdx = 0;
   }
 
-  function showInRoomSpeech(name, meta, quote) {
+  function showInRoomSpeech(name, meta, quote, actionsHtml = "") {
     const box = document.getElementById("inroom-speech");
     const wEl = document.getElementById("sp-who");
     const eEl = document.getElementById("sp-era");
     const tEl = document.getElementById("sp-txt");
+    const aEl = document.getElementById("sp-actions");
     if (wEl) wEl.textContent = name;
     if (eEl) eEl.textContent = meta;
     if (tEl) tEl.innerHTML = quote;
+    if (aEl) aEl.innerHTML = actionsHtml;
     if (box) box.classList.add("show");
   }
 
-  function setPresenter(charId, meta, name, quote) {
+  function setPresenter(charId, meta, name, quote, actionsHtml = "") {
     initClassroomActors();
-    if (activeSpeakerId && activeSpeakerId !== charId) {
+    // In this 2-person vertical slice, other 8-forms sheets are demonstrated by Dr. Fontana on the projector!
+    const actorId = CLASS_ACTORS.some(x => x.id === charId) ? charId : "fontana";
+    if (activeSpeakerId && activeSpeakerId !== actorId) {
       sendActorToSeat(activeSpeakerId);
     }
-    activeSpeakerId = charId;
-    const a = CLASS_ACTORS.find(x => x.id === charId);
-    const st = actorState[charId];
+    activeSpeakerId = actorId;
+    const a = CLASS_ACTORS.find(x => x.id === actorId);
+    const st = actorState[actorId];
     if (!a || !st) {
-      showInRoomSpeech(name, meta, quote);
+      showInRoomSpeech(name, meta, quote, actionsHtml);
       return;
     }
-    if (st.mode === "presenting") {
-      showInRoomSpeech(name, meta, quote);
+    // Always keep pendingSpeech synced to the latest step/interaction so finishing a walk never reverts text!
+    st.pendingSpeech = { name, meta, quote, actionsHtml };
+    if (st.mode === "presenting" || st.mode === "acting" || st.mode === "walk_to_action" || st.mode === "walk_to_present") {
+      showInRoomSpeech(name, meta, quote, actionsHtml);
       return;
     }
-    // Stand up from chair -> step into center aisle -> walk smoothly up to Front Presenter Spot!
-    st.mode = "walk_to_front";
-    st.pendingSpeech = { name, meta, quote };
+    // Stand up from behind wooden chair backrest -> step into open aisle -> walk AWAY up the aisle to Action Spot!
+    st.mode = "walk_to_action";
     st.waypoints = [
-      { x: a.aisleX, b: a.seatB, h: a.seatH },
-      { x: a.aisleX, b: FRONT_SPOT.b, h: 33 },
-      { x: FRONT_SPOT.x, b: FRONT_SPOT.b, h: FRONT_SPOT.h }
+      { x: a.exitX,        b: a.exitB,        walkDir: "away" },
+      { x: a.aisleX,       b: a.actionSpot.b, walkDir: "away" },
+      { x: a.actionSpot.x, b: a.actionSpot.b, walkDir: "away" }
     ];
     st.wpIdx = 0;
-    // Show speech bubble promptly as they walk up so user gets immediate teaching context!
-    showInRoomSpeech(name, meta, quote);
+    showInRoomSpeech(name, meta, quote, actionsHtml);
   }
 
   function updateClassroomActors(dt, tSec) {
     if (!actorsMounted) initClassroomActors();
-    const walkSpeed = 28; // % of classroom width per second (brisk, natural ~1.2s walk up aisle!)
+    const walkSpeed = 24; // %/sec smooth, natural human classroom stride!
 
     CLASS_ACTORS.forEach((a, idx) => {
       const st = actorState[a.id];
@@ -2237,73 +2493,420 @@ window.CorrVHSTV = (function () {
       if (!st || !el) return;
 
       let bobPx = 0, tiltDeg = 0;
-      if (st.mode === "walk_to_front" || st.mode === "walk_to_seat") {
+      let targetPose = st.poseKey;
+      let flipX = false;
+
+      if (st.mode === "walk_to_action" || st.mode === "walk_to_present" || st.mode === "walk_to_seat") {
         const tgt = st.waypoints[st.wpIdx];
         if (tgt) {
           const dx = tgt.x - st.x;
           const dy = tgt.b - st.b;
           const dist = Math.hypot(dx, dy);
-          if (Math.abs(dx) > 0.5) st.facingLeft = dx < 0;
           const step = walkSpeed * dt;
           if (dist <= step) {
-            st.x = tgt.x; st.b = tgt.b; st.h = tgt.h;
+            st.x = tgt.x; st.b = tgt.b;
             st.wpIdx++;
             if (st.wpIdx >= st.waypoints.length) {
-              if (st.mode === "walk_to_front") {
+              if (st.mode === "walk_to_action") {
+                st.mode = "acting";
+                st.actionTimer = a.actionKind === "chalkboard" ? 2.6 : 1.5;
+                if (a.actionKind === "chalkboard") {
+                  boardAnim = { active: true, t: 0, dur: 2.6, ratio: boardAnim.ratio || 10, done: false };
+                  playFoley("chalkWipe", 0.35);
+                } else {
+                  ovhLesson.sheetDropT = 0;
+                  playFoley("tap", 0.45);
+                }
+              } else if (st.mode === "walk_to_present") {
                 st.mode = "presenting";
-                st.facingLeft = false; // face right toward screen & class!
-                if (st.pendingSpeech) {
-                  showInRoomSpeech(st.pendingSpeech.name, st.pendingSpeech.meta, st.pendingSpeech.quote);
+                if (a.actionKind === "chalkboard") {
+                  showAnthonyBoardSpeech(boardAnim.ratio || 10);
+                } else if (st.pendingSpeech) {
+                  showInRoomSpeech(st.pendingSpeech.name, st.pendingSpeech.meta, st.pendingSpeech.quote, st.pendingSpeech.actionsHtml);
                 }
               } else {
                 st.mode = "seated";
-                st.facingLeft = a.flipSeat;
+                st.x = a.seatX; st.b = a.seatB; st.h = a.seatH;
               }
             }
           } else {
             const f = step / dist;
             st.x += dx * f;
             st.b += dy * f;
-            st.h += (tgt.h - st.h) * Math.min(1, f * 1.4);
           }
-          st.walkPhase += dt * 13.5;
-          bobPx = -Math.abs(Math.sin(st.walkPhase)) * 6.5;
-          tiltDeg = Math.sin(st.walkPhase) * 2.8;
+          // Calibrated 1-point perspective standing height while on the linoleum floor!
+          st.h = tgt.walkDir === "seat"
+            ? a.seatH + (perspectiveHeight(a.exitB) - a.seatH) * Math.min(1, dist / 16)
+            : perspectiveHeight(st.b);
+          st.walkPhase += dt * 11.0;
+          const strideIdx = Math.floor(st.walkPhase / Math.PI) % 2;
+          targetPose = (tgt.walkDir === "toward")
+            ? (strideIdx === 0 ? "walk_toward_1" : "walk_toward_2")
+            : (strideIdx === 0 ? "walk_away_1" : "walk_away_2");
+          bobPx = -Math.abs(Math.sin(st.walkPhase)) * 5.0;
+          tiltDeg = Math.sin(st.walkPhase) * 1.4;
+        }
+      } else if (st.mode === "acting") {
+        st.h = perspectiveHeight(st.b);
+        targetPose = "action";
+        // Flip Anthony's chalkboard pose horizontally when standing left of center so his raised hand writes across the board!
+        flipX = (a.actionKind === "chalkboard");
+        st.actionTimer -= dt;
+        if (a.actionKind === "chalkboard") {
+          // Subtle lively chalk-writing arm rhythm!
+          bobPx = Math.sin(tSec * 14) * 1.8;
+          tiltDeg = Math.sin(tSec * 9) * 1.3;
+        } else {
+          // Careful gentle lowering of the clear acetate onto the glowing Fresnel glass!
+          bobPx = Math.sin(tSec * 4.5) * 1.6;
+        }
+        if (st.actionTimer <= 0) {
+          if (Math.hypot(a.presentSpot.x - st.x, a.presentSpot.b - st.b) > 2.0) {
+            st.mode = "walk_to_present";
+            st.waypoints = [{ x: a.presentSpot.x, b: a.presentSpot.b, walkDir: "toward" }];
+            st.wpIdx = 0;
+          } else {
+            st.mode = "presenting";
+            if (a.actionKind === "chalkboard") showAnthonyBoardSpeech(boardAnim.ratio || 10);
+          }
         }
       } else if (st.mode === "presenting") {
-        // Expressive gentle talking motion at the front beside the screen!
-        bobPx = Math.sin(tSec * 3.4 + idx) * 2.2;
-        tiltDeg = Math.sin(tSec * 2.1 + idx) * 1.4;
+        st.h = perspectiveHeight(st.b);
+        targetPose = "present";
+        // Fontana stands on right side of projector, so flip to face left toward the glowing screen & class!
+        flipX = (a.side === "right");
+        bobPx = Math.sin(tSec * 3.1 + idx) * 1.8;
+        tiltDeg = Math.sin(tSec * 2.0 + idx) * 1.0;
       } else {
-        // Seated subtle breathing bob in their wooden chair!
-        bobPx = Math.sin(tSec * 1.9 + idx * 0.9) * 1.3;
+        // SEATED BEHIND THE REAL PAINTED WOODEN CHAIR BACKREST!
+        st.x = a.seatX; st.b = a.seatB; st.h = a.seatH;
+        targetPose = st.hovered ? "seated_glance" : "seated_back";
+        bobPx = st.hovered ? -2.2 : Math.sin(tSec * 1.7 + idx * 1.1) * 1.0;
       }
 
       const isSeated = st.mode === "seated";
       el.classList.toggle("is-seated", isSeated);
+      el.classList.toggle("is-acting", st.mode === "acting");
       el.classList.toggle("is-presenting", st.mode === "presenting");
       el.style.left = `${st.x.toFixed(2)}%`;
       el.style.bottom = `${st.b.toFixed(2)}%`;
       el.style.height = `${st.h.toFixed(2)}%`;
-      // Depth sorting: lower bottom% (closer to camera!) gets higher z-index; front presenter sits cleanly beside screen (z=9)!
-      const z = st.mode === "presenting" ? 9 : Math.max(5, Math.min(16, Math.round(16 - st.b * 0.25)));
+
+      // True 3D Depth Sorting:
+      // Seated actors sit at z=6 (strictly BEHIND the pixel-exact wooden chair-back masks at z=7!).
+      // Standing/walking actors on the aisle sit at z=8..13 (strictly IN FRONT of row-2 chair masks, sorted by floor depth!).
+      const z = isSeated ? 6 : Math.max(8, Math.min(13, Math.round(13 - (st.b - 10) * 0.18)));
       el.style.zIndex = String(z);
-      const sx = st.facingLeft ? -1 : 1;
       el.style.transform = `translateX(-50%) translateY(${bobPx.toFixed(1)}px) rotate(${tiltDeg.toFixed(2)}deg)`;
+
       const img = el.querySelector("img");
-      if (img) img.style.transform = `scaleX(${sx})`;
+      if (img) {
+        if (st.poseKey !== targetPose) {
+          st.poseKey = targetPose;
+          img.src = spriteUrl(a, targetPose);
+        }
+        img.style.transform = flipX ? "scaleX(-1)" : "scaleX(1)";
+      }
+      const tag = el.querySelector(".actor-tag");
+      if (tag) {
+        tag.textContent = isSeated ? a.hoverTip : (st.mode === "acting" ? (a.actionKind === "chalkboard" ? "🖍 Writing Derivation…" : "📄 Aligning Acetate…") : a.name);
+      }
     });
+  }
+
+  // ── LIVE STROKE-BY-STROKE CHALKBOARD DERIVATION (SYNCED TO ANTHONY'S CHALK HAND!) ──
+  function updateLiveBoardDerivation(dt) {
+    if (!boardAnim.active) return;
+    boardAnim.t = Math.min(boardAnim.dur, boardAnim.t + dt);
+    const p = boardAnim.t / boardAnim.dur;
+    const cv = document.getElementById("board-live-cv");
+    if (!cv) return;
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.save();
+    ctx.lineCap = "round";
+
+    // Phase 1 (0..0.32): Draw Evans Diagram Axes + Labels
+    const p1 = Math.min(1, p / 0.32);
+    ctx.strokeStyle = "rgba(248,250,252,0.92)"; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(46, 38); ctx.lineTo(46, 38 + 218 * p1);
+    if (p1 > 0.45) {
+      const hx = (p1 - 0.45) / 0.55;
+      ctx.moveTo(46, 256); ctx.lineTo(46 + 245 * hx, 256);
+    }
+    ctx.stroke();
+    if (p1 > 0.65) {
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 15px Georgia, serif";
+      ctx.fillText("E (V)", 10, 52); ctx.fillText("log₁₀(I)", 236, 282);
+    }
+
+    // Phase 2 (0.32..0.68): Draw Steel Anode + Baseline 1x Cathode + Shifted Cathode!
+    if (p > 0.32) {
+      const p2 = Math.min(1, (p - 0.32) / 0.36);
+      // Anodic line (steel Fe -> Fe2+)
+      ctx.strokeStyle = "#ff9b54"; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(68, 232); ctx.lineTo(68 + 185 * p2, 232 - 140 * p2);
+      ctx.stroke();
+      // Baseline 1x cathodic line (dashed faint)
+      ctx.strokeStyle = "rgba(123, 230, 255, 0.55)"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(64, 82); ctx.lineTo(64 + 145 * p2, 82 + 122 * p2);
+      ctx.stroke(); ctx.setLineDash([]);
+      // Shifted cathodic line by +log10(ratio)
+      const shiftPx = Math.log10(boardAnim.ratio) * 34;
+      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(64 + shiftPx, 82); ctx.lineTo(64 + shiftPx + 145 * p2, 82 + 122 * p2);
+      ctx.stroke();
+      if (p2 > 0.75) {
+        ctx.fillStyle = "#ffd166"; ctx.font = "bold 13.5px Georgia, serif";
+        ctx.fillText("Steel Anode", 172, 84);
+        ctx.fillStyle = "#7be6ff";
+        ctx.fillText(`Bronze (${boardAnim.ratio}× A)`, Math.min(205, 130 + shiftPx), 232);
+      }
+    }
+
+    // Phase 3 (0.68..1.0): Write the Log Product Rule equations right-side!
+    if (p > 0.68) {
+      const p3 = Math.min(1, (p - 0.68) / 0.32);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 19px Georgia, serif";
+      const line1 = "I = i · A";
+      ctx.fillText(line1.slice(0, Math.ceil(line1.length * Math.min(1, p3 * 2.5))), 335, 84);
+      if (p3 > 0.35) {
+        ctx.fillStyle = "#ffd166"; ctx.font = "bold 17px Georgia, serif";
+        const line2 = "log₁₀(I) = log₁₀(i) + log₁₀(A)";
+        const f2 = Math.min(1, (p3 - 0.35) / 0.35);
+        ctx.fillText(line2.slice(0, Math.ceil(line2.length * f2)), 335, 136);
+      }
+      if (p3 > 0.72) {
+        const shift = Math.log10(boardAnim.ratio).toFixed(1);
+        ctx.fillStyle = "#6ef7c7"; ctx.font = "bold 16px Georgia, serif";
+        ctx.fillText(`Δx = +log₁₀(${boardAnim.ratio}) = +${shift} dec →`, 335, 188);
+        if (boardAnim.ratio >= 10) {
+          drawSubText(ctx, "⚠ Higher E", "couple", " & Fast Pitting!", 335, 232, 15, "#ff9b54", "left");
+        } else {
+          ctx.fillStyle = "#6ef7c7"; ctx.font = "bold 15px Georgia, serif";
+          ctx.fillText("✓ Balanced Area Couple", 335, 232);
+        }
+      }
+    }
+    ctx.restore();
+    if (boardAnim.t >= boardAnim.dur) {
+      boardAnim.active = false;
+      boardAnim.done = true;
+    }
+  }
+
+  // ── LEFT-WINDOW PERSPECTIVE PULL-DOWN ROLLER SHADES + DARKENED CLASSROOM LIGHTING ──
+  function updateWindowShadesAndLighting(dt, tSec) {
+    const targetShade = roomLightsOff ? 1.0 : 0.0;
+    const targetDim = roomLightsOff ? 1.0 : 0.0;
+    shadeDrop += (targetShade - shadeDrop) * Math.min(1, dt * 3.8);
+    roomDim += (targetDim - roomDim) * Math.min(1, dt * 3.2);
+
+    // 1. Draw perspective roller shades smoothly sliding down inside BOTH sunlit left window frames!
+    const scv = document.getElementById("window-shades-cv");
+    if (scv) {
+      const ctx = scv.getContext("2d");
+      ctx.clearRect(0, 0, scv.width, scv.height);
+      if (shadeDrop > 0.01) {
+        // Exact perspective polygons traced from /tmp/left_windows_grid.jpg (1344x756)
+        const wins = [
+          { tl: [0, 0],   tr: [88, 22],  bl: [0, 404],  br: [88, 386] },   // Near-left window
+          { tl: [168, 70], tr: [232, 108], bl: [168, 378], br: [232, 366] } // Far-left window
+        ];
+        wins.forEach((wn, wi) => {
+          const d = Math.min(1, Math.max(0, shadeDrop));
+          const curBL = [wn.tl[0] + (wn.bl[0] - wn.tl[0]) * d, wn.tl[1] + (wn.bl[1] - wn.tl[1]) * d];
+          const curBR = [wn.tr[0] + (wn.br[0] - wn.tr[0]) * d, wn.tr[1] + (wn.br[1] - wn.tr[1]) * d];
+
+          // Warm golden sunlight halo peeking tightly around the shade perimeter!
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(wn.tl[0], wn.tl[1]); ctx.lineTo(wn.tr[0], wn.tr[1]);
+          ctx.lineTo(curBR[0], curBR[1]); ctx.lineTo(curBL[0], curBL[1]);
+          ctx.closePath();
+
+          const g = ctx.createLinearGradient(wn.tl[0], wn.tl[1], curBR[0], curBR[1]);
+          g.addColorStop(0, "#8f7e60");
+          g.addColorStop(0.55, "#b39f79");
+          g.addColorStop(0.92, "#c8b288");
+          g.addColorStop(1, "#7a6849");
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255, 226, 148, 0.55)";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          // Subtle backlit sunlight glow through vinyl shade + horizontal roller seams
+          ctx.strokeStyle = "rgba(72, 56, 36, 0.22)"; ctx.lineWidth = 1.2;
+          for (let s = 1; s <= 4; s++) {
+            const u = s / 5;
+            const lx = wn.tl[0] + (curBL[0] - wn.tl[0]) * u;
+            const ly = wn.tl[1] + (curBL[1] - wn.tl[1]) * u;
+            const rx = wn.tr[0] + (curBR[0] - wn.tr[0]) * u;
+            const ry = wn.tr[1] + (curBR[1] - wn.tr[1]) * u;
+            ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(rx, ry); ctx.stroke();
+          }
+
+          // Wooden bottom slat + dangling pull cord with brass ring!
+          ctx.strokeStyle = "#4d3a22"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(curBL[0], curBL[1]); ctx.lineTo(curBR[0], curBR[1]); ctx.stroke();
+          const mx = (curBL[0] + curBR[0]) * 0.5;
+          const my = (curBL[1] + curBR[1]) * 0.5;
+          const sway = Math.sin(tSec * 2.2 + wi) * 2.2 * (1 - d * 0.6);
+          ctx.strokeStyle = "#e8dcc0"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + sway, my + 24); ctx.stroke();
+          ctx.strokeStyle = "#d4af37"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(mx + sway, my + 29, 4.5, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        });
+      }
+    }
+
+    // 2. Darkened Classroom Twilight + Bright Glowing Overhead Screen & Volumetric Halogen Beam!
+    const lcv = document.getElementById("room-light-cv");
+    if (lcv) {
+      const ctx = lcv.getContext("2d");
+      const w = lcv.width, h = lcv.height;
+      ctx.clearRect(0, 0, w, h);
+      if (roomDim > 0.01) {
+        // Fill entire room with warm blue-indigo darkened classroom twilight
+        ctx.save();
+        ctx.fillStyle = `rgba(9, 14, 30, ${(0.72 * roomDim).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+
+        // Punch crisp luminous light holes using destination-out so the screen & projector GLOW!
+        ctx.globalCompositeOperation = "destination-out";
+
+        if (ovhOpen) {
+          // A) Pull-down projection screen (32%..68% x, 22.5%..57% y) — 100% crisp full luminance!
+          const sx = w * 0.320, sy = h * 0.224, sw = w * 0.360, sh = h * 0.348;
+          ctx.fillStyle = `rgba(0, 0, 0, ${(0.98 * roomDim).toFixed(3)})`;
+          ctx.fillRect(sx, sy, sw, sh);
+
+          // Soft ambient screen glow spill onto the surrounding wall & Dr. Fontana standing right beside it!
+          const spill = ctx.createRadialGradient(w * 0.52, h * 0.42, 90, w * 0.54, h * 0.46, 440);
+          spill.addColorStop(0, `rgba(0,0,0,${(0.68 * roomDim).toFixed(3)})`);
+          spill.addColorStop(0.55, `rgba(0,0,0,${(0.32 * roomDim).toFixed(3)})`);
+          spill.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = spill;
+          ctx.fillRect(0, 0, w, h);
+
+          // B) Blazing incandescent Fresnel glass stage on the 3M Overhead Projector cart!
+          const px = w * 0.638, py = h * 0.575;
+          const fres = ctx.createRadialGradient(px, py, 14, px, py, 165);
+          fres.addColorStop(0, `rgba(0,0,0,${(0.95 * roomDim).toFixed(3)})`);
+          fres.addColorStop(0.5, `rgba(0,0,0,${(0.50 * roomDim).toFixed(3)})`);
+          fres.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = fres;
+          ctx.fillRect(px - 180, py - 180, 360, 360);
+        } else {
+          // If lights turned off during CRT VHS movie mode: punch bright glow over the CRT screen!
+          const tv = ctx.createRadialGradient(w * 0.50, h * 0.44, 70, w * 0.50, h * 0.48, 360);
+          tv.addColorStop(0, `rgba(0,0,0,${(0.94 * roomDim).toFixed(3)})`);
+          tv.addColorStop(0.6, `rgba(0,0,0,${(0.40 * roomDim).toFixed(3)})`);
+          tv.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = tv;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Subtle warm sunlight cracks leaking along left window borders even with shades pulled down!
+        const crack = ctx.createLinearGradient(0, 0, 260, 0);
+        crack.addColorStop(0, `rgba(0,0,0,${(0.22 * roomDim).toFixed(3)})`);
+        crack.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = crack;
+        ctx.fillRect(0, 0, 260, 420);
+        ctx.restore();
+
+        // Add golden incandescent projector-lamp bloom + floating sparkling dust motes in the halogen beam!
+        if (ovhOpen) {
+          ctx.save();
+          if (beamMotes.length === 0) {
+            for (let i = 0; i < 36; i++) {
+              beamMotes.push({ u: Math.random(), v: Math.random(), r: 1.1 + Math.random() * 2.0, sp: 0.04 + Math.random() * 0.07, ph: Math.random() * 6.28 });
+            }
+          }
+          // Glowing Fresnel bulb bloom on the 3M projector bed
+          const lampG = ctx.createRadialGradient(w * 0.638, h * 0.562, 6, w * 0.638, h * 0.562, 88);
+          lampG.addColorStop(0, `rgba(255, 250, 210, ${(0.55 * roomDim).toFixed(3)})`);
+          lampG.addColorStop(0.5, `rgba(255, 224, 128, ${(0.18 * roomDim).toFixed(3)})`);
+          lampG.addColorStop(1, "rgba(255, 224, 128, 0)");
+          ctx.fillStyle = lampG;
+          ctx.beginPath(); ctx.arc(w * 0.638, h * 0.562, 88, 0, Math.PI * 2); ctx.fill();
+
+          // Drifting glowing dust motes caught right inside the diagonal halogen cone!
+          beamMotes.forEach(m => {
+            m.u = (m.u + m.sp * dt) % 1;
+            const bx = w * (0.638 - m.u * 0.25 + (m.v - 0.5) * 0.14 * m.u);
+            const by = h * (0.505 - m.u * 0.22 + (m.v - 0.5) * 0.24 * m.u);
+            const tw = 0.35 + 0.65 * Math.abs(Math.sin(tSec * 1.8 + m.ph));
+            ctx.fillStyle = `rgba(255, 245, 200, ${(tw * 0.68 * roomDim).toFixed(3)})`;
+            ctx.beginPath(); ctx.arc(bx, by, m.r, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.restore();
+        }
+      }
+    }
   }
 
   function updateClassroomPresenter() {
     const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
-    setPresenter(sh.speaker, sh.meta, sh.name, `<b>${sh.title}:</b> ${sh.quote}`);
+    // Guided 3-step active speech for Uniform Corrosion (Form 1) + interactive actions on ALL sheets!
+    let msg = `<b>${sh.title}:</b> ${sh.quote}`;
+    let acts = "";
+    if (sh.id === "uniform") {
+      if (ovhLesson.step === 1) {
+        msg = `<b>Step 1 — Watch the Acetate Live:</b> Notice the paper reveal card hiding the math while I trace <b>Fe → Fe²⁺ + 2e⁻</b>. Uniform attack dissolves thickness Δx evenly across the whole steel wall!`;
+        acts = `<button class="sp-btn gold" onclick="CorrVHSTV.setOvhStep(2)">⬇ Slide Reveal: Faraday Lab →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else if (ovhLesson.step === 2) {
+        const effI = ovhLesson.inhibitorOn ? ovhLesson.icorr * 0.15 : ovhLesson.icorr;
+        const rate = (0.00327 * effI * 27.92 / 7.87).toFixed(2);
+        const yrs = (6.0 / Math.max(0.01, Number(rate))).toFixed(1);
+        msg = `<b>Step 2 — Try Stacking the Inhibitor Sheet!</b> At <b>i<sub>corr</sub> = ${effI.toFixed(1)} μA/cm²</b>, this 6 mm steel pipe loses <b>${rate} mm/yr</b> (fails in <b>${yrs} yrs</b>). Drop the green Inhibitor Acetate onto the projector to slash attack!`;
+        acts = `<button class="sp-btn ${ovhLesson.inhibitorOn?'green':'gold'}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn ? '✓ Remove Inhibitor Acetate' : '🧪 Drop Inhibitor Acetate (-85%)'}</button>
+                <button class="sp-btn" onclick="CorrVHSTV.setOvhStep(3)">⬇ Step 3: Quick Check →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else {
+        if (!ovhLesson.quizChoice) {
+          msg = `<b>Step 3 — Quick Check on the Screen:</b> If corrosion current density <b>i<sub>corr</sub> doubles (2×)</b>, what happens to this pipe's time-to-perforation? Click your answer right here or on the screen!`;
+        } else if (ovhLesson.quizChoice === "A") {
+          msg = `<b>✓ Spot on!</b> Because Faraday's wall-loss rate is <b>linearly proportional to i<sub>corr</sub></b>, doubling current density cuts wall lifetime cleanly in <b>HALF (½×)</b>!`;
+        } else {
+          msg = `<b>Not quite — look at Faraday's Law on the acetate!</b> Rate = 0.00327·(i<sub>corr</sub>·EW)/ρ. Doubling <b>i<sub>corr</sub></b> doubles the rate of metal loss, so pipe lifetime is cut in <b>HALF (½×)</b>!`;
+        }
+        acts = `<button class="sp-btn ${ovhLesson.quizChoice==='A'?'green':''}" onclick="CorrVHSTV.answerOvhQuiz('A')">A) Halves (½×)</button>
+                <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('B')">B) Doubles (2×)</button>
+                <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('C')">C) Same</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.setOvhStep(1)">↺ Step 1</button>`;
+      }
+    } else {
+      acts = `<button class="sp-btn gold" onclick="CorrVHSTV.toggleOvhZoom()">⤢ Zoom Screen</button>
+              <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`;
+    }
+    setPresenter("fontana", "OSU FONTANA CORROSION CENTER (1910–1988)", "Dr. Mars G. Fontana", msg, acts);
   }
 
   function renderOvhControls() {
     const bar = document.getElementById("vhs-ovh-bar");
     if (!bar) return;
     const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
+    const uniformRow = sh.id === "uniform" && ovhSubMode === "sheet"
+      ? `<div class="ovh-sheet-row" style="font-size:11px;color:#ffd166;font-weight:800;">
+           <span>ACTIVE LESSON:</span>
+           <button class="ovh-chip ${ovhLesson.step===1?'active':''}" onclick="CorrVHSTV.setOvhStep(1)">1. Live Trace</button>
+           <button class="ovh-chip ${ovhLesson.step===2?'active':''}" onclick="CorrVHSTV.setOvhStep(2)">2. Faraday + Inhibitor</button>
+           <button class="ovh-chip ${ovhLesson.step===3?'active':''}" onclick="CorrVHSTV.setOvhStep(3)">3. Concept Check</button>
+           ${ovhLesson.step >= 2 ? `
+             <span style="margin-left:6px;color:#7be6ff;">i<sub>corr</sub>: ${ovhLesson.icorr} μA/cm²</span>
+             <input type="range" min="10" max="120" step="5" value="${ovhLesson.icorr}" oninput="CorrVHSTV.setOvhIcorr(this.value)" style="width:95px;accent-color:#ffd166;" />
+             <button class="ovh-chip ${ovhLesson.inhibitorOn?'active':''}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn?'✓ Inhibitor On':'+ Drop Inhibitor Sheet'}</button>
+           ` : ""}
+         </div>`
+      : "";
     const pbRow = sh.id === "pourbaix" && ovhSubMode === "sheet"
       ? `<div class="ovh-sheet-row" style="font-size:11px;color:#ffd166;font-weight:800;">
            <span>STACK CLEAR ACETATES:</span>
@@ -2315,7 +2918,7 @@ window.CorrVHSTV = (function () {
     bar.innerHTML = `
       <div class="ovh-sheet-row">
         <button class="v-btn ${ovhSubMode==='manim'?'teal':''}" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.setOvhMode('${ovhSubMode==='manim'?'sheet':'manim'}')">
-          ${ovhSubMode==='manim' ? '📄 Back to Acetate Sheets' : '🎬 Play Manim 8-Forms Projection'}
+          ${ovhSubMode==='manim' ? '📄 Back to Acetate Lesson' : '🎬 Play Manim 8-Forms Projection'}
         </button>
         <button class="v-btn cyan" style="padding:5px 10px;font-size:11px;" onclick="CorrVHSTV.toggleOvhZoom()">${ovhZoom ? '⤡ Full Room' : '⤢ Zoom Screen'}</button>
         <span style="font-size:11px;color:#ffd166;font-weight:800;margin-left:4px;">VIS-À-VIS PEN:</span>
@@ -2324,6 +2927,7 @@ window.CorrVHSTV = (function () {
         ).join("")}
         <button class="v-btn" style="padding:4px 9px;font-size:10.5px;" onclick="CorrVHSTV.wipeOvhMarker()">🧽 Wipe Acetate</button>
       </div>
+      ${uniformRow}
       <div class="ovh-sheet-row">
         ${OVH_SHEETS.map((s, i) =>
           `<button class="ovh-chip ${ovhSubMode==='sheet' && i===ovhSheetIdx ? 'active' : ''}" onclick="CorrVHSTV.setOvhSheet(${i})">${s.short}</button>`
@@ -2344,7 +2948,15 @@ window.CorrVHSTV = (function () {
     };
     cv.addEventListener("pointerdown", ev => {
       if (!ovhOpen || ovhSubMode === "manim") return;
-      ovhDrawing = true; ovhLast = pt(ev); cv.setPointerCapture(ev.pointerId);
+      const p = pt(ev);
+      // Clicking directly on Step 3 A/B/C answers on the projected screen selects them cleanly!
+      if (OVH_SHEETS[ovhSheetIdx]?.id === "uniform" && ovhLesson.step === 3 && p.y >= 384 && p.y <= 436) {
+        if (p.x < 260) CorrVHSTV.answerOvhQuiz("A");
+        else if (p.x < 460) CorrVHSTV.answerOvhQuiz("B");
+        else CorrVHSTV.answerOvhQuiz("C");
+        return;
+      }
+      ovhDrawing = true; ovhLast = p; cv.setPointerCapture(ev.pointerId);
     });
     cv.addEventListener("pointermove", ev => {
       if (!ovhDrawing || !ovhLast) return;
@@ -2364,8 +2976,8 @@ window.CorrVHSTV = (function () {
     ovhDepth += (target - ovhDepth) * Math.min(1, dt * 4.2);
     const cart = document.getElementById("ovh-cart");
     if (cart) {
-      const xPct = 86 - 20 * ovhDepth;
-      const bPct = 28 - 14 * ovhDepth;
+      const xPct = 85 - 21 * ovhDepth; // Rolls cleanly to 64% right beside screen edge (zero text overlap!)
+      const bPct = 28 - 13 * ovhDepth;
       const sc = 0.62 + 0.38 * ovhDepth;
       const bump = Math.abs(target - ovhDepth) > 0.03 ? Math.sin(ovhDepth * 32) * 2.2 : 0;
       cart.style.left = `${xPct.toFixed(1)}%`;
@@ -2373,11 +2985,15 @@ window.CorrVHSTV = (function () {
       cart.style.transform = `translateX(-50%) translateY(${bump.toFixed(1)}px) scale(${sc.toFixed(3)})`;
     }
     if (ovhOpen && ovhSubMode === "sheet") {
+      ovhLesson.stepTime += dt;
+      ovhLesson.sheetDropT = Math.min(1, ovhLesson.sheetDropT + dt * 1.45);
+      ovhLesson.inhibDropT = Math.min(1, ovhLesson.inhibDropT + dt * 1.6);
       drawOverheadSheet(tSec);
     }
   }
 
-  // Draws authentic Vis-a-Vis wet-erase ink overhead acetate sheets for all 8 Forms + Stackable Pourbaix!
+  // Draws authentic Vis-a-Vis wet-erase ink overhead acetate sheets with physical drop-skew alignment,
+  // paper reveal mask, live animated Vis-a-Vis marker tracing, and stackable inhibitor acetate!
   function drawOverheadSheet(t) {
     const cv = document.getElementById("ovh-sheet-cv");
     if (!cv) return;
@@ -2385,23 +3001,32 @@ window.CorrVHSTV = (function () {
     const w = cv.width, h = cv.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle translucent acetate grid lines + header bar (looks like a 90s professor's overhead transparency!)
+    // Physical acetate drop-and-straighten transform (slides in slightly skewed -4.2 deg then nudges straight!)
+    const dropE = 1 - Math.pow(1 - ovhLesson.sheetDropT, 3);
+    const skewRad = (1 - dropE) * (-0.075) + (ovhLesson.sheetDropT > 0.55 && ovhLesson.sheetDropT < 0.95 ? Math.sin((ovhLesson.sheetDropT - 0.55) * 16) * 0.012 : 0);
+    const slideX = (1 - dropE) * 95;
+    const slideY = (1 - dropE) * -32;
+
+    ctx.save();
+    ctx.translate(w / 2 + slideX, h / 2 + slideY);
+    ctx.rotate(skewRad);
+    ctx.translate(-w / 2, -h / 2);
+
+    // Subtle translucent acetate grid lines + registration border
     ctx.strokeStyle = "rgba(37, 99, 235, 0.08)"; ctx.lineWidth = 1;
     for (let x = 36; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
     for (let y = 36; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
 
     const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
-    // Acetate registration marks in corners
     ctx.strokeStyle = "rgba(15, 23, 42, 0.4)"; ctx.lineWidth = 2;
     ctx.strokeRect(14, 12, w - 28, h - 24);
 
-    // Handwritten-feel bold overhead title in Vis-a-Vis Royal Blue (zero overlap with presenter tag!)
+    // Bold Vis-a-Vis Royal Blue Header
     ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 20px Georgia, serif"; ctx.textAlign = "left";
     ctx.fillText(sh.title.toUpperCase(), 26, 46);
     ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(26, 56); ctx.lineTo(w - 26, 56); ctx.stroke();
 
-    // Presenter credit stamp top-right
     ctx.fillStyle = "#991b1b"; ctx.font = "bold 11.5px 'SF Mono', monospace"; ctx.textAlign = "right";
     ctx.fillText(sh.name.toUpperCase(), w - 26, 44);
     ctx.textAlign = "left";
@@ -2409,19 +3034,97 @@ window.CorrVHSTV = (function () {
     // Draw live animated mechanism diagram for each of the 8 Forms + Stackable Pourbaix!
     ctx.save();
     if (sh.id === "uniform") {
-      // Uniform surface recession with animated Fe2+ ions leaving evenly
-      const loss = (Math.sin(t * 1.4) * 0.5 + 0.5) * 32;
-      ctx.fillStyle = "rgba(100,116,139,0.28)"; ctx.fillRect(90, 210 + loss, 540, 120 - loss);
-      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(90, 210 + loss, 540, 120 - loss);
+      // ACTIVE 3-STEP INTERACTIVE LESSON ON FORM 1 UNIFORM CORROSION!
+      const effI = ovhLesson.inhibitorOn ? ovhLesson.icorr * 0.15 : ovhLesson.icorr;
+      const mmYr = 0.00327 * effI * 27.92 / 7.87;
+      const lifeYrs = 6.0 / Math.max(0.01, mmYr);
+      const lossFrac = Math.min(0.68, (effI / 120) * (0.45 + 0.35 * (Math.sin(t * 1.4) * 0.5 + 0.5)));
+      const lossPx = lossFrac * 78;
+
+      // Steel pipe wall dissolving evenly
+      ctx.fillStyle = "rgba(100,116,139,0.28)"; ctx.fillRect(62, 134 + lossPx, 596, 102 - lossPx);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.8; ctx.strokeRect(62, 134 + lossPx, 596, 102 - lossPx);
       ctx.setLineDash([7, 5]); ctx.strokeStyle = "#dc2626";
-      ctx.beginPath(); ctx.moveTo(90, 210); ctx.lineTo(630, 210); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = "#dc2626"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("Original Surface (even thinning Δx)", 100, 198);
-      for (let i = 0; i < 8; i++) {
-        const yOff = (t * 45 + i * 19) % 75;
-        ctx.fillStyle = "#dc2626"; ctx.font = "bold 14px 'SF Mono', monospace";
-        ctx.fillText("Fe²⁺", 118 + i * 64, 200 + loss - yOff);
+      ctx.beginPath(); ctx.moveTo(62, 134); ctx.lineTo(658, 134); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#dc2626"; ctx.font = "bold 14px Georgia, serif";
+      ctx.fillText("Original 6.0 mm Wall (even thinning Δx)", 70, 114);
+
+      // Animated Fe2+ ions leaving (rate visually slows WAY down when Inhibitor Acetate drops!)
+      const ionCount = ovhLesson.inhibitorOn ? 2 : Math.max(4, Math.round(effI / 12));
+      for (let i = 0; i < ionCount; i++) {
+        const yOff = (t * (ovhLesson.inhibitorOn ? 14 : 44) + i * 21) % 34;
+        ctx.fillStyle = ovhLesson.inhibitorOn ? "#15803d" : "#dc2626";
+        ctx.font = "bold 12.5px 'SF Mono', monospace";
+        ctx.fillText("Fe²⁺", 86 + (i * (540 / ionCount)), 128 + lossPx - yOff);
       }
-      ctx.fillStyle = "#0f172a"; ctx.font = "bold 18px Georgia, serif"; ctx.fillText("CARBON STEEL SUBSTRATE", 240, 285);
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 16px Georgia, serif";
+      ctx.fillText("CARBON STEEL SUBSTRATE  (Fe → Fe²⁺ + 2e⁻)", 148, 222);
+
+      // LIVE VIS-A-VIS MARKER ANIMATED ANNOTATION (Draws itself progressively in Step 1!)
+      const traceP = Math.min(1, ovhLesson.stepTime / 1.8);
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(358, 230); ctx.lineTo(358 + 165 * traceP, 230);
+      ctx.stroke();
+      if (traceP > 0.45) {
+        const aP = (traceP - 0.45) / 0.55;
+        ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(570, 82); ctx.lineTo(570, 82 + (50 + lossPx) * aP); ctx.stroke();
+        ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 13px Georgia, serif";
+        ctx.fillText("Δx (uniform)", 578, 108);
+      }
+
+      // STEP 2 REGION (y = 250..340): Faraday's Wall-Loss Equation & Live Pipe Lifetime Readout!
+      ctx.fillStyle = "rgba(30, 58, 138, 0.08)"; ctx.fillRect(36, 250, w - 72, 84);
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2; ctx.strokeRect(36, 250, w - 72, 84);
+      drawSubText(ctx, "FARADAY RATE = 0.00327 · (i", "corr", " · EW) / ρ", 54, 278, 16, "#1e3a8a", "left");
+      drawSubText(ctx, "i", "corr", ` = ${effI.toFixed(1)} μA/cm²  →  ${mmYr.toFixed(2)} mm/yr  →  Pipe Life: ${lifeYrs.toFixed(1)} yrs`,
+        54, 316, 17, ovhLesson.inhibitorOn ? "#15803d" : "#b91c1c", "left");
+
+      // STEP 3 REGION (y = 358..434): Clean 2-Line On-Screen Interactive Concept Check!
+      drawSubText(ctx, "CONCEPT CHECK: Double i", "corr", " (2×) → What happens to pipe lifetime?", 44, 378, 14.5, "#0f172a", "left");
+      const opts = [
+        { k: "A", lbl: "A) Halves (½×)", x: 76 },
+        { k: "B", lbl: "B) Doubles (2×)", x: 286 },
+        { k: "C", lbl: "C) Stays Same", x: 500 }
+      ];
+      opts.forEach(o => {
+        ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 15px Georgia, serif";
+        ctx.fillText(o.lbl, o.x, 414);
+        if (ovhLesson.quizChoice === o.k) {
+          ctx.strokeStyle = o.k === "A" ? "#15803d" : "#dc2626";
+          ctx.lineWidth = 3.6;
+          ctx.beginPath(); ctx.ellipse(o.x + 62, 408, 72, 18, -0.04, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+
+      // STACKABLE GREEN INHIBITOR ACETATE OVERLAY (Drops skew -> straight cleanly on the steel surface!)
+      if (ovhLesson.inhibitorOn) {
+        const ie = 1 - Math.pow(1 - ovhLesson.inhibDropT, 3);
+        ctx.save();
+        ctx.translate(w / 2 + (1 - ie) * -75, 166 + (1 - ie) * -30);
+        ctx.rotate((1 - ie) * 0.08);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.24)";
+        ctx.fillRect(-300, -18, 600, 36);
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.6;
+        ctx.strokeRect(-300, -18, 600, 36);
+        drawSubText(ctx, "OVERLAY ACETATE #2: ADSORBED INHIBITOR (−85% i", "corr", "!)", 0, 6, 14, "#14532d", "center");
+        ctx.restore();
+        ctx.textAlign = "left";
+      }
+
+      // CLASSIC 1990s CARDBOARD PAPER REVEAL MASK SLIDING DOWN TO UNCOVER STEPS 2 & 3!
+      const maskTop = Math.round(h * ovhLesson.revealY);
+      if (maskTop < h - 18) {
+        ctx.fillStyle = "#3f382e"; // Opaque shadowed paper card sitting on the overhead glass!
+        ctx.fillRect(16, maskTop, w - 32, h - maskTop - 14);
+        ctx.fillStyle = "#5c5346";
+        ctx.fillRect(16, maskTop, w - 32, 6);
+        ctx.fillStyle = "rgba(255, 244, 214, 0.72)";
+        ctx.font = "bold 14px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("▲ PAPER REVEAL CARD — Click 'Slide Reveal' below to uncover next step! ▲", w / 2, Math.min(h - 32, maskTop + 36));
+        ctx.textAlign = "left";
+      }
     } else if (sh.id === "galvanic") {
       // Small Steel Anode bolt coupled to Large Bronze Cathode flange
       ctx.fillStyle = "rgba(217,119,6,0.28)"; ctx.fillRect(300, 185, 340, 130);
@@ -2570,10 +3273,13 @@ window.CorrVHSTV = (function () {
     }
     ctx.restore();
 
-    // Bottom Vis-a-Vis Equation Band
-    ctx.fillStyle = "rgba(30, 58, 138, 0.10)"; ctx.fillRect(26, h - 56, w - 52, 34);
-    ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14px 'SF Mono', monospace"; ctx.textAlign = "center";
-    ctx.fillText(sh.eq, w / 2, h - 34);
-    ctx.textAlign = "left";
+    // Bottom Vis-a-Vis Equation Band (only on non-uniform sheets; uniform shows live Faraday + Check above!)
+    if (sh.id !== "uniform") {
+      ctx.fillStyle = "rgba(30, 58, 138, 0.10)"; ctx.fillRect(26, h - 56, w - 52, 34);
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14px 'SF Mono', monospace"; ctx.textAlign = "center";
+      ctx.fillText(sh.eq, w / 2, h - 34);
+      ctx.textAlign = "left";
+    }
+    ctx.restore(); // Closes acetate drop-skew transform!
   }
 })();
