@@ -62,51 +62,139 @@ window.CorrVHSTV = (function () {
   let ovhLast = null;
   const ovhPb = { water: true, fe: true, al: false };
 
-  // ── 2.5D MULTI-ANGLE CLASSROOM VERTICAL SLICE (ANTHONY + DR. MARS G. FONTANA) ──
-  // Calibrated directly to classroom_90s_bg.jpg (1344x756) 1-point perspective & sliced wooden chair masks!
+  // ── FULL 8-PERSON 2.5D MULTI-ANGLE CLASSROOM CAST ──
+  // 4-Tier Depth-Sorted Real Wooden Chair Occlusion (z=4/5, 6/7, 8/9) + Strict Open-Aisle Zero-Float Physics!
+  // Roles:
+  //   • AV Cart Mini VHS Host: Anthony DiMascio
+  //   • Green Chalkboard Live Derivations: Dr. Marcel Pourbaix, Dr. Norio Sato, Dr. Ursula Franklin
+  //   • 3M Overhead Projector Lessons: Dr. Mars G. Fontana, Dr. Annie Easley, Dr. Katharine B. Blodgett, Dr. Walter L. Hawkins
   const CLASS_ACTORS = [
     {
       id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE · Classroom Host",
-      side: "left",
+      side: "left", seatZ: 6, clearX: 26.8,
       seatX: 18.4, seatB: 23.0, seatH: 29.8,
-      floorRowB: 11.8,                    // True Row-2 linoleum floor plane (never floats above front desk!)
-      exitX: 35.0, exitB: 11.8,
-      aisleX: 35.0,
-      actionSpot: { x: 35.2, b: 11.8 },   // Stands 100% on open sunlit aisle tiles right beside the AV Cart wheel!
-      presentSpot: { x: 35.2, b: 11.8 },  // Clear of desk legs & speech bubble, pointing right at the CRT TV!
+      floorRowB: 11.8, exitX: 35.0, aisleX: 35.0,
+      actionSpot: { x: 35.2, b: 11.8 },
+      presentSpot: { x: 35.2, b: 11.8 },
       actionKind: "avcart",
       hoverTip: "👋 Click Anthony — Roll Out Mini VHS Lecture!",
       sprites: {
-        seated_back:   "anthony_seated_back.png",
-        seated_glance: "anthony_seated_glance.png",
-        walk_away_1:   "anthony_walk_away_1.png",
-        walk_away_2:   "anthony_walk_away_2.png",
-        walk_toward_1: "anthony_walk_toward_1.png",
-        walk_toward_2: "anthony_walk_toward_2.png",
-        action:        "anthony_present.png",
-        present:       "anthony_present.png"
+        seated_back: "anthony_seated_back.png", seated_glance: "anthony_seated_glance.png",
+        walk_away_1: "anthony_walk_away_1.png", walk_away_2: "anthony_walk_away_2.png",
+        walk_toward_1: "anthony_walk_toward_1.png", walk_toward_2: "anthony_walk_toward_2.png",
+        action: "anthony_present.png", present: "anthony_present.png"
       }
     },
     {
       id: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Center (1910–1988)",
-      side: "right",
+      side: "right", seatZ: 6, clearX: 73.2,
       seatX: 81.1, seatB: 26.8, seatH: 25.0,
-      floorRowB: 12.0,                    // True Row-2 linoleum floor plane (steps out cleanly behind right front desk!)
-      exitX: 66.5, exitB: 12.0,
-      aisleX: 64.5,
-      actionSpot: { x: 71.8, b: 18.6 },   // Standing beside the glowing 3M projector glass (zero screen text overlap!)
-      presentSpot: { x: 72.4, b: 19.8 },  // Standing right next to the 3M cart teaching the class!
-      actionKind: "projector",
-      hoverTip: "👋 Click Dr. Fontana — Darken Room & Overhead Lesson!",
+      floorRowB: 12.0, exitX: 65.0, aisleX: 64.5,
+      actionSpot: { x: 71.8, b: 18.6 },
+      presentSpot: { x: 72.4, b: 19.8 },
+      actionKind: "projector", sheetIdx: 0,
+      hoverTip: "👋 Click Dr. Fontana — Overhead Form 1 (Uniform)",
       sprites: {
-        seated_back:   "fontana_seated_back.png",
-        seated_glance: "fontana_seated_glance.png",
-        walk_away_1:   "fontana_walk_away_1.png",
-        walk_away_2:   "fontana_walk_away_2.png",
-        walk_toward_1: "fontana_walk_toward_1.png",
-        walk_toward_2: "fontana_walk_toward_2.png",
-        action:        "fontana_projector_action.png",
-        present:       "fontana_present.png"
+        seated_back: "fontana_seated_back.png", seated_glance: "fontana_seated_glance.png",
+        walk_away_1: "fontana_walk_away_1.png", walk_away_2: "fontana_walk_away_2.png",
+        walk_toward_1: "fontana_walk_toward_1.png", walk_toward_2: "fontana_walk_toward_2.png",
+        action: "fontana_projector_action.png", present: "fontana_present.png"
+      }
+    },
+    {
+      id: "pourbaix", name: "Dr. Marcel Pourbaix", meta: "Brussels · E–pH Diagrams (1904–1998)",
+      side: "left", seatZ: 4, clearX: 30.8,
+      seatX: 25.5, seatB: 32.8, seatH: 22.8,
+      floorRowB: 19.2, exitX: 37.5, aisleX: 43.5,
+      actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
+      presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge (39.8%) -> ZERO floating!
+      actionKind: "chalkboard", boardTopic: "pourbaix", flipAction: false,
+      hoverTip: "🖍 Click Dr. Pourbaix — Chalkboard E–pH Derivation!",
+      sprites: {
+        seated_back: "pourbaix_seated_back.png", seated_glance: "pourbaix_seated_glance.png",
+        walk_away_1: "pourbaix_walk_away_1.png", walk_away_2: "pourbaix_walk_away_2.png",
+        walk_toward_1: "pourbaix_walk_toward_1.png", walk_toward_2: "pourbaix_walk_toward_2.png",
+        action: "pourbaix_board_action.png", present: "pourbaix_present.png"
+      }
+    },
+    {
+      id: "sato", name: "Dr. Norio Sato", meta: "Hokkaido Univ. · Passive Films (1927–2023)",
+      side: "right", seatZ: 4, clearX: 69.2,
+      seatX: 74.4, seatB: 32.2, seatH: 24.0,
+      floorRowB: 19.2, exitX: 62.5, aisleX: 57.5,
+      actionSpot: { x: 52.5, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
+      presentSpot: { x: 58.0, b: 34.0 },  // 5.5% CLEAR of right back desks -> ZERO floating!
+      actionKind: "chalkboard", boardTopic: "sato", flipAction: false,
+      hoverTip: "🖍 Click Dr. Sato — Chalkboard Flade & Pitting Curve!",
+      sprites: {
+        seated_back: "sato_seated_back.png", seated_glance: "sato_seated_glance.png",
+        walk_away_1: "sato_walk_away_1.png", walk_away_2: "sato_walk_away_2.png",
+        walk_toward_1: "sato_walk_toward_1.png", walk_toward_2: "sato_walk_toward_2.png",
+        action: "sato_board_action.png", present: "sato_present.png"
+      }
+    },
+    {
+      id: "franklin", name: "Dr. Ursula Franklin", meta: "Univ. of Toronto · Metallurgist (1921–2016)",
+      side: "left", seatZ: 8, clearX: 13.8,
+      seatX: 6.5, seatB: 10.2, seatH: 35.5,
+      floorRowB: 3.5, exitX: 35.0, aisleX: 43.5,
+      actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
+      presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge -> ZERO floating!
+      actionKind: "chalkboard", boardTopic: "franklin", flipAction: false,
+      hoverTip: "🖍 Click Dr. Franklin — Chalkboard Grain-Boundary IGC!",
+      sprites: {
+        seated_back: "franklin_seated_back.png", seated_glance: "franklin_seated_glance.png",
+        walk_away_1: "franklin_walk_away_1.png", walk_away_2: "franklin_walk_away_2.png",
+        walk_toward_1: "franklin_walk_toward_1.png", walk_toward_2: "franklin_walk_toward_2.png",
+        action: "franklin_board_action.png", present: "franklin_present.png"
+      }
+    },
+    {
+      id: "easley", name: "Dr. Annie Easley", meta: "NASA Glenn, Cleveland OH (1933–2011)",
+      side: "left", seatZ: 4, clearX: 30.8,
+      seatX: 7.2, seatB: 32.2, seatH: 23.6,
+      floorRowB: 19.2, exitX: 37.5, aisleX: 55.0,
+      actionSpot: { x: 71.8, b: 18.6 },
+      presentSpot: { x: 72.4, b: 19.8 },
+      actionKind: "projector", sheetIdx: 2,
+      hoverTip: "📽 Click Dr. Easley — Overhead Form 3 (Crevice)",
+      sprites: {
+        seated_back: "easley_seated_back.png", seated_glance: "easley_seated_glance.png",
+        walk_away_1: "easley_walk_away_1.png", walk_away_2: "easley_walk_away_2.png",
+        walk_toward_1: "easley_walk_toward_1.png", walk_toward_2: "easley_walk_toward_2.png",
+        action: "easley_projector_action.png", present: "easley_present.png"
+      }
+    },
+    {
+      id: "blodgett", name: "Dr. Katharine Burr Blodgett", meta: "GE Research · Thin Films (1898–1979)",
+      side: "right", seatZ: 4, clearX: 69.2,
+      seatX: 92.8, seatB: 32.8, seatH: 23.2,
+      floorRowB: 19.2, exitX: 62.5, aisleX: 63.5,
+      actionSpot: { x: 71.8, b: 18.6 },
+      presentSpot: { x: 72.4, b: 19.8 },
+      actionKind: "projector", sheetIdx: 6,
+      hoverTip: "📽 Click Dr. Blodgett — Overhead Form 7 (Erosion-Corr)",
+      sprites: {
+        seated_back: "blodgett_seated_back.png", seated_glance: "blodgett_seated_glance.png",
+        walk_away_1: "blodgett_walk_away_1.png", walk_away_2: "blodgett_walk_away_2.png",
+        walk_toward_1: "blodgett_walk_toward_1.png", walk_toward_2: "blodgett_walk_toward_2.png",
+        action: "blodgett_projector_action.png", present: "blodgett_present.png"
+      }
+    },
+    {
+      id: "hawkins", name: "Dr. Walter Lincoln Hawkins", meta: "Bell Labs · Degradation Protection (1911–1992)",
+      side: "right", seatZ: 8, clearX: 86.2,
+      seatX: 93.4, seatB: 17.5, seatH: 29.5,
+      floorRowB: 3.5, exitX: 65.0, aisleX: 64.5,
+      actionSpot: { x: 71.8, b: 18.6 },
+      presentSpot: { x: 72.4, b: 19.8 },
+      actionKind: "projector", sheetIdx: 7,
+      hoverTip: "📽 Click Dr. Hawkins — Overhead Form 8 (SCC Triad)",
+      sprites: {
+        seated_back: "hawkins_seated_back.png", seated_glance: "hawkins_seated_glance.png",
+        walk_away_1: "hawkins_walk_away_1.png", walk_away_2: "hawkins_walk_away_2.png",
+        walk_toward_1: "hawkins_walk_toward_1.png", walk_toward_2: "hawkins_walk_toward_2.png",
+        action: "hawkins_projector_action.png", present: "hawkins_present.png"
       }
     }
   ];
@@ -124,8 +212,8 @@ window.CorrVHSTV = (function () {
   let shadeDrop = 0.0;      // 0.0 (window shades rolled up) -> 1.0 (shades pulled down over left windows)
   let beamMotes = [];
 
-  // Active Chalkboard Live-Writing Derivation state (Anthony!)
-  let boardAnim = { active: false, t: 0, dur: 2.6, ratio: 10, done: false };
+  // Active Chalkboard Live-Writing Derivation state (Pourbaix / Sato / Franklin!)
+  let boardAnim = { active: false, t: 0, dur: 2.5, topic: "pourbaix", variant: "fe", done: false };
 
   // Active 3-Step Interactive Vis-a-Vis Overhead Lesson state (Dr. Fontana!)
   let ovhLesson = {
@@ -144,13 +232,13 @@ window.CorrVHSTV = (function () {
       id: "uniform", num: "FORM 1", short: "1. Uniform", title: "1. Uniform (General) Attack",
       speaker: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Corrosion Center (1910–1988)",
       quote: "Uniform corrosion accounts for the greatest tonnage of metal lost worldwide — yet it's the most predictable! Measure i<sub>corr</sub>, apply Faraday's Law, and protect with coatings, inhibitors, or cathodic protection.",
-      eq: "Rate (mm/yr) = 0.00327 · (i_corr · EW) / ρ"
+      eq: "Rate (mm/yr) = 0.00327 · (i(corr) · EW) / ρ"
     },
     {
       id: "galvanic", num: "FORM 2", short: "2. Galvanic", title: "2. Galvanic (Two-Metal) Corrosion",
       speaker: "anthony", name: "Anthony DiMascio", meta: "OSU MSE Classroom Host",
       quote: "Connect two dissimilar metals in an electrolyte and the more active metal becomes the anode! Watch the area ratio — a huge bronze cathode bolted to a tiny steel bolt drives catastrophic pinhole attack!",
-      eq: "log I_c = log i_c + log A_c   (Break couple or coat cathode!)"
+      eq: "log₁₀(I) = log₁₀(i) + log₁₀(A)   (Break couple or coat cathode!)"
     },
     {
       id: "crevice", num: "FORM 3", short: "3. Crevice", title: "3. Crevice Corrosion (Occluded Cell)",
@@ -162,7 +250,7 @@ window.CorrVHSTV = (function () {
       id: "pitting", num: "FORM 4", short: "4. Pitting", title: "4. Pitting Corrosion (Passivity Breakdown)",
       speaker: "sato", name: "Dr. Norio Sato", meta: "Hokkaido Univ. · Passive Oxide Pioneer (1927–2023)",
       quote: "Stainless steel and titanium rely on a nanometer-thin passive oxide film. Above the pitting potential E<sub>pit</sub>, chloride ions punch microscopic holes that perforate hulls with almost zero weight loss! Add Mo (316L / Alloy 625) to raise E<sub>pit</sub> and E<sub>rp</sub>.",
-      eq: "Safe Window: E_corr < E_rp < E_pit   (PREN = %Cr + 3.3%Mo)"
+      eq: "Safe Window: E(corr) < E(rp) < E(pit)   (PREN = %Cr + 3.3%Mo)"
     },
     {
       id: "igc", num: "FORM 5", short: "5. Intergranular", title: "5. Intergranular Corrosion (IGC)",
@@ -180,13 +268,13 @@ window.CorrVHSTV = (function () {
       id: "erosion", num: "FORM 7", short: "7. Erosion-Corr", title: "7. Erosion-Corrosion & Film Stripping",
       speaker: "blodgett", name: "Dr. Katharine Burr Blodgett", meta: "GE Research · Thin-Film Monolayer Pioneer (1898–1979)",
       quote: "Protective oxide scales and adsorbed inhibitor monolayers only shield metal while intact! Push fluid velocity past v<sub>crit</sub> and turbulent shear tears the surface film away, carving horseshoe-shaped pits downstream.",
-      eq: "v > v_crit → Shear strips Cu₂O / inhibitor film!  (Fix: 90-10 Cu-Ni)"
+      eq: "v > v(crit) → Shear strips Cu₂O / inhibitor film!  (Fix: 90-10 Cu-Ni)"
     },
     {
       id: "scc", num: "FORM 8", short: "8. SCC", title: "8. Stress Corrosion Cracking (SCC)",
       speaker: "hawkins", name: "Dr. Walter Lincoln Hawkins", meta: "Bell Labs · Degradation Protection Pioneer (1911–1992)",
       quote: "SCC requires all three legs of the triad: tensile stress, a susceptible alloy, and a specific corrosive ion (like Cl⁻ on 7075-T6 or H₂S on high-strength steel). Remove ANY one leg — shot peen, over-age to T73, or stabilize barriers — to arrest fracture!",
-      eq: "Cracking when K_I > K_ISCC  (Break triad: Stress / Alloy / Environment!)"
+      eq: "Cracking when K(I) > K(ISCC)  (Break triad: Stress / Alloy / Environment!)"
     },
     {
       id: "pourbaix", num: "STACKABLE", short: "⊞ Pourbaix Sheets", title: "Stackable Pourbaix (E–pH) Acetates",
@@ -566,6 +654,8 @@ window.CorrVHSTV = (function () {
         box-shadow: 0 4px 14px rgba(0,0,0,0.6);
       }
       .class-actor:hover .actor-tag, .class-actor.is-presenting .actor-tag, .class-actor.is-acting .actor-tag { opacity: 1; }
+      .class-actor.edge-left .actor-tag { left: 2px; transform: none; }
+      .class-actor.edge-right .actor-tag { left: auto; right: 2px; transform: none; }
       .sp-actions {
         display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; padding-top: 6px;
         border-top: 1px solid rgba(43, 36, 28, 0.18);
@@ -1045,9 +1135,13 @@ window.CorrVHSTV = (function () {
           <!-- LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (SEATED BEHIND REAL WOODEN CHAIR BACKS!) -->
           <div id="class-cast-layer"></div>
 
-          <!-- PIXEL-EXACT SLICED WOODEN CHAIR BACKRESTS & FOREGROUND DESKS (TRUE 3D OCCLUSION OVER SEATED CAST!) -->
-          <img class="chair-fg-mask" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=1" alt="" />
-          <img class="chair-fg-mask" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=1" alt="" />
+          <!-- PIXEL-EXACT 4-TIER SLICED WOODEN CHAIR BACKRESTS & DESKS (TRUE 3D OCCLUSION FOR ALL 8 SEATS!) -->
+          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_left_fg.png?v=1" alt="" />
+          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_right_fg.png?v=1" alt="" />
+          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=1" alt="" />
+          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=1" alt="" />
+          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_left_fg.png?v=1" alt="" />
+          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_right_fg.png?v=1" alt="" />
 
           <!-- DYNAMIC CLASSROOM LIGHTING / DARKENED PROJECTOR TWILIGHT + GLOWING BEAM DUST MOTES -->
           <canvas id="room-light-cv" width="1344" height="756"></canvas>
@@ -1120,7 +1214,7 @@ window.CorrVHSTV = (function () {
       <div class="vhs-hud-top">
         <div class="vhs-badge">
           <strong>🏫 MSE 5951 · Prof. Locke's Classroom</strong>
-          <span id="vhs-now-playing">Hover over Anthony or Dr. Fontana in their seats — click to call them up to the board or projector!</span>
+          <span id="vhs-now-playing">Hover over any of the 8 scientists in their seats — click to call them to the AV cart, chalkboard, or overhead projector!</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
           <a class="v-btn teal" href="${BASE}/fontana_labs/index.html" style="text-decoration:none;">🔬 Fontana Labs (1–5)</a>
@@ -2269,8 +2363,8 @@ window.CorrVHSTV = (function () {
         if (btn) btn.classList.remove("teal");
         syncZoomBtnUI();
         syncCartParkUI();
-        if (activeSpeakerId === "fontana") {
-          sendActorToSeat("fontana");
+        if (activeSpeakerId && ["fontana", "easley", "blodgett", "hawkins"].includes(activeSpeakerId)) {
+          sendActorToSeat(activeSpeakerId);
           activeSpeakerId = null;
         }
         const box = document.getElementById("inroom-speech");
@@ -2301,10 +2395,11 @@ window.CorrVHSTV = (function () {
       if (shCv) shCv.style.display = "block";
       if (drCv) drCv.style.pointerEvents = "auto";
       playFoley("tap", 0.5);
-      // Trigger Fontana's physical acetate-placement motion when swapping sheets!
-      if (actorState.fontana && actorState.fontana.mode === "presenting") {
-        actorState.fontana.mode = "acting";
-        actorState.fontana.actionTimer = 1.25;
+      // Trigger active overhead speaker's physical acetate-placement motion when swapping sheets!
+      const actSp = activeSpeakerId && actorState[activeSpeakerId];
+      if (actSp && actSp.mode === "presenting") {
+        actSp.mode = "acting";
+        actSp.actionTimer = 1.2;
       }
       renderOvhControls();
       updateClassroomPresenter();
@@ -2316,10 +2411,11 @@ window.CorrVHSTV = (function () {
       if (stepNum === 2) ovhLesson.revealY = 0.765;
       if (stepNum === 3) ovhLesson.revealY = 1.15;
       playFoley("tap", 0.45);
-      // Fontana briefly leans over projector to slide the paper reveal card down!
-      if (actorState.fontana && actorState.fontana.mode === "presenting") {
-        actorState.fontana.mode = "acting";
-        actorState.fontana.actionTimer = 0.9;
+      // Active speaker briefly leans over projector to slide the paper reveal card down!
+      const actSp = activeSpeakerId && actorState[activeSpeakerId];
+      if (actSp && actSp.mode === "presenting") {
+        actSp.mode = "acting";
+        actSp.actionTimer = 0.85;
       }
       renderOvhControls();
       updateClassroomPresenter();
@@ -2389,16 +2485,18 @@ window.CorrVHSTV = (function () {
       if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
       playFoley("chalkWipe", 0.5);
     },
-    anthonyRedrawArea(ratio) {
-      boardAnim = { active: true, t: 0, dur: 2.1, ratio, done: false };
+    setBoardVariant(actorId, variant) {
+      const a = CLASS_ACTORS.find(x => x.id === actorId);
+      if (!a) return;
+      boardAnim = { active: true, t: 0, dur: 2.0, topic: a.boardTopic, variant, done: false };
       playFoley("chalkWipe", 0.45);
-      const st = actorState.anthony;
+      const st = actorState[actorId];
       if (st && (st.mode === "presenting" || st.mode === "acting")) {
         st.mode = "acting";
-        st.actionTimer = 2.1;
-        st.x = 46.8; st.b = 34.6;
+        st.actionTimer = 2.0;
+        st.x = a.actionSpot.x; st.b = a.actionSpot.b;
       }
-      showAnthonyBoardSpeech(ratio);
+      showChalkboardSpeech(actorId, variant);
     },
     returnSpeakerToSeat() {
       playFoley("tap", 0.45);
@@ -2415,24 +2513,13 @@ window.CorrVHSTV = (function () {
     },
     callActor(actorId) {
       playFoley("tap", 0.5);
+      const a = CLASS_ACTORS.find(x => x.id === actorId);
+      if (!a) return;
       const tvCart = document.getElementById("rolling-cart");
       const vid = document.getElementById("vhs-video");
 
-      if (actorId === "fontana") {
-        // Park TV cart cleanly off-stage so the aisle and overhead screen are wide open!
-        if (tvCart) tvCart.classList.add("ovh-stowed");
-        cartParked = true;
-        syncCartParkUI();
-        if (vid && !vid.paused) vid.pause();
-        ovhSheetIdx = 0;
-        if (!ovhOpen) {
-          this.toggleOverhead();
-        } else {
-          this.setOvhSheet(0);
-        }
-      } else if (actorId === "anthony") {
+      if (a.actionKind === "avcart") {
         if (ovhOpen) this.toggleOverhead();
-        // Roll the AV Cart right forward into center aisle so Anthony can talk through the mini VHS lecture!
         if (tvCart) tvCart.classList.remove("ovh-stowed");
         cartParked = false;
         startRollTo(1.0, 0, 1150);
@@ -2443,6 +2530,27 @@ window.CorrVHSTV = (function () {
           vid.play().catch(() => {});
         }
         showAnthonyAvSpeech();
+      } else if (a.actionKind === "projector") {
+        // Park TV cart off-stage so aisle & overhead screen are wide open!
+        if (tvCart) tvCart.classList.add("ovh-stowed");
+        cartParked = true;
+        syncCartParkUI();
+        if (vid && !vid.paused) vid.pause();
+        ovhSheetIdx = a.sheetIdx ?? 0;
+        if (!ovhOpen) {
+          this.toggleOverhead();
+        } else {
+          this.setOvhSheet(ovhSheetIdx);
+        }
+      } else if (a.actionKind === "chalkboard") {
+        if (ovhOpen) this.toggleOverhead();
+        if (tvCart) tvCart.classList.add("ovh-stowed");
+        cartParked = true;
+        syncCartParkUI();
+        if (vid && !vid.paused) vid.pause();
+        const defVar = a.boardTopic === "pourbaix" ? "fe" : (a.boardTopic === "sato" ? "clean" : "sensitized");
+        boardAnim = { active: false, t: 0, dur: 2.5, topic: a.boardTopic, variant: defVar, done: false };
+        showChalkboardSpeech(actorId, defVar, true);
       }
     },
     toggleAvPlay() {
@@ -2486,17 +2594,52 @@ window.CorrVHSTV = (function () {
     );
   }
 
-  function showAnthonyBoardSpeech(ratio) {
-    const shift = Math.log10(ratio).toFixed(1);
-    showInRoomSpeech(
-      "Anthony DiMascio",
-      "OSU MSE · LIVE CHALKBOARD DERIVATION",
-      `Because <b>I = i · A</b>, taking logs gives <b>log₁₀(I) = log₁₀(i) + log₁₀(A)</b>. Making the bronze cathode <b>${ratio}× larger</b> shifts its curve right by <b>+${shift} decades</b> — dragging E<sub>couple</sub> up and spiking steel anode attack!`,
-      `<button class="sp-btn ${ratio===1?'gold':''}" onclick="CorrVHSTV.anthonyRedrawArea(1)">1× Equal</button>
-       <button class="sp-btn ${ratio===10?'gold':''}" onclick="CorrVHSTV.anthonyRedrawArea(10)">10× Cathode</button>
-       <button class="sp-btn ${ratio===100?'gold':''}" onclick="CorrVHSTV.anthonyRedrawArea(100)">100× Pinhole Trap!</button>
-       <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Back Down</button>`
-    );
+  function showChalkboardSpeech(actorId, variant, triggerWalk = false) {
+    const a = CLASS_ACTORS.find(x => x.id === actorId);
+    if (!a) return;
+    let msg = "", acts = "";
+    if (actorId === "pourbaix") {
+      if (variant === "fe") {
+        msg = "<b>Pourbaix E–pH (Iron):</b> Between water lines <b>(a)</b> and <b>(b)</b> (−59 mV/pH), iron corrodes as Fe²⁺ in acid, passivates as <b>Fe₂O₃/Fe₃O₄</b> in alkaline water, and becomes immune under cathodic protection!";
+      } else if (variant === "al") {
+        msg = "<b>Amphoteric Aluminum!</b> Unlike iron, Al₂O₃ is only passive near <b>pH 4–8.5</b>. Raise pH above 9 (like Enceladus pH 10.5!) and aluminum dissolves rapidly as aluminate <b>AlO₂⁻</b>!";
+      } else {
+        msg = "<b>Water Stability Lines (a) &amp; (b):</b> Both slope <b>−59 mV per pH unit</b> from Nernst. Below line (a), H⁺ reduces to H₂ gas; above line (b), O₂ evolves.";
+      }
+      acts = `<button class="sp-btn ${variant==='fe'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('pourbaix','fe')">Iron (Fe)</button>
+              <button class="sp-btn ${variant==='al'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('pourbaix','al')">Amphoteric Al</button>
+              <button class="sp-btn ${variant==='water'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('pourbaix','water')">Water (a &amp; b)</button>
+              <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+    } else if (actorId === "sato") {
+      if (variant === "clean") {
+        msg = "<b>Active–Passive Curve (304 SS):</b> Past the critical Flade nose (<b>E<sub>pp</sub>, i<sub>crit</sub></b>), a 3 nm Cr₂O₃ film drops corrosion current by 10⁴× across the passive plateau!";
+      } else if (variant === "cl") {
+        msg = "<b>Chloride Attack!</b> Adding seawater Cl⁻ shrinks the passive window dramatically—dropping <b>E<sub>pit</sub></b> down toward E<sub>corr</sub> so localized pitting perforates the alloy!";
+      } else {
+        msg = "<b>316L Molybdenum Fix (+3% Mo):</b> Molybdate stabilizes the passive oxide film, pushing <b>E<sub>pit</sub></b> sharply noble so seawater stays safely inside the passive plateau!";
+      }
+      acts = `<button class="sp-btn ${variant==='clean'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('sato','clean')">Clean 304 SS</button>
+              <button class="sp-btn ${variant==='cl'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('sato','cl')">+ Cl⁻ Breakdown</button>
+              <button class="sp-btn ${variant==='mo'?'green':''}" onclick="CorrVHSTV.setBoardVariant('sato','mo')">+ 3% Mo (316L)</button>
+              <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+    } else if (actorId === "franklin") {
+      if (variant === "sensitized") {
+        msg = "<b>Sensitized 304 SS (650 °C Weld Zone):</b> Carbon ties up Cr as grain-boundary <b>Cr₂₃C₆</b> carbides—starving the adjacent metal below 11% Cr so corrosion races between grains (IGC)!";
+      } else if (variant === "lowc") {
+        msg = "<b>Low-Carbon 316L (&lt;0.03% C):</b> Without excess carbon, Cr₂₃C₆ carbides cannot form during welding—every grain boundary keeps its protective passive Cr₂O₃ film!";
+      } else {
+        msg = "<b>Selective Leaching (Dezincification):</b> In yellow brass (Cu–30%Zn), active Zn dissolves out leaving a brittle, porous red copper sponge that holds its shape until it snaps!";
+      }
+      acts = `<button class="sp-btn ${variant==='sensitized'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('franklin','sensitized')">Sensitized 304</button>
+              <button class="sp-btn ${variant==='lowc'?'green':''}" onclick="CorrVHSTV.setBoardVariant('franklin','lowc')">Low-C 316L</button>
+              <button class="sp-btn ${variant==='brass'?'gold':''}" onclick="CorrVHSTV.setBoardVariant('franklin','brass')">Brass Dealloy</button>
+              <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+    }
+    if (triggerWalk) {
+      setPresenter(actorId, a.meta, a.name, msg, acts);
+    } else {
+      showInRoomSpeech(a.name, a.meta, msg, acts);
+    }
   }
 
   function spriteUrl(actor, key) {
@@ -2643,9 +2786,9 @@ window.CorrVHSTV = (function () {
                   }
                 } else {
                   st.mode = "acting";
-                  st.actionTimer = a.actionKind === "chalkboard" ? 2.6 : 1.5;
+                  st.actionTimer = a.actionKind === "chalkboard" ? 2.5 : 1.45;
                   if (a.actionKind === "chalkboard") {
-                    boardAnim = { active: true, t: 0, dur: 2.6, ratio: boardAnim.ratio || 10, done: false };
+                    boardAnim.active = true; boardAnim.t = 0; boardAnim.done = false;
                     playFoley("chalkWipe", 0.35);
                   } else {
                     ovhLesson.sheetDropT = 0;
@@ -2654,9 +2797,7 @@ window.CorrVHSTV = (function () {
                 }
               } else if (st.mode === "walk_to_present") {
                 st.mode = "presenting";
-                if (a.actionKind === "chalkboard") {
-                  showAnthonyBoardSpeech(boardAnim.ratio || 10);
-                } else if (st.pendingSpeech) {
+                if (st.pendingSpeech) {
                   showInRoomSpeech(st.pendingSpeech.name, st.pendingSpeech.meta, st.pendingSpeech.quote, st.pendingSpeech.actionsHtml);
                 }
               } else {
@@ -2682,16 +2823,13 @@ window.CorrVHSTV = (function () {
       } else if (st.mode === "acting") {
         st.h = perspectiveHeight(st.b);
         targetPose = "action";
-        // Flip Anthony's chalkboard pose horizontally when standing left of center so his raised hand writes across the board!
-        flipX = (a.actionKind === "chalkboard");
+        flipX = Boolean(a.flipAction);
         st.actionTimer -= dt;
         if (a.actionKind === "chalkboard") {
-          // Subtle lively chalk-writing arm rhythm!
           bobPx = Math.sin(tSec * 14) * 1.8;
-          tiltDeg = Math.sin(tSec * 9) * 1.3;
+          tiltDeg = Math.sin(tSec * 9) * 1.2;
         } else {
-          // Careful gentle lowering of the clear acetate onto the glowing Fresnel glass!
-          bobPx = Math.sin(tSec * 4.5) * 1.6;
+          bobPx = Math.sin(tSec * 4.5) * 1.5;
         }
         if (st.actionTimer <= 0) {
           if (Math.hypot(a.presentSpot.x - st.x, a.presentSpot.b - st.b) > 2.0) {
@@ -2700,18 +2838,20 @@ window.CorrVHSTV = (function () {
             st.wpIdx = 0;
           } else {
             st.mode = "presenting";
-            if (a.actionKind === "chalkboard") showAnthonyBoardSpeech(boardAnim.ratio || 10);
+            if (st.pendingSpeech) {
+              showInRoomSpeech(st.pendingSpeech.name, st.pendingSpeech.meta, st.pendingSpeech.quote, st.pendingSpeech.actionsHtml);
+            }
           }
         }
       } else if (st.mode === "presenting") {
         st.h = perspectiveHeight(st.b);
         targetPose = "present";
-        // Fontana stands on right side of projector, so flip to face left toward the glowing screen & class!
-        flipX = (a.side === "right");
-        bobPx = Math.sin(tSec * 3.1 + idx) * 1.8;
-        tiltDeg = Math.sin(tSec * 2.0 + idx) * 1.0;
+        // Speakers standing right of screen/projector face left toward the board/screen!
+        flipX = (a.actionKind === "projector") || (a.actionKind === "chalkboard" && a.side === "right");
+        bobPx = Math.sin(tSec * 3.1 + idx) * 1.6;
+        tiltDeg = Math.sin(tSec * 2.0 + idx) * 0.9;
       } else {
-        // SEATED BEHIND THE REAL PAINTED WOODEN CHAIR BACKREST!
+        // SEATED BEHIND THEIR ROW'S REAL PAINTED WOODEN CHAIR BACKREST!
         st.x = a.seatX; st.b = a.seatB; st.h = a.seatH;
         targetPose = st.hovered ? "seated_glance" : "seated_back";
         bobPx = st.hovered ? -2.2 : Math.sin(tSec * 1.7 + idx * 1.1) * 1.0;
@@ -2721,20 +2861,21 @@ window.CorrVHSTV = (function () {
       el.classList.toggle("is-seated", isSeated);
       el.classList.toggle("is-acting", st.mode === "acting");
       el.classList.toggle("is-presenting", st.mode === "presenting");
+      el.classList.toggle("edge-left", isSeated && a.seatX < 15);
+      el.classList.toggle("edge-right", isSeated && a.seatX > 85);
       el.style.left = `${st.x.toFixed(2)}%`;
       el.style.bottom = `${st.b.toFixed(2)}%`;
       el.style.height = `${st.h.toFixed(2)}%`;
 
-      // True 3D Depth Sorting (ZERO floating in front of foreground Row-1 desks!):
-      // Any actor still inside their desk column (left x < 26.8% or right x > 73.2%) stays at z=6
-      // STRICTLY BEHIND the pixel-exact foreground desk/chair occlusion masks (z=7)!
-      // Once they step out past the desk edge onto the open aisle tiles, z shifts seamlessly to 8..13!
-      const behindFrontDesk = (a.side === "left" && st.x < 26.8) || (a.side === "right" && st.x > 73.2);
-      const z = (isSeated || behindFrontDesk) ? 6 : Math.max(8, Math.min(13, Math.round(13 - (st.b - 10) * 0.18)));
+      // True 4-Tier 3D Depth Sorting (ZERO floating in front of ANY desk row or Teacher's Desk!):
+      // While seated OR while stepping horizontally inside their desk row (left x < clearX or right x > clearX),
+      // actor keeps their row's seatZ (4, 6, or 8) — strictly BEHIND their row's sliced wooden desk/chair mask (5, 7, or 9)!
+      // Once cleared past the desk edge onto open sunlit linoleum tiles, z shifts seamlessly to open-aisle depth (10..14)!
+      const behindOwnDesk = (a.side === "left" && st.x < a.clearX) || (a.side === "right" && st.x > a.clearX);
+      const z = (isSeated || behindOwnDesk) ? a.seatZ : Math.max(10, Math.min(14, Math.round(14 - (st.b - 4) * 0.12)));
       el.style.zIndex = String(z);
-      // Hide floor shadow only when seated or tucked behind front desk mask
       const shEl = el.querySelector(".actor-shadow");
-      if (shEl) shEl.style.opacity = (isSeated || behindFrontDesk) ? "0" : "1";
+      if (shEl) shEl.style.opacity = (isSeated || behindOwnDesk) ? "0" : "1";
       el.style.transform = `translateX(-50%) translateY(${bobPx.toFixed(1)}px) rotate(${tiltDeg.toFixed(2)}deg)`;
 
       const img = el.querySelector("img");
@@ -2752,7 +2893,7 @@ window.CorrVHSTV = (function () {
     });
   }
 
-  // ── LIVE STROKE-BY-STROKE CHALKBOARD DERIVATION (SYNCED TO ANTHONY'S CHALK HAND!) ──
+  // ── LIVE STROKE-BY-STROKE CHALKBOARD DERIVATIONS (POURBAIX / SATO / FRANKLIN!) ──
   function updateLiveBoardDerivation(dt) {
     if (!boardAnim.active) return;
     boardAnim.t = Math.min(boardAnim.dur, boardAnim.t + dt);
@@ -2764,69 +2905,133 @@ window.CorrVHSTV = (function () {
     ctx.save();
     ctx.lineCap = "round";
 
-    // Phase 1 (0..0.32): Draw Evans Diagram Axes + Labels
-    const p1 = Math.min(1, p / 0.32);
-    ctx.strokeStyle = "rgba(248,250,252,0.92)"; ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.moveTo(46, 38); ctx.lineTo(46, 38 + 218 * p1);
-    if (p1 > 0.45) {
-      const hx = (p1 - 0.45) / 0.55;
-      ctx.moveTo(46, 256); ctx.lineTo(46 + 245 * hx, 256);
-    }
-    ctx.stroke();
-    if (p1 > 0.65) {
-      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 15px Georgia, serif";
-      ctx.fillText("E (V)", 10, 52); ctx.fillText("log₁₀(I)", 236, 282);
-    }
+    const p1 = Math.min(1, p / 0.34);
+    const p2 = p > 0.34 ? Math.min(1, (p - 0.34) / 0.36) : 0;
+    const p3 = p > 0.70 ? Math.min(1, (p - 0.70) / 0.30) : 0;
 
-    // Phase 2 (0.32..0.68): Draw Steel Anode + Baseline 1x Cathode + Shifted Cathode!
-    if (p > 0.32) {
-      const p2 = Math.min(1, (p - 0.32) / 0.36);
-      // Anodic line (steel Fe -> Fe2+)
-      ctx.strokeStyle = "#ff9b54"; ctx.lineWidth = 3.2;
+    if (boardAnim.topic === "pourbaix") {
+      // Dr. Marcel Pourbaix: Live E-pH Diagram!
+      ctx.strokeStyle = "rgba(248,250,252,0.92)"; ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(68, 232); ctx.lineTo(68 + 185 * p2, 232 - 140 * p2);
+      ctx.moveTo(52, 34); ctx.lineTo(52, 34 + 224 * p1);
+      if (p1 > 0.45) { const hx = (p1 - 0.45) / 0.55; ctx.moveTo(52, 258); ctx.lineTo(52 + 280 * hx, 258); }
       ctx.stroke();
-      // Baseline 1x cathodic line (dashed faint)
-      ctx.strokeStyle = "rgba(123, 230, 255, 0.55)"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(64, 82); ctx.lineTo(64 + 145 * p2, 82 + 122 * p2);
-      ctx.stroke(); ctx.setLineDash([]);
-      // Shifted cathodic line by +log10(ratio)
-      const shiftPx = Math.log10(boardAnim.ratio) * 34;
-      ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 3.4;
-      ctx.beginPath();
-      ctx.moveTo(64 + shiftPx, 82); ctx.lineTo(64 + shiftPx + 145 * p2, 82 + 122 * p2);
-      ctx.stroke();
-      if (p2 > 0.75) {
-        ctx.fillStyle = "#ffd166"; ctx.font = "bold 13.5px Georgia, serif";
-        ctx.fillText("Steel Anode", 172, 84);
-        ctx.fillStyle = "#7be6ff";
-        ctx.fillText(`Bronze (${boardAnim.ratio}× A)`, Math.min(205, 130 + shiftPx), 232);
+      if (p1 > 0.65) {
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 14px Georgia, serif";
+        ctx.fillText("E (V)", 8, 48); ctx.fillText("pH  0 ───── 7 ───── 14", 82, 284);
       }
-    }
-
-    // Phase 3 (0.68..1.0): Write the Log Product Rule equations right-side!
-    if (p > 0.68) {
-      const p3 = Math.min(1, (p - 0.68) / 0.32);
-      ctx.fillStyle = "#f8fafc"; ctx.font = "bold 19px Georgia, serif";
-      const line1 = "I = i · A";
-      ctx.fillText(line1.slice(0, Math.ceil(line1.length * Math.min(1, p3 * 2.5))), 335, 84);
-      if (p3 > 0.35) {
+      if (p2 > 0) {
+        // Water stability lines (a) & (b) sloping -59 mV/pH
+        ctx.setLineDash([7, 5]); ctx.strokeStyle = "#7be6ff"; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(58, 72); ctx.lineTo(58 + 260 * p2, 72 + 88 * p2);
+        ctx.moveTo(58, 148); ctx.lineTo(58 + 260 * p2, 148 + 88 * p2);
+        ctx.stroke(); ctx.setLineDash([]);
+        if (boardAnim.variant === "fe") {
+          ctx.fillStyle = "rgba(110, 247, 199, 0.22)"; ctx.fillRect(202, 56, 125 * p2, 138);
+          ctx.strokeStyle = "#6ef7c7"; ctx.lineWidth = 2.6; ctx.strokeRect(202, 56, 125 * p2, 138);
+        } else if (boardAnim.variant === "al") {
+          ctx.fillStyle = "rgba(110, 247, 199, 0.22)"; ctx.fillRect(128, 66, 98 * p2, 142);
+          ctx.strokeStyle = "#6ef7c7"; ctx.lineWidth = 2.6; ctx.strokeRect(128, 66, 98 * p2, 142);
+          ctx.fillStyle = "rgba(255, 112, 88, 0.24)"; ctx.fillRect(228, 66, 96 * p2, 142);
+          ctx.strokeStyle = "#ff7058"; ctx.strokeRect(228, 66, 96 * p2, 142);
+        }
+      }
+      if (p3 > 0) {
         ctx.fillStyle = "#ffd166"; ctx.font = "bold 17px Georgia, serif";
-        const line2 = "log₁₀(I) = log₁₀(i) + log₁₀(A)";
-        const f2 = Math.min(1, (p3 - 0.35) / 0.35);
-        ctx.fillText(line2.slice(0, Math.ceil(line2.length * f2)), 335, 136);
-      }
-      if (p3 > 0.72) {
-        const shift = Math.log10(boardAnim.ratio).toFixed(1);
-        ctx.fillStyle = "#6ef7c7"; ctx.font = "bold 16px Georgia, serif";
-        ctx.fillText(`Δx = +log₁₀(${boardAnim.ratio}) = +${shift} dec →`, 335, 188);
-        if (boardAnim.ratio >= 10) {
-          drawSubText(ctx, "⚠ Higher E", "couple", " & Fast Pitting!", 335, 232, 15, "#ff9b54", "left");
+        ctx.fillText("ΔG = −nFE", 365, 76);
+        ctx.fillStyle = "#7be6ff"; ctx.font = "bold 15px Georgia, serif";
+        ctx.fillText("Slope: −59 mV / pH", 365, 124);
+        if (boardAnim.variant === "fe") {
+          ctx.fillStyle = "#6ef7c7"; ctx.fillText("Fe₂O₃ Passive (pH > 8)", 365, 174);
+          ctx.fillStyle = "#ff9b54"; ctx.fillText("Fe²⁺ Corrodes (Acid)", 365, 218);
+        } else if (boardAnim.variant === "al") {
+          ctx.fillStyle = "#6ef7c7"; ctx.fillText("Al₂O₃ Passive (pH 4–8.5)", 365, 174);
+          ctx.fillStyle = "#ff7058"; ctx.fillText("AlO₂⁻ Dissolves (pH > 9!)", 365, 218);
         } else {
-          ctx.fillStyle = "#6ef7c7"; ctx.font = "bold 15px Georgia, serif";
-          ctx.fillText("✓ Balanced Area Couple", 335, 232);
+          ctx.fillStyle = "#f8fafc"; ctx.fillText("(b) O₂ / H₂O  +1.23 V", 365, 174);
+          ctx.fillStyle = "#f8fafc"; ctx.fillText("(a) H⁺ / H₂    0.00 V", 365, 218);
+        }
+      }
+    } else if (boardAnim.topic === "sato") {
+      // Dr. Norio Sato: Active-Passive Flade Nose & Chloride Pitting!
+      ctx.strokeStyle = "rgba(248,250,252,0.92)"; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(52, 34); ctx.lineTo(52, 34 + 224 * p1);
+      if (p1 > 0.45) { const hx = (p1 - 0.45) / 0.55; ctx.moveTo(52, 258); ctx.lineTo(52 + 280 * hx, 258); }
+      ctx.stroke();
+      if (p1 > 0.65) {
+        ctx.fillStyle = "#f8fafc"; ctx.font = "bold 14px Georgia, serif";
+        ctx.fillText("E (V)", 8, 48); ctx.fillText("log₁₀(i)  (A/cm²)", 148, 284);
+      }
+      if (p2 > 0) {
+        // S-shaped Active -> Flade Nose -> Passive Plateau -> Pitting Breakdown!
+        const pitY = boardAnim.variant === "cl" ? 132 : (boardAnim.variant === "mo" ? 56 : 86);
+        const pts = [[120,240],[245,192],[112,172],[112,pitY],[265,pitY - 28]];
+        ctx.strokeStyle = boardAnim.variant === "cl" ? "#ff7058" : "#6ef7c7";
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        const segs = pts.length - 1;
+        const maxS = p2 * segs;
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 0; i < segs; i++) {
+          const f = Math.max(0, Math.min(1, maxS - i));
+          if (f <= 0) break;
+          ctx.lineTo(pts[i][0] + (pts[i+1][0] - pts[i][0]) * f, pts[i][1] + (pts[i+1][1] - pts[i][1]) * f);
+        }
+        ctx.stroke();
+      }
+      if (p3 > 0) {
+        drawSubText(ctx, "Flade Nose: E", "pp", " (Critical Peak)", 352, 82, 15, "#ffd166", "left");
+        drawSubText(ctx, "Passive: Cr", "2", "O₃ (3 nm film)", 352, 132, 15, "#6ef7c7", "left");
+        if (boardAnim.variant === "cl") {
+          drawSubText(ctx, "Cl⁻ Drops E", "pit", " → PITTING!", 352, 188, 15, "#ff7058", "left");
+        } else if (boardAnim.variant === "mo") {
+          drawSubText(ctx, "+3% Mo Raises E", "pit", " (316L!)", 352, 188, 15, "#7be6ff", "left");
+        } else {
+          drawSubText(ctx, "Safe Window: E < E", "pit", "", 352, 188, 15, "#7be6ff", "left");
+        }
+      }
+    } else if (boardAnim.topic === "franklin") {
+      // Dr. Ursula Franklin: Polygonal Grains & Cr23C6 IGC vs Brass Dealloying!
+      const polys = [
+        [[46,48],[168,42],[188,144],[62,158]],
+        [[168,42],[305,48],[292,150],[188,144]],
+        [[62,158],[188,144],[206,256],[52,252]],
+        [[188,144],[292,150],[312,256],[206,256]]
+      ];
+      const gCol = boardAnim.variant === "sensitized" ? "#ff7058" : (boardAnim.variant === "lowc" ? "#6ef7c7" : "#ffd166");
+      polys.forEach((poly, idx) => {
+        if (p < idx * 0.16) return;
+        ctx.fillStyle = boardAnim.variant === "brass" && idx % 2 === 1 ? "rgba(220,38,38,0.28)" : "rgba(123,230,255,0.10)";
+        ctx.strokeStyle = gCol; ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        poly.forEach((pt, k) => k === 0 ? ctx.moveTo(pt[0], pt[1]) : ctx.lineTo(pt[0], pt[1]));
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+      if (p2 > 0 && boardAnim.variant === "sensitized") {
+        ctx.fillStyle = "#ffd166";
+        [[178,94],[188,144],[240,147],[196,202],[124,151]].forEach(([x,y]) => {
+          ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      if (p3 > 0) {
+        ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Georgia, serif";
+        if (boardAnim.variant === "sensitized") {
+          ctx.fillText("650 °C Sensitization", 345, 86);
+          ctx.fillStyle = "#ff7058"; ctx.font = "bold 15px Georgia, serif";
+          ctx.fillText("Cr₂₃C₆ carbides on boundaries", 345, 134);
+          ctx.fillStyle = "#f8fafc"; ctx.fillText("→ Cr < 11% adjacent zone!", 345, 178);
+        } else if (boardAnim.variant === "lowc") {
+          ctx.fillStyle = "#6ef7c7"; ctx.fillText("Low-Carbon 316L (<0.03% C)", 345, 92);
+          ctx.fillStyle = "#f8fafc"; ctx.font = "bold 15px Georgia, serif";
+          ctx.fillText("✓ No Cr₂₃C₆ precipitation", 345, 144);
+          ctx.fillText("✓ Intact passive grain walls!", 345, 188);
+        } else {
+          ctx.fillText("Yellow Brass (Cu–30%Zn)", 345, 92);
+          ctx.fillStyle = "#ff9b54"; ctx.font = "bold 15px Georgia, serif";
+          ctx.fillText("Zn²⁺ leaches selectively →", 345, 144);
+          ctx.fillText("Weak porous Cu sponge!", 345, 188);
         }
       }
     }
@@ -3025,7 +3230,11 @@ window.CorrVHSTV = (function () {
       acts = `<button class="sp-btn gold" onclick="CorrVHSTV.toggleOvhZoom()">⤢ Zoom Screen</button>
               <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`;
     }
-    setPresenter("fontana", "OSU FONTANA CORROSION CENTER (1910–1988)", "Dr. Mars G. Fontana", msg, acts);
+    // Route Overhead sheets to their dedicated Overhead Projector speaker (Fontana, Easley, Blodgett, Hawkins)!
+    const ovhSpeakers = new Set(["fontana", "easley", "blodgett", "hawkins"]);
+    const spId = ovhSpeakers.has(sh.speaker) ? sh.speaker : "fontana";
+    const spActor = CLASS_ACTORS.find(x => x.id === spId) || CLASS_ACTORS[1];
+    setPresenter(spId, spActor.meta, spActor.name, msg, acts);
   }
 
   function renderOvhControls() {
