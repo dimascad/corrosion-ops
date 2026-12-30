@@ -49,13 +49,22 @@
 
   function detectSection() {
     const p = window.location.pathname;
+    if (p.includes("fontana_labs")) return "Fontana Virtual Labs (OSU MSE 5951 Labs 1–5)";
     if (p.includes("mission01")) return "M01 — Coastal Suspension Bridge";
     if (p.includes("mission02")) return "M02 — Chemical Heat Exchanger";
+    if (p.includes("mission03")) return "M03 — Offshore Oil Rig";
     if (p.includes("mission04")) return "M04 — RV Nernst Submersible";
+    if (p.includes("mission05")) return "M05 — Buried Pipeline CP";
     if (p.includes("mission06")) return "M06 — Aircraft Wing Spar (SCC)";
+    if (p.includes("mission07")) return "M07 — Spacecraft Heat Shield";
     if (p.includes("mission08")) return "M08/M13 — Europa & Enceladus Cryobot";
     if (p.includes("mission09")) return "M09 — Electrochemical Jailbreak";
     if (p.includes("mission10")) return "M10 — Jet Landing Gear (Urea HE)";
+    if (p.includes("mission11")) return "M11 — RMS Titanic Hull & Rivets";
+    if (p.includes("mission12")) return "M12 — Roller Coaster Coatings";
+    if (p.includes("mission14")) return "M14 — Venus Cloud Probe";
+    if (p.includes("mission15")) return "M15 — Flint Water Pipes (Pb)";
+    if (p.includes("bonus01")) return "Bonus 01 — Tooth Enamel Biofilm MIC";
     return "HQ — Prof. Locke Lab & World Map";
   }
 

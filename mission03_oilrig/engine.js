@@ -302,6 +302,7 @@
       }
     };
     const info = AUTOPSIES[S.failMode] || AUTOPSIES.acid_eat;
+    if (window.CorrAudio) CorrAudio.speak("sherlock_oilrig_fail");
     document.getElementById("end-modal-body").innerHTML = `
       <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">FORENSIC FAILURE AUTOPSY // PLATFORM LEO-1</div>
       <h2><span style="color:var(--danger)">${info.title}</span></h2>
@@ -681,12 +682,16 @@
       ctx.fillStyle = col; ctx.fillRect(px + 14, by + 7, (pw - 28) * Math.max(0, Math.min(1, b.hp / 100)), 12);
     });
 
-    // Zone callout tags on rig
-    ctx.font = "bold 10px 'SF Mono', monospace"; ctx.textAlign = "left";
+    // Zone callout tags on rig (Directly Clickable Tactile Hotspots!)
+    ctx.font = "bold 9.5px 'SF Mono', monospace"; ctx.textAlign = "left";
     ctx.fillStyle = S.splashProt === "monel" ? "#2ee8a5" : "#ff7058";
-    ctx.fillText("◀ SPLASH ZONE (NO CP IN AIR!)", 335, 198);
+    ctx.fillText(S.splashProt === "monel" ? "◀ MONEL-400 ✓" : "◀ SPLASH [CLICK]", 332, 198);
+    ctx.fillStyle = S.cpAnodes >= 3 ? "#2ee8a5" : "#ffd166";
+    ctx.fillText(`◀ ANODES: ${S.cpAnodes}/4`, 332, 260);
+    ctx.fillStyle = S.tubing === "a825" ? "#2ee8a5" : "#38d6ff";
+    ctx.fillText(`◀ TUBING: ${S.tubing.toUpperCase()} [CLICK]`, 528, 348);
     ctx.fillStyle = "#a3e635";
-    ctx.fillText("◀ 3,000 m SILICATE OIL RESERVOIR", 535, 420);
+    ctx.fillText(S.acidFluid === "mud_hf" ? "◀ ROCK: HCl+HF ✓ [CLICK]" : "◀ SILICATE ROCK [CLICK HF]", 535, 420);
 
     // Underwater bubbles
     ctx.fillStyle = "rgba(186, 230, 253, 0.5)";
@@ -775,9 +780,41 @@
       sctx.fillText("CATHODE (RIG): O₂ / 2H⁺ + 2e⁻", pad.l + pw - 175, pad.t + 26);
       sctx.fillStyle = "#2ee8a5";
       sctx.beginPath(); sctx.arc(pad.l + pw * 0.49, pad.t + ph * 0.51, 5, 0, Math.PI * 2); sctx.fill();
-      sctx.fillText("E_corr, i_corr", pad.l + pw * 0.52, pad.t + ph * 0.53);
+      sctx.fillText("Ecorr, icorr", pad.l + pw * 0.52, pad.t + ph * 0.53);
     }
   }
+
+  // M09-Style Direct Canvas Tactile Rig Controls!
+  cv.addEventListener("pointerdown", e => {
+    if (!S.started || S.running) return;
+    if (S.stage === 1) setStage(2);
+    const r = cv.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * H;
+    // Splash Zone on either rig leg (y: 165..225)
+    if ((Math.abs(x - 310) < 42 || Math.abs(x - 690) < 42) && y >= 165 && y <= 225) {
+      const next = S.splashProt === "cp_only" ? "paint" : (S.splashProt === "paint" ? "monel" : "cp_only");
+      setCtrl("splashProt", next);
+    } else if ((Math.abs(x - 310) < 42 || Math.abs(x - 690) < 42) && y > 225 && y <= 310) {
+      setCtrl("cpAnodes", (S.cpAnodes + 1) % 5);
+    } else if (Math.abs(x - 500) < 36 && y >= 125 && y <= 380) {
+      const next = S.tubing === "l80" ? "cr13" : (S.tubing === "cr13" ? "a825" : "l80");
+      setCtrl("tubing", next);
+    } else if (Math.abs(x - 500) < 160 && y > 380) {
+      const next = S.acidFluid === "none" ? "hcl_only" : (S.acidFluid === "hcl_only" ? "mud_hf" : "none");
+      setCtrl("acidFluid", next);
+    }
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!S.started || S.running) { cv.style.cursor = "default"; return; }
+    const r = cv.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * H;
+    const hit = ((Math.abs(x - 310) < 42 || Math.abs(x - 690) < 42) && y >= 165 && y <= 310) ||
+                (Math.abs(x - 500) < 36 && y >= 125 && y <= 380) ||
+                (Math.abs(x - 500) < 160 && y > 380);
+    cv.style.cursor = hit ? "pointer" : "default";
+  });
 
   function drawWave() {
     wctx.clearRect(0, 0, wCv.width, wCv.height);

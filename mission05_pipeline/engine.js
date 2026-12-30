@@ -1,10 +1,12 @@
 // =============================================================================
-// CORROSION OPS // MISSION 05: Trans-Oceanic Subsea Gas Pipeline
+// CORROSION OPS // MISSION 05: Trans-Oceanic & Buried Gas Pipeline
 // McCafferty Ch. 9 / Jones Ch. 13:
-// - Interactive High-Voltage Holiday Detector Ring scanning 120 km pipe
-// - ICCP Rectifier Attenuation Curve (-0.85 V CSE protection vs -1.20 V H2 disbondment)
-// - Stray-Current DC Rail Interference & Drainage Bond at km 78
-// - Cu/CuSO4 (CSE) <-> Ag/AgCl <-> SHE Reference Electrode Scale Converter!
+// - Studio painted coastal/subsea geological cross-section backdrop
+// - Stage 1: Drag High-Voltage Holiday Detector Ring across 120 km trunkline
+// - Stage 2: Drag live Cu/CuSO4 Half-Cell Reference Probe along 0..120 km,
+//   click km 96 to clamp Mid-Line Zn Bracelet, click km 78 under DC Rail
+//   Viaduct to install Stray-Current Drainage Bond, tune ICCP Rectifier!
+// - Stage 3: 20s Peak DC Rail Surge with Sherlock Holmes Forensic Autopsy!
 // =============================================================================
 
 (function () {
@@ -17,15 +19,25 @@
   const W = cv.width, H = cv.height;
   const fx = CorrFX.create();
 
+  const bgImg = new Image();
+  let bgReady = false;
+  bgImg.onload = () => { bgReady = true; };
+  bgImg.src = "../assets/m05_pipeline_bg.jpg?v=20261229a";
+
+  // Pipeline lies cleanly inside the painted horizontal sandy trench (x=148..1168, y=322..362)!
+  const PIPE_X0 = 148, PIPE_W = 1020, PIPE_Y = 322, PIPE_H = 40;
+  const kmToX = km => PIPE_X0 + (km / 120) * PIPE_W;
+  const xToKm = x => Math.max(0, Math.min(120, ((x - PIPE_X0) / PIPE_W) * 120));
+
   const HOLIDAYS = [
-    { km: 28, x: 310, patched: false },
-    { km: 64, x: 560, patched: false },
-    { km: 102, x: 825, patched: false }
+    { km: 28, patched: false },
+    { km: 64, patched: false },
+    { km: 102, patched: false }
   ];
 
   const P = {
     started: false,
-    stage: 1,          // 1 = Holiday Detector Wand, 2 = ICCP + Stray Current, 3 = 20s Rail Surge
+    stage: 1,          // 1 = Holiday Detector Wand, 2 = ICCP + Half-Cell Probe + Stray Bond, 3 = 20s Rail Surge
     running: false,
     ended: false,
     scope: "atten",
@@ -34,16 +46,17 @@
     surgeDur: 20,
     pipeHP: 100,
 
-    wandX: 180,
-    draggingWand: false,
+    wandX: kmToX(10),
+    probeKm: 78,       // Directly draggable Cu/CuSO4 Half-Cell Reference Probe!
+    dragMode: null,    // "wand" | "probe" | null
+    sparks: [],
     drainV: -1.02,     // Near-end rectifier drain potential (V vs CSE: -0.80 .. -1.45)
-    midZn: false,      // Mid-line sacrificial Zn booster bracelet at km 90
+    midZn: false,      // Mid-line sacrificial Zn booster bracelet at km 96
     strayBond: false,  // Stray-current metallic drainage bond at km 78
     refUnit: "CSE"     // "CSE" | "AgAgCl" | "SHE"
   };
 
   function potentialAtKm(km) {
-    // Exponential ICCP attenuation along 120 km coated pipe: E(x) = E_nat + (E_drain - E_nat) * exp(-alpha * x)
     const eNat = -0.60;
     const unpatched = HOLIDAYS.filter(h => !h.patched).length;
     const alpha = 0.0085 + unpatched * 0.0035;
@@ -51,7 +64,6 @@
     if (P.midZn) {
       e -= 0.24 * Math.exp(-Math.pow((km - 96) / 38, 2));
     }
-    // DC rail stray current discharge spike at km 78 (pushes potential POSITIVE / anodic!)
     if (!P.strayBond) {
       const surgeAmp = P.running ? 0.34 : 0.24;
       e += surgeAmp * Math.exp(-Math.pow((km - 78) / 11, 2));
@@ -69,12 +81,13 @@
     const eNear = potentialAtKm(0);
     const eStray = potentialAtKm(78);
     const eFar = potentialAtKm(120);
+    const eProbe = potentialAtKm(P.probeKm);
     const patchedCount = HOLIDAYS.filter(h => h.patched).length;
     const nearOk = eNear >= -1.20;
     const farOk = eFar <= -0.85;
     const strayOk = eStray <= -0.85;
     const safe = patchedCount === 3 && nearOk && farOk && strayOk;
-    return { eNear, eStray, eFar, patchedCount, nearOk, farOk, strayOk, safe };
+    return { eNear, eStray, eFar, eProbe, patchedCount, nearOk, farOk, strayOk, safe };
   }
 
   function say(html) { document.getElementById("comms-msg").innerHTML = html; }
@@ -83,7 +96,7 @@
     CorrAudio.sfxWake(); P.started = true;
     document.getElementById("ov-start").classList.add("hidden");
     renderWorkBay();
-    say(`<b>120 km Trunkline Inspection:</b> Drag the yellow <b>Holiday Detector Ring</b> left-to-right across the coated pipe to spark-detect and patch all 3 hidden coating pinholes!`);
+    say(`<b>120 km Trunkline Inspection:</b> Drag the glowing yellow <b>Holiday Detector Ring</b> straight across the buried pipeline to spark-detect and patch all 3 hidden coating pinholes!`);
   };
 
   window.setScope = function (m) {
@@ -96,37 +109,58 @@
     const h = HOLIDAYS[idx];
     if (!h || h.patched) return;
     h.patched = true;
-    P.wandX = h.x;
+    const hx = kmToX(h.km);
+    P.wandX = hx;
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2;
+      P.sparks.push({ x: hx, y: PIPE_Y + PIPE_H / 2, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: 0.55 });
+    }
     CorrAudio.sfxLockChime();
     const done = HOLIDAYS.filter(x => x.patched).length;
     if (done === 3 && P.stage === 1) {
       P.stage = 2;
       document.getElementById("step-1").className = "st-chip done";
       document.getElementById("step-2").className = "st-chip active";
-      say(`<b>All 3 Holidays Patched!</b> Now tune the <b>ICCP Rectifier</b>, install a <b>Mid-Line Zn Bracelet</b> (so far-end km 120 reaches −0.85 V without blistering km 0 below −1.20 V!), and install the <b>Stray-Current Drainage Bond</b> at km 78!`);
+      say(`<b>All 3 Holidays Patched!</b> Now <b>drag the Cu/CuSO<sub>4</sub> Half-Cell Probe</b> along the pipeline to inspect local potential, <b>click km 78</b> under the DC rail viaduct to clamp the Stray-Current Bond, and <b>click km 96</b> to bolt on the Mid-Line Zn Bracelet!`);
     } else {
-      say(`<b>Holiday Patched at km ${h.km}!</b> (${done}/3 sealed) — keep sweeping the detector wand along the pipe!`);
+      say(`<b>Holiday Patched at km ${h.km}!</b> (${done}/3 sealed) — keep sweeping the yellow detector ring along the buried pipe!`);
     }
     renderWorkBay();
   };
 
-  window.setDrain = function (v) { P.drainV = parseFloat(v); const el = document.getElementById("lbl-drain"); if (el) el.textContent = `${P.drainV.toFixed(2)} V`; };
-  window.toggleMidZn = function () { P.midZn = !P.midZn; CorrAudio.sfxInstall(); renderWorkBay(); };
-  window.toggleStray = function () { P.strayBond = !P.strayBond; CorrAudio.sfxInstall(); renderWorkBay(); };
+  window.setDrain = function (v) {
+    P.drainV = parseFloat(v);
+    const el = document.getElementById("lbl-drain");
+    if (el) el.textContent = `${P.drainV.toFixed(2)} V`;
+    if (P.drainV < -1.20) {
+      say(`<b>⚠ Overprotection Warning (${P.drainV.toFixed(2)} V CSE)!</b> Pushing km 0 more negative than <b>−1.20 V CSE</b> evolves H<sub>2</sub> gas bubbles underneath the epoxy coating, causing cathodic disbondment!`);
+    }
+  };
+  window.toggleMidZn = function () {
+    P.midZn = !P.midZn;
+    CorrAudio.sfxInstall();
+    if (P.midZn) say(`<b>Mid-Line Sacrificial Zn Bracelet clamped at km 96!</b> Boosting far-end potential locally lets km 120 reach −0.85 V without over-driving km 0 past −1.20 V!`);
+    renderWorkBay();
+  };
+  window.toggleStray = function () {
+    P.strayBond = !P.strayBond;
+    CorrAudio.sfxInstall();
+    if (P.strayBond) say(`<b>Stray-Current Drainage Bond locked at km 78!</b> DC commuter rail traction current now returns safely via the copper drainage bond instead of discharging through the steel pipe wall!`);
+    renderWorkBay();
+  };
   window.setRefUnit = function (u) { P.refUnit = u; CorrAudio.sfxPick(); renderWorkBay(); };
 
   window.startSurge = function () {
-    // Allow energizing ANY ICCP setup — let stray current or H2 cathodic disbondment rupture the trunkline!
     const r = evaluate();
     if (!r.safe) {
-      say(`<b>⚠ Energizing Unbalanced ICCP Line!</b> Watch where stray DC current or cathodic disbondment eats the pipeline!`);
+      say(`<b>⚠ Energizing Unbalanced ICCP Trunkline!</b> Watch where stray DC discharge or H<sub>2</sub> cathodic disbondment eats the pipeline!`);
     }
     P.running = true; P.ended = false; P.surgeT = 0; P.pipeHP = 100;
     document.getElementById("step-2").className = "st-chip done";
     document.getElementById("step-3").className = "st-chip active";
     CorrAudio.sfxDiveStart();
     renderWorkBay();
-    say(`<b>20s PEAK DC RAIL SURGE LIVE!</b> Monitoring all 120 km against anodic discharge and cathodic disbondment!`);
+    say(`<b>20s PEAK DC RAIL SURGE LIVE!</b> Monitoring all 120 km for anodic stray-current discharge &amp; cathodic H<sub>2</sub> blistering!`);
   };
 
   window.toggleAudio = function () {
@@ -149,19 +183,54 @@
     const r = cv.getBoundingClientRect();
     return { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
   }
+
   cv.addEventListener("pointerdown", ev => {
-    if (!P.started || P.stage !== 1) return;
-    P.draggingWand = true;
-    const p = canvasPt(ev); P.wandX = Math.max(140, Math.min(960, p.x));
-    cv.setPointerCapture(ev.pointerId);
-    HOLIDAYS.forEach((h, i) => { if (!h.patched && Math.abs(P.wandX - h.x) < 34) patchHoliday(i); });
+    if (!P.started || P.running) return;
+    const p = canvasPt(ev);
+    if (P.stage === 1) {
+      P.dragMode = "wand";
+      P.wandX = Math.max(PIPE_X0, Math.min(PIPE_X0 + PIPE_W, p.x));
+      cv.setPointerCapture(ev.pointerId);
+      HOLIDAYS.forEach((h, i) => { if (!h.patched && Math.abs(P.wandX - kmToX(h.km)) < 36) patchHoliday(i); });
+      return;
+    }
+    // Stage 2: Direct Canvas Tactile Controls!
+    const strayX = kmToX(78), znX = kmToX(96), probeX = kmToX(P.probeKm);
+    // 1. Click Stray-Current Rail Crossing zone (km 78) to toggle Drainage Bond!
+    if (Math.abs(p.x - strayX) < 55 && p.y >= 115 && p.y <= 318) {
+      toggleStray(); return;
+    }
+    // 2. Click Mid-Line Zn Bracelet zone (km 96) directly on pipe!
+    if (Math.abs(p.x - znX) < 42 && p.y >= PIPE_Y - 22 && p.y <= PIPE_Y + PIPE_H + 26) {
+      toggleMidZn(); return;
+    }
+    // 3. Drag the Cu/CuSO4 Half-Cell Reference Probe anywhere along the 120 km pipeline!
+    if (Math.abs(p.x - probeX) < 46 || (p.x >= PIPE_X0 && p.x <= PIPE_X0 + PIPE_W && p.y >= 260 && p.y <= 395)) {
+      P.dragMode = "probe";
+      P.probeKm = xToKm(p.x);
+      cv.setPointerCapture(ev.pointerId);
+    }
   });
+
   cv.addEventListener("pointermove", ev => {
-    if (!P.draggingWand || P.stage !== 1) return;
-    const p = canvasPt(ev); P.wandX = Math.max(140, Math.min(960, p.x));
-    HOLIDAYS.forEach((h, i) => { if (!h.patched && Math.abs(P.wandX - h.x) < 28) patchHoliday(i); });
+    const p = canvasPt(ev);
+    if (P.dragMode === "wand" && P.stage === 1) {
+      P.wandX = Math.max(PIPE_X0, Math.min(PIPE_X0 + PIPE_W, p.x));
+      HOLIDAYS.forEach((h, i) => { if (!h.patched && Math.abs(P.wandX - kmToX(h.km)) < 32) patchHoliday(i); });
+    } else if (P.dragMode === "probe" && P.stage >= 2) {
+      P.probeKm = xToKm(p.x);
+    } else if (P.started && !P.running) {
+      const strayX = kmToX(78), znX = kmToX(96);
+      const hit = P.stage === 1
+        ? (p.x >= PIPE_X0 && p.x <= PIPE_X0 + PIPE_W && p.y >= 280 && p.y <= 390)
+        : ((Math.abs(p.x - strayX) < 55 && p.y >= 115 && p.y <= 318) ||
+           (Math.abs(p.x - znX) < 42 && p.y >= PIPE_Y - 22 && p.y <= PIPE_Y + PIPE_H + 26) ||
+           (p.x >= PIPE_X0 && p.x <= PIPE_X0 + PIPE_W && p.y >= 260 && p.y <= 395));
+      cv.style.cursor = hit ? "grab" : "default";
+    }
   });
-  cv.addEventListener("pointerup", () => { P.draggingWand = false; });
+
+  cv.addEventListener("pointerup", () => { P.dragMode = null; });
 
   function renderWorkBay() {
     const r = evaluate();
@@ -172,27 +241,29 @@
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
           ${HOLIDAYS.map((h, i) => `<button class="tactile-btn ${h.patched?'good':'trap'}" style="padding:12px;" onclick="patchHoliday(${i})">Holiday @ km ${h.km}<br/><span style="font-size:9.5px;">${h.patched ? "✓ EPOXY PATCHED" : "⚡ CLICK OR SWEEP"}</span></button>`).join("")}
         </div>
-        <div style="font-family:var(--mono);font-size:10.5px;color:#cfe2ff;">Drag the yellow ring along the subsea pipeline above to detect coating pinholes before turning on ICCP!</div>
+        <div style="font-family:var(--mono);font-size:10.5px;color:#cfe2ff;">Drag the glowing yellow detector ring across the buried trunkline above to spark-test &amp; epoxy-patch all 3 coating holidays!</div>
       `;
       return;
     }
     wb.innerHTML = `
-      <div class="bay-hdr"><span>STAGE 2 // ICCP RECTIFIER &amp; STRAY-CURRENT MITIGATION</span><span style="font-family:var(--mono);font-size:10px;color:${r.safe ? 'var(--teal)' : 'var(--gold)'};">${r.safe ? "✓ ALL 120 km IN WINDOW" : "TUNE ATTENUATION"}</span></div>
+      <div class="bay-hdr"><span>STAGE 2 // ICCP RECTIFIER, HALF-CELL PROBE &amp; STRAY BOND</span><span style="font-family:var(--mono);font-size:10px;color:${r.safe ? 'var(--teal)' : 'var(--gold)'};">${r.safe ? "✓ ALL 120 km IN WINDOW" : "TUNE ATTENUATION"}</span></div>
       <div class="ctrl-grid">
         <div class="ctrl-card">
           <div class="ctrl-top">Rectifier Drain Potential (km 0) <span id="lbl-drain">${P.drainV.toFixed(2)} V CSE</span></div>
           <input class="lcars-range" type="range" min="-1.45" max="-0.80" step="0.01" value="${P.drainV}" oninput="setDrain(this.value)" />
+          <div style="font-size:9.5px;color:#cfe2ff;font-family:var(--mono);">Keep km 0 ≥ −1.20 V (no H₂ blisters) &amp; km 120 ≤ −0.85 V!</div>
         </div>
         <div class="ctrl-card warm">
-          <div class="ctrl-top">Mid-Line Booster &amp; Stray Bond <span>Ref: ${P.refUnit}</span></div>
+          <div class="ctrl-top">Click On Pipeline OR Toggle Here <span>Ref: ${P.refUnit}</span></div>
           <div style="display:flex;gap:5px;">
-            <button class="tactile-btn ${P.midZn?'good':''}" style="flex:1;" onclick="toggleMidZn()">${P.midZn ? "✓ Mid-Line Zn" : "+ Mid-Line Zn"}</button>
-            <button class="tactile-btn ${P.strayBond?'good':''}" style="flex:1;" onclick="toggleStray()">${P.strayBond ? "✓ Stray Bond" : "+ Stray Bond"}</button>
+            <button class="tactile-btn ${P.midZn?'good':''}" style="flex:1;padding:7px 4px;" onclick="toggleMidZn()">${P.midZn ? "✓ Mid-Line Zn (km 96)" : "+ Clamp Zn (km 96)"}</button>
+            <button class="tactile-btn ${P.strayBond?'good':''}" style="flex:1;padding:7px 4px;" onclick="toggleStray()">${P.strayBond ? "✓ Stray Bond (km 78)" : "+ Stray Bond (km 78)"}</button>
           </div>
         </div>
       </div>
       <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div style="display:flex;gap:4px;">
+        <div style="display:flex;gap:4px;align-items:center;">
+          <span style="font-family:var(--mono);font-size:9.5px;color:#94a3b8;">REF SCALE:</span>
           ${["CSE", "AgAgCl", "SHE"].map(u => `<button class="tactile-btn ${P.refUnit===u?'on':''}" style="padding:4px 8px;font-size:9.5px;" onclick="setRefUnit('${u}')">${u}</button>`).join("")}
         </div>
         ${P.running ? `<span style="font-family:var(--mono);font-size:11px;font-weight:900;color:var(--cyan);">RAIL SURGE LIVE (${Math.ceil(P.surgeDur - P.surgeT)}s)</span>` : `<button class="cta-glow" style="white-space:nowrap;" onclick="startSurge()">▶ RUN 20s DC RAIL SURGE</button>`}
@@ -202,6 +273,7 @@
 
   function finish(won) {
     P.running = false; P.ended = true;
+    const r = evaluate();
     const score = won ? Math.round(P.pipeHP * 12) : 0;
     if (window.CorrCurriculum) CorrCurriculum.recordCompletion("m05", score, 0, won);
     const ov = document.getElementById("ov-end"); ov.classList.remove("hidden");
@@ -210,7 +282,8 @@
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">MISSION 05 CERTIFIED // BUCKEYE MASTERY STICKER EARNED!</div>
         <h2>120 km TRUNKLINE <span>PROTECTED!</span></h2>
-        <p>Every kilometer of the subsea pipeline stayed between <b>−0.85 V and −1.20 V vs. CSE</b> with zero stray-current discharge and zero cathodic disbondment (Score: <b>${score}</b>)!</p>
+        ${window.CorrChars ? CorrChars.inlineCard("sherlock", `<b>Masterful cathodic protection!</b> Every kilometer stayed strictly inside the <b>−0.85 V to −1.20 V CSE</b> protection window with zero stray-current discharge and zero H<sub>2</sub> coating disbondment!`) : ""}
+        <p>Score: <b>${score} PTS</b> · Near km 0: <b>${r.eNear.toFixed(2)} V</b> · Stray km 78: <b>${r.eStray.toFixed(2)} V</b> · Far km 120: <b>${r.eFar.toFixed(2)} V CSE</b></p>
         <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;">
           <button class="cta-glow" onclick="window.location.href='../hq.html'">◀ RETURN TO HQ MAP</button>
           <button class="cta-glow cyan" onclick="location.reload()">↻ PLAY AGAIN</button>
@@ -218,17 +291,27 @@
       `;
     } else {
       CorrAudio.sfxCritical();
+      if (window.CorrAudio) CorrAudio.speak("sherlock_pipeline_fail");
+      let culprit = "";
+      if (!r.strayOk) culprit = `<b>Stray-Current Anodic Discharge at km 78!</b> Traction current from the overhead DC commuter rail jumped onto the pipe and exited back into soil at km 78 (spiking E to <b>${r.eStray.toFixed(2)} V CSE</b>), rapidly pitting right through the pipe wall. <b>Fix:</b> Clamp the Metallic Stray-Current Drainage Bond at km 78!`;
+      else if (!r.nearOk) culprit = `<b>Near-End Overprotection &amp; H<sub>2</sub> Disbondment at km 0!</b> Driving the rectifier to <b>${r.eNear.toFixed(2)} V CSE</b> (&lt; −1.20 V) evolved hydrogen gas bubbles underneath the coating, peeling it off! <b>Fix:</b> Dial km 0 back near −1.08 V CSE and clamp the Mid-Line Zn Booster at km 96!`;
+      else culprit = `<b>Far-End IR-Drop Underprotection at km 120!</b> Soil/electrolyte resistance attenuated potential to <b>${r.eFar.toFixed(2)} V CSE</b> (more positive than the −0.85 V protection criterion). <b>Fix:</b> Clamp the Mid-Line Zn Bracelet at km 96!`;
       document.getElementById("end-modal-body").innerHTML = `
-        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">PIPELINE RUPTURE</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">FORENSIC PIPELINE AUTOPSY // TRUNKLINE RUPTURE</div>
         <h2>TRUNKLINE <span style="color:var(--danger)">BREACHED!</span></h2>
-        <p>Install the Mid-Line Zn Booster and Stray-Current Drainage Bond, and keep rectifier drain around −1.08 V CSE!</p>
-        <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;"><button class="cta-glow" onclick="location.reload()">↻ RETRY</button></div>
+        ${window.CorrChars ? CorrChars.inlineCard("sherlock", `<b>Elementary, my dear engineer!</b> ${culprit}`) : `<p>${culprit}</p>`}
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;"><button class="cta-glow" onclick="location.reload()">↻ RE-ENGINEER CP &amp; RETRY</button></div>
       `;
     }
   }
 
   function update(dt) {
     P.time += dt;
+    for (let i = P.sparks.length - 1; i >= 0; i--) {
+      const s = P.sparks[i];
+      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0) P.sparks.splice(i, 1);
+    }
     const r = evaluate();
     if (P.running && !P.ended) {
       P.surgeT += dt;
@@ -250,62 +333,139 @@
   function renderScene() {
     const r = evaluate();
     ctx.clearRect(0, 0, W, H);
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#08203e"); bg.addColorStop(0.68, "#051428"); bg.addColorStop(1, "#1e293b");
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    if (bgReady) {
+      ctx.drawImage(bgImg, 0, 0, W, H);
+      ctx.fillStyle = "rgba(4, 12, 24, 0.22)";
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#08203e"); bg.addColorStop(0.68, "#051428"); bg.addColorStop(1, "#1e293b");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    }
 
-    // ICCP Rectifier Station at km 0 (left)
-    ctx.fillStyle = "#1e3a5f"; ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.roundRect(62, 162, 82, 130, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#ffd166"; ctx.font = "bold 10px SF Mono, monospace"; ctx.textAlign = "center";
-    ctx.fillText("ICCP", 103, 195); ctx.fillText("RECTIFIER", 103, 210);
-    ctx.fillStyle = r.nearOk ? "#2ee8a5" : "#ff4769";
-    ctx.fillText(`${P.drainV.toFixed(2)}V`, 103, 236);
+    // Coastal ICCP Rectifier Cabinet cleanly mounted beside shoreline hut!
+    ctx.fillStyle = "rgba(15, 29, 54, 0.94)"; ctx.strokeStyle = r.nearOk ? "#38d6ff" : "#ff4769"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.roundRect(44, 244, 96, 126, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 10.5px SF Mono, monospace"; ctx.textAlign = "center";
+    ctx.fillText("ICCP DC", 92, 268); ctx.fillText("RECTIFIER", 92, 282);
+    ctx.fillStyle = r.nearOk ? "#2ee8a5" : "#ff4769"; ctx.font = "bold 15px SF Mono, monospace";
+    ctx.fillText(`${P.drainV.toFixed(2)}V`, 92, 312);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "bold 9px SF Mono, monospace";
+    ctx.fillText(r.nearOk ? "SAFE DRAIN" : "H₂ BLISTER!", 92, 336);
+    // Drain cable into pipe km 0
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(140, 342); ctx.lineTo(PIPE_X0, 342); ctx.stroke();
 
-    // 120 km Coated Subsea Gas Trunkline (x = 144..1160, y = 248..294)
-    ctx.fillStyle = "#0e7490"; ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 2.5;
-    ctx.fillRect(144, 248, 1020, 44); ctx.strokeRect(144, 248, 1020, 44);
+    // 120 km Coated Buried/Subsea Steel Trunkline inside sandy geological trench!
+    const pipeG = ctx.createLinearGradient(0, PIPE_Y, 0, PIPE_Y + PIPE_H);
+    pipeG.addColorStop(0, "#22d3ee"); pipeG.addColorStop(0.45, "#0e7490"); pipeG.addColorStop(1, "#083344");
+    ctx.fillStyle = pipeG; ctx.fillRect(PIPE_X0, PIPE_Y, PIPE_W, PIPE_H);
+    ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 2.2; ctx.strokeRect(PIPE_X0, PIPE_Y, PIPE_W, PIPE_H);
 
-    // Kilometer markers
-    ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px SF Mono, monospace";
+    // Animated protective cathodic electron pulses flowing along the pipe!
+    for (let k = 0; k < 10; k++) {
+      const ex = PIPE_X0 + ((P.time * 110 + k * 102) % PIPE_W);
+      ctx.fillStyle = "rgba(255, 209, 102, 0.72)";
+      ctx.beginPath(); ctx.arc(ex, PIPE_Y + PIPE_H / 2, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Overprotection H2 blistering bubbles at km 0 if drainV < -1.20 V!
+    if (!r.nearOk) {
+      for (let b = 0; b < 9; b++) {
+        ctx.fillStyle = "rgba(255, 71, 105, 0.82)";
+        ctx.beginPath();
+        ctx.arc(PIPE_X0 + 18 + b * 14, PIPE_Y - ((P.time * 45 + b * 11) % 34), 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Kilometer markers cleanly below trench
+    ctx.fillStyle = "#f8fafc"; ctx.font = "bold 10px SF Mono, monospace"; ctx.textAlign = "center";
     [0, 30, 60, 78, 96, 120].forEach(km => {
-      const kx = 144 + (km / 120) * 1020;
-      ctx.fillText(`${km} km`, kx, 314);
+      const kx = kmToX(km);
+      ctx.fillStyle = "rgba(8, 15, 30, 0.82)"; ctx.fillRect(kx - 22, PIPE_Y + PIPE_H + 8, 44, 17);
+      ctx.fillStyle = km === 78 ? "#ffd166" : "#e2e8f0";
+      ctx.fillText(`${km} km`, kx, PIPE_Y + PIPE_H + 20);
     });
 
-    // Overhead DC Rail Stray-Current Crossing at km 78 (x = 807)!
-    const sx = 144 + (78 / 120) * 1020;
-    ctx.strokeStyle = P.strayBond ? "#2ee8a5" : "#ff4769"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(sx, 118); ctx.lineTo(sx, 248); ctx.stroke();
-    ctx.fillStyle = P.strayBond ? "#6ef7c7" : "#ff9eb0"; ctx.font = "bold 10px SF Mono, monospace";
-    ctx.fillText(P.strayBond ? "✓ STRAY BOND DRAINED (km 78)" : "⚡ DC RAIL STRAY DISCHARGE!", sx, 108);
+    // Overhead DC Rail Stray-Current Crossing at km 78 (Clickable!)
+    const sx = kmToX(78);
+    if (P.strayBond) {
+      ctx.strokeStyle = "#2ee8a5"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(sx, 142); ctx.lineTo(sx, PIPE_Y); ctx.stroke();
+    } else {
+      // Flashing jagged stray-current lightning arc discharging from pipe!
+      ctx.strokeStyle = "#ff4769"; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, 142);
+      for (let seg = 1; seg <= 6; seg++) {
+        const jx = sx + Math.sin(P.time * 24 + seg * 2.1) * 11;
+        ctx.lineTo(jx, 142 + (PIPE_Y - 142) * (seg / 6));
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(9, 16, 32, 0.90)";
+    ctx.strokeStyle = P.strayBond ? "#2ee8a5" : "#ff4769"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.roundRect(sx - 118, 114, 236, 26, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = P.strayBond ? "#6ef7c7" : "#ff9eb0"; ctx.font = "bold 9.8px SF Mono, monospace";
+    ctx.fillText(P.strayBond ? "✓ STRAY BOND DRAINED (km 78)" : "⚡ DC RAIL STRAY! [CLICK TO BOND]", sx, 131);
 
-    // Mid-Line Sacrificial Zn Bracelet at km 96
+    // Mid-Line Sacrificial Zn Bracelet at km 96 (Clickable!)
+    const zx = kmToX(96);
     if (P.midZn) {
-      const zx = 144 + (96 / 120) * 1020;
-      ctx.fillStyle = "#38d6ff"; ctx.fillRect(zx - 18, 242, 36, 56);
-      ctx.fillStyle = "#04121f"; ctx.fillText("Zn", zx, 274);
+      ctx.fillStyle = "#38d6ff"; ctx.fillRect(zx - 20, PIPE_Y - 6, 40, PIPE_H + 12);
+      ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 2; ctx.strokeRect(zx - 20, PIPE_Y - 6, 40, PIPE_H + 12);
+      ctx.fillStyle = "#04121f"; ctx.font = "bold 11px SF Mono, monospace"; ctx.fillText("Zn", zx, PIPE_Y + 24);
+    } else if (P.stage >= 2) {
+      ctx.strokeStyle = "rgba(56,214,255,0.75)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+      ctx.strokeRect(zx - 20, PIPE_Y - 6, 40, PIPE_H + 12); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(9, 16, 32, 0.88)"; ctx.fillRect(zx - 58, PIPE_Y - 32, 116, 20);
+      ctx.fillStyle = "#7be6ff"; ctx.font = "bold 9px SF Mono, monospace";
+      ctx.fillText("[CLICK: +Zn km 96]", zx, PIPE_Y - 19);
     }
 
     // 3 Coating Holidays
     HOLIDAYS.forEach(h => {
+      const hx = kmToX(h.km);
       ctx.fillStyle = h.patched ? "#2ee8a5" : "#ff4769";
-      ctx.beginPath(); ctx.arc(h.x, 270, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx, PIPE_Y + PIPE_H / 2, 9.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
     });
 
-    // Draggable Holiday Detector Ring in Stage 1
+    // Stage 1: Draggable Holiday Detector Ring
     if (P.stage === 1) {
-      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.roundRect(P.wandX - 12, 232, 24, 76, 10); ctx.stroke();
-      ctx.fillStyle = "#ffd166"; ctx.fillText("WAND", P.wandX, 224);
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.roundRect(P.wandX - 13, PIPE_Y - 16, 26, PIPE_H + 32, 10); ctx.stroke();
+      ctx.fillStyle = "rgba(9,16,32,0.9)"; ctx.fillRect(P.wandX - 46, PIPE_Y - 40, 92, 20);
+      ctx.fillStyle = "#ffd166"; ctx.font = "bold 9.5px SF Mono, monospace";
+      ctx.fillText("◀ DRAG WAND ▶", P.wandX, PIPE_Y - 26);
+    } else {
+      // Stage 2+: Draggable Cu/CuSO4 Half-Cell Reference Electrode Probe!
+      const px = kmToX(P.probeKm);
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(px, PIPE_Y - 4); ctx.lineTo(px, PIPE_Y - 62); ctx.stroke();
+      ctx.fillStyle = "#b45309"; ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(px - 10, PIPE_Y - 82, 20, 32, 5); ctx.fill(); ctx.stroke();
+      // Live digital probe readout bubble!
+      const ePr = r.eProbe;
+      const prOk = ePr <= -0.85 && ePr >= -1.20;
+      ctx.fillStyle = "rgba(8, 15, 32, 0.94)"; ctx.strokeStyle = prOk ? "#2ee8a5" : "#ff4769"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(px - 68, PIPE_Y - 114, 136, 28, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = prOk ? "#6ef7c7" : "#ff9eb0"; ctx.font = "bold 9.5px SF Mono, monospace";
+      ctx.fillText(`km ${Math.round(P.probeKm)}: ${toUnit(ePr).toFixed(2)}V ${P.refUnit}`, px, PIPE_Y - 96);
     }
+
+    // Electric spark burst particles
+    P.sparks.forEach(s => {
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath(); ctx.arc(s.x, s.y, 3.2, 0, Math.PI * 2); ctx.fill();
+    });
   }
 
   function renderScope() {
     const sw = sCv.width, sh = sCv.height;
     sctx.clearRect(0, 0, sw, sh); sctx.fillStyle = "#041214"; sctx.fillRect(0, 0, sw, sh);
-    const pad = { l: 44, r: 14, t: 16, b: 22 }, pw = sw - pad.l - pad.r, ph = sh - pad.t - pad.b;
+    const pad = { l: 46, r: 16, t: 18, b: 24 }, pw = sw - pad.l - pad.r, ph = sh - pad.t - pad.b;
 
     if (P.scope === "atten") {
       const py = e => pad.t + ((-0.45 - e) / 1.05) * ph;
@@ -325,22 +485,31 @@
       }
       sctx.stroke();
 
+      // Glowing dot tracking live Half-Cell Reference Probe position!
+      const prX = pad.l + (P.probeKm / 120) * pw;
+      const prY = py(potentialAtKm(P.probeKm));
+      sctx.fillStyle = "#ffd166"; sctx.beginPath(); sctx.arc(prX, prY, 5, 0, Math.PI * 2); sctx.fill();
+      sctx.strokeStyle = "#fff"; sctx.lineWidth = 1.5; sctx.stroke();
+
+      sctx.fillStyle = "#9bd4c8"; sctx.font = "bold 8.5px SF Mono, monospace"; sctx.textAlign = "right";
+      [-0.6, -0.85, -1.2, -1.4].forEach(v => sctx.fillText(v.toFixed(2), pad.l - 4, py(v) + 3));
+      sctx.textAlign = "left";
       sctx.fillStyle = "#6ef7c7"; sctx.font = "bold 9px SF Mono, monospace";
       sctx.fillText("SAFE WINDOW (−0.85 to −1.20 V CSE)", pad.l + 8, py(-1.02));
       sctx.fillStyle = "#ff9eb0"; sctx.fillText("H₂ DISBONDMENT (< −1.20 V)", pad.l + 8, py(-1.35));
       sctx.strokeStyle = "#52b89a"; sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
     } else {
       const r = evaluate();
-      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10.5px SF Mono, monospace";
-      sctx.fillText("REFERENCE ELECTRODE CONVERSION (AT FAR END km 120)", 18, 24);
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px SF Mono, monospace"; sctx.textAlign = "left";
+      sctx.fillText(`REFERENCE CONVERSION (AT PROBE km ${Math.round(P.probeKm)})`, 18, 22);
       const rows = [
-        ["Cu/CuSO₄ (CSE, Soil/Pipe):", `${r.eFar.toFixed(3)} V  (Criterion: ≤ −0.85 V)`],
-        ["Ag/AgCl (Seawater):", `${(r.eFar + 0.06).toFixed(3)} V  (Criterion: ≤ −0.79 V)`],
-        ["SHE (Standard Hydrogen):", `${(r.eFar + 0.318).toFixed(3)} V  (Criterion: ≤ −0.53 V)`]
+        ["Cu/CuSO₄ (CSE, Soil):", `${r.eProbe.toFixed(3)} V  (Target ≤ −0.85 V)`],
+        ["Ag/AgCl (Seawater):", `${(r.eProbe + 0.06).toFixed(3)} V  (Target ≤ −0.79 V)`],
+        ["SHE (Std Hydrogen):", `${(r.eProbe + 0.318).toFixed(3)} V  (Target ≤ −0.53 V)`]
       ];
       rows.forEach((rw, i) => {
-        sctx.fillStyle = "#94a3b8"; sctx.fillText(rw[0], 18, 58 + i * 32);
-        sctx.fillStyle = "#38d6ff"; sctx.fillText(rw[1], 192, 58 + i * 32);
+        sctx.fillStyle = "#94a3b8"; sctx.fillText(rw[0], 18, 56 + i * 32);
+        sctx.fillStyle = "#38d6ff"; sctx.fillText(rw[1], 188, 56 + i * 32);
       });
     }
   }
@@ -348,7 +517,10 @@
   function renderWave() {
     const ww = wCv.width, wh = wCv.height;
     wctx.clearRect(0, 0, ww, wh); wctx.fillStyle = "#060d1c"; wctx.fillRect(0, 0, ww, wh);
-    for (let i = 0; i < 24; i++) { wctx.fillStyle = "#0099ee"; wctx.fillRect(8 + i * 10.6, wh / 2 - 1.5, 6, 3); }
+    for (let i = 0; i < 24; i++) {
+      const amp = P.running ? Math.sin(P.time * 9 + i) * 7 : 2;
+      wctx.fillStyle = "#0099ee"; wctx.fillRect(8 + i * 10.6, wh / 2 - Math.abs(amp) / 2, 6, Math.max(3, Math.abs(amp)));
+    }
   }
 
   let lastT = performance.now();

@@ -71,6 +71,16 @@ window.CorrChars = (function () {
       .corr-char-msg b { color: #ffd166; }
       .corr-char-x { background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 0 2px; line-height: 1; }
       .corr-char-x:hover { color: #fff; }
+      .corr-char-ack {
+        margin-top: 7px; display: none; align-items: center; gap: 6px;
+        background: linear-gradient(135deg, rgba(199,138,255,0.22), rgba(56,214,255,0.18));
+        border: 1.5px solid var(--char-col, #c78aff); color: #f8fafc;
+        border-radius: 99px; padding: 4px 11px;
+        font-family: "SF Mono", Menlo, monospace; font-size: 10px; font-weight: 900;
+        cursor: pointer;
+      }
+      .corr-char-ack:hover { filter: brightness(1.18); }
+      .corr-char-toast.is-sticky .corr-char-ack { display: inline-flex; }
       .corr-badge-inline {
         display: flex; align-items: center; gap: 11px; text-align: left;
         background: rgba(8, 15, 34, 0.88); border: 1.5px solid var(--char-col, #ffd166);
@@ -99,23 +109,28 @@ window.CorrChars = (function () {
           <button class="corr-char-x" onclick="CorrChars.hide()" title="Dismiss">✕</button>
         </div>
         <div class="corr-char-msg" id="corr-char-msg"></div>
+        <button class="corr-char-ack" id="corr-char-ack" onclick="CorrChars.hide()">✓ GOT IT — DISMISS</button>
       </div>
     `;
     document.body.appendChild(el);
   }
 
-  function show(charId, htmlMsg, mood = "idle", durationMs = 7500) {
+  function show(charId, htmlMsg, mood = "idle", durationMs = 7500, voiceKey = null) {
     mount();
     const ch = CAST[charId] || CAST.faraday;
+    const isSticky = charId === "sherlock" || durationMs === 0;
     const el = document.getElementById("corr-char-toast");
     el.style.setProperty("--char-col", ch.color);
-    el.className = `corr-char-toast show mood-${mood}`;
+    el.className = `corr-char-toast show mood-${mood}${isSticky ? " is-sticky" : ""}`;
     document.getElementById("corr-char-img").src = ch.img;
     document.getElementById("corr-char-name").textContent = ch.name;
     document.getElementById("corr-char-role").textContent = `· ${ch.role}`;
     document.getElementById("corr-char-msg").innerHTML = htmlMsg;
     if (hideTimer) clearTimeout(hideTimer);
-    if (durationMs > 0) hideTimer = setTimeout(() => hide(), durationMs);
+    if (!isSticky && durationMs > 0) hideTimer = setTimeout(() => hide(), durationMs);
+    if (voiceKey && window.CorrAudio) {
+      CorrAudio.speak(voiceKey);
+    }
   }
 
   function hide() {

@@ -38,7 +38,8 @@
     ptfe: false,       // PTFE Teflon envelope barrier ($60k)
     anodicProt: false, // Anodic Protection potentiostat ($75k)
     mastHP: 100,
-    budgetMax: 280
+    budgetMax: 280,
+    draggingAlt: false
   };
 
   function calcCost() { return MASTS[V.mast].cost + (V.ptfe ? 60 : 0) + (V.anodicProt ? 75 : 0); }
@@ -72,7 +73,7 @@
     CorrAudio.sfxWake(); V.started = true;
     document.getElementById("ov-start").classList.add("hidden");
     renderWorkBay();
-    say(`<b>NASA Glenn GEER Venus Testbed Live.</b> Sweep altitude (48–56 km) to see why <b>316L Stainless</b> collapses in dilute 70–85% H<sub>2</sub>SO<sub>4</sub>, then choose cladding + alloy under <b>$280k</b>!`);
+    say(`<b>NASA Glenn GEER Venus Testbed Live.</b> <b>Drag the Aerobot up &amp; down through the 48–56 km cloud deck</b> to watch 316L dissolve in dilute 70–85% H<sub>2</sub>SO<sub>4</sub>! Click the balloon, gondola, or mast directly to outfit PTFE + alloy under <b>$280k</b>!`);
   };
 
   window.setScope = function (m) {
@@ -170,11 +171,15 @@
       `;
     } else {
       CorrAudio.sfxCritical();
+      if (window.CorrAudio) CorrAudio.speak("sherlock_elementary");
+      const why = !V.ptfe
+        ? "Your bare balloon envelope dissolved rapidly in concentrated H<sub>2</sub>SO<sub>4</sub> aerosols! Wrap the balloon in <b>PTFE Fluoropolymer ($60k)</b>."
+        : "During updrafts to 54–56 km, sulfuric acid diluted into the deadly <b>65–88% H<sub>2</sub>SO<sub>4</sub> active cliff</b>, stripping Cr<sub>2</sub>O<sub>3</sub> off the mast! Two winning engineering solutions exist under $280k: <b>Tantalum ($210k) + PTFE ($60k) = $270k</b> OR <b>Alloy 20 ($110k) + PTFE ($60k) + Anodic Protection ($75k) = $245k</b>!";
       document.getElementById("end-modal-body").innerHTML = `
-        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">SULFURIC ACID MAST FAILURE</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">FORENSIC AUTOPSY // SULFURIC ACID CLOUD FAILURE</div>
         <h2>AEROBOT <span style="color:var(--danger)">DISSOLVED!</span></h2>
-        <p>Dilute 68–85% H<sub>2</sub>SO<sub>4</sub> ate through the sensor mast! Use <b>Tantalum ($210k) + PTFE ($60k)</b> OR <b>Alloy 20 ($110k) + PTFE ($60k) + Anodic Protection ($75k)</b>!</p>
-        <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;"><button class="cta-glow" onclick="location.reload()">↻ RETRY</button></div>
+        ${window.CorrChars ? CorrChars.inlineCard("sherlock", `<b>Elementary, my dear engineer!</b> ${why}`) : `<p>${why}</p>`}
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:10px;"><button class="cta-glow" onclick="location.reload()">↻ RE-ENGINEER AEROBOT</button></div>
       `;
     }
   }
@@ -318,7 +323,9 @@
       }
     }
     ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px SF Mono, monospace";
-    ctx.fillText(`${MASTS[V.mast].name} Mast (${r.cr.toFixed(2)} mm/yr)`, bx, by + 144);
+    ctx.fillText(`${MASTS[V.mast].name} Mast (${r.cr.toFixed(2)} mm/yr) [CLICK TO SWAP]`, bx, by + 144);
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 9.5px SF Mono, monospace";
+    ctx.fillText("↕ DRAG BALLOON ALTITUDE · CLICK ENVELOPE / GONDOLA / MAST", bx, by - 126);
     ctx.restore();
 
     // Right Inset: 300x H2SO4 DROPLET SURFACE PASSIVITY MICROSCOPE
@@ -373,26 +380,108 @@
   function renderScope() {
     const sw = sCv.width, sh = sCv.height;
     sctx.clearRect(0, 0, sw, sh); sctx.fillStyle = "#041214"; sctx.fillRect(0, 0, sw, sh);
-    const pad = { l: 42, r: 14, t: 16, b: 22 }, pw = sw - pad.l - pad.r, ph = sh - pad.t - pad.b;
+    const pad = { l: 46, r: 14, t: 20, b: 24 }, pw = sw - pad.l - pad.r, ph = sh - pad.t - pad.b;
     const r = evaluate();
-    const px = pct => pad.l + ((pct - 55) / 45) * pw;
-    const py = t => pad.t + ((130 - t) / 120) * ph;
 
-    // 316L rapid-dissolution red mountain in dilute-to-mid H2SO4 (60-90%)!
-    sctx.fillStyle = "rgba(255,71,105,0.24)";
-    sctx.fillRect(px(60), pad.t, px(90) - px(60), ph);
-    sctx.fillStyle = "rgba(46,232,165,0.18)";
-    sctx.fillRect(px(91), pad.t, px(100) - px(91), ph);
+    if (V.scope === "iso") {
+      const px = pct => pad.l + ((pct - 55) / 45) * pw;
+      const py = t => pad.t + ((130 - t) / 120) * ph;
 
-    sctx.fillStyle = r.cr <= 0.12 ? "#2ee8a5" : "#ff4769";
-    sctx.beginPath(); sctx.arc(px(r.acidPct), py(r.tempC), 6.5, 0, Math.PI * 2); sctx.fill();
-    sctx.strokeStyle = "#fff"; sctx.lineWidth = 2; sctx.stroke();
+      // 316L rapid-dissolution red mountain in dilute-to-mid H2SO4 (60-90%) vs 95%+ passivity!
+      sctx.fillStyle = "rgba(255,71,105,0.24)";
+      sctx.fillRect(px(60), pad.t, px(90) - px(60), ph);
+      sctx.fillStyle = "rgba(46,232,165,0.18)";
+      sctx.fillRect(px(91), pad.t, px(100) - px(91), ph);
 
-    sctx.fillStyle = "#ff9eb0"; sctx.font = "bold 9px SF Mono, monospace";
-    sctx.fillText("316L ACTIVE CLIFF (60–90% H₂SO₄)", px(61), pad.t + 14);
-    sctx.fillStyle = "#6ef7c7"; sctx.fillText("95%+", px(92), pad.t + 14);
-    sctx.strokeStyle = "#52b89a"; sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
+      // Axis tick marks
+      sctx.fillStyle = "#9bd4c8"; sctx.font = "bold 8.5px SF Mono, monospace";
+      sctx.textAlign = "center";
+      [60, 70, 80, 90, 100].forEach(p => sctx.fillText(`${p}%`, px(p), pad.t + ph + 12));
+      sctx.textAlign = "right";
+      [20, 60, 100].forEach(t => sctx.fillText(`${t}°C`, pad.l - 4, py(t) + 3));
+
+      sctx.fillStyle = r.cr <= 0.12 ? "#2ee8a5" : "#ff4769";
+      sctx.beginPath(); sctx.arc(px(r.acidPct), py(r.tempC), 6.5, 0, Math.PI * 2); sctx.fill();
+      sctx.strokeStyle = "#fff"; sctx.lineWidth = 2; sctx.stroke();
+
+      sctx.textAlign = "left";
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 9.5px SF Mono, monospace";
+      sctx.fillText("H₂SO₄ ISOCORROSION CLIFF (T °C vs % H₂SO₄)", pad.l, 13);
+      sctx.fillStyle = "#ff9eb0"; sctx.font = "bold 9px SF Mono, monospace";
+      sctx.fillText("316L ACTIVE CLIFF (60–90%)", px(61), pad.t + 14);
+      sctx.fillStyle = "#6ef7c7"; sctx.fillText("95%+", px(92), pad.t + 14);
+      sctx.strokeStyle = "#52b89a"; sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
+    } else {
+      // REAL ANODIC PROTECTION S-CURVE (Holding Alloy 20 / 316L inside the Passive Plateau!)
+      const ix = l => pad.l + ((l + 6) / 5) * pw;
+      const py = e => pad.t + ((1.2 - e) / 1.8) * ph;
+      sctx.fillStyle = "rgba(46,232,165,0.16)";
+      sctx.fillRect(pad.l, py(0.85), pw, py(0.15) - py(0.85));
+      sctx.strokeStyle = "#ee7733"; sctx.lineWidth = 2.6;
+      sctx.beginPath();
+      [[-4.5,-0.5],[-1.8,-0.05],[-5.2,0.18],[-5.2,0.85],[-1.6,1.15]].forEach(([li,e],i)=>{
+        if(i===0) sctx.moveTo(ix(li), py(e)); else sctx.lineTo(ix(li), py(e));
+      });
+      sctx.stroke();
+      // Operating dot: active nose if AP off, safely locked in passive window if AP on!
+      const opE = V.anodicProt ? 0.48 : -0.10;
+      const opL = V.anodicProt ? -5.2 : -2.1;
+      sctx.fillStyle = V.anodicProt ? "#2ee8a5" : "#ff4769";
+      sctx.beginPath(); sctx.arc(ix(opL), py(opE), 6.5, 0, Math.PI * 2); sctx.fill();
+      sctx.strokeStyle = "#fff"; sctx.lineWidth = 2; sctx.stroke();
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 9.5px SF Mono, monospace"; sctx.textAlign = "left";
+      sctx.fillText(V.anodicProt ? "ANODIC PROTECTION ON: HELD IN PASSIVE PLATEAU ✓" : "ANODIC PROTECTION OFF: STUCK IN ACTIVE NOSE!", pad.l, 13);
+      sctx.fillStyle = "#6ef7c7"; sctx.font = "bold 9px SF Mono, monospace";
+      sctx.fillText("PASSIVE WINDOW", pad.l + 105, py(0.50));
+      sctx.strokeStyle = "#52b89a"; sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
+    }
   }
+
+  // M09-Style Direct Canvas Tactile Aerobot Controls!
+  function vPt(e) {
+    const r = cv.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  }
+  cv.addEventListener("pointerdown", e => {
+    if (!V.started || V.running) return;
+    const p = vPt(e);
+    const by = 296 - ((V.altKm - 48) / 8) * 142;
+    const bx = 485;
+    // Click Mast (swap alloy)
+    if (Math.abs(p.x - bx) < 36 && p.y >= by + 72 && p.y <= by + 148) {
+      const next = V.mast === "ss316" ? "alloy20" : (V.mast === "alloy20" ? "ta" : "ss316");
+      setMast(next); return;
+    }
+    // Click Gondola (toggle Anodic Protection!)
+    if (Math.abs(p.x - bx) < 55 && p.y >= by + 30 && p.y <= by + 74) {
+      toggleAP(); return;
+    }
+    // Balloon: drag vertically to test altitude OR quick click to toggle PTFE cladding!
+    if (Math.abs(p.x - bx) < 88 && p.y >= by - 122 && p.y <= by + 12) {
+      V.draggingAlt = { startY: p.y, moved: false };
+      cv.setPointerCapture(e.pointerId);
+    }
+  });
+  cv.addEventListener("pointermove", e => {
+    const p = vPt(e);
+    if (V.draggingAlt && !V.running) {
+      if (Math.abs(p.y - V.draggingAlt.startY) > 6) V.draggingAlt.moved = true;
+      const alt = Math.max(48, Math.min(56, 48 + ((296 - (p.y + 56)) / 142) * 8));
+      setAlt(alt.toFixed(1));
+      renderWorkBay();
+      return;
+    }
+    if (!V.started || V.running) { cv.style.cursor = "default"; return; }
+    const by = 296 - ((V.altKm - 48) / 8) * 142;
+    const hit = Math.abs(p.x - 485) < 88 && p.y >= by - 122 && p.y <= by + 148;
+    cv.style.cursor = hit ? "grab" : "default";
+  });
+  cv.addEventListener("pointerup", () => {
+    if (V.draggingAlt) {
+      if (!V.draggingAlt.moved) togglePTFE();
+      V.draggingAlt = false;
+    }
+  });
 
   function renderWave() {
     const ww = wCv.width, wh = wCv.height;

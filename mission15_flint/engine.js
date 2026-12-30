@@ -21,9 +21,10 @@
 
   const F = {
     started: false,
-    scope: "pb_time",
+    scope: "pourbaix",
     time: 0,
     voiceOn: true,
+    drag: null,
 
     // Controls (starts at the REAL April 2014 Flint Water Crisis baseline!)
     source: "flint_river",    // "flint_river" | "lake_huron"
@@ -121,7 +122,13 @@
     CorrAudio.sfxWake();
     setStep(1);
     if (window.CorrChars) {
-      CorrChars.show("sherlock", "<b>Case File: Flint, Michigan (2014).</b> Notice how skipping a $140/day orthophosphate dose and adding FeCl<sub>3</sub> pushed CSMR past 1.5! Test the crisis baseline — or stabilize the pipe scale below EPA's <b>15 ppb</b> limit!", "idle", 8500);
+      CorrChars.show(
+        "sherlock",
+        "<b>Elementary, my dear engineer! Case File: Flint, Michigan (2014).</b> Skipping a $140/day orthophosphate dose and adding FeCl<sub>3</sub> spiked CSMR past 1.5 — stripping the protective mineral scale! <b>Click valves/drums directly on the plant diagram</b> or use the controls below to stabilize tap water under <b>15 ppb Pb<sup>2+</sup></b>!",
+        "idle",
+        0,
+        "sherlock_flint_intro"
+      );
     }
     renderWorkBay();
   };
@@ -135,6 +142,14 @@
       say("<b>⚠ PARTIAL COPPER-TO-LEAD REPLACEMENT WARNING!</b> Splicing new Copper directly onto an old Lead service line creates a galvanic cell (<b>Cu cathode / Pb anode</b>) that can <i>double</i> localized lead leaching unless dielectrically isolated or fully replaced!");
       if (window.CorrChars) {
         CorrChars.show("gremlin", "<b>OOH, shiny Copper bolted straight to Lead!</b> That's a classic galvanic battery — watch me pump Pb<sup>2+</sup> straight into the kitchen tap!", "panic", 5500);
+      }
+    } else if (k === "pH") {
+      if (F.pH < 7.2) {
+        say(`<b>pH lowered to ${F.pH.toFixed(1)} (Acidic Dissolution!):</b> Extra H<sup>+</sup> ions attack &amp; dissolve lead scale (<b>Pb<sub>5</sub>(PO<sub>4</sub>)<sub>3</sub>OH + 7H<sup>+</sup> → 5Pb<sup>2+</sup> + 3H<sub>2</sub>PO<sub>4</sub><sup>−</sup> + H<sub>2</sub>O</b>), spiking toxic Pb<sup>2+</sup>! Raise pH to <b>7.4–7.8</b>!`);
+      } else if (F.pH > 8.1) {
+        say(`<b>pH raised to ${F.pH.toFixed(1)} (Over-Alkaline!):</b> Too much OH<sup>−</sup> begins forming soluble plumbite complexes (HPbO<sub>2</sub><sup>−</sup>). Sweet spot for insoluble pyromorphite scale is <b>pH 7.4–7.8</b>!`);
+      } else {
+        say(`<b>pH tuned into the Minimum-Solubility Sweet Spot (${F.pH.toFixed(1)})!</b> Neutralizing excess H<sup>+</sup> lets PO<sub>4</sub><sup>3−</sup> + OH<sup>−</sup> lock Pb<sup>2+</sup> into ultra-insoluble <b>Pb<sub>5</sub>(PO<sub>4</sub>)<sub>3</sub>OH(s)</b> (K<sub>sp</sub> ≈ 10<sup>−76</sup>)!`);
       }
     } else if (k === "po4MgL" && F.po4MgL >= 2.5) {
       say(`<b>Orthophosphate dosed to ${F.po4MgL.toFixed(1)} mg/L!</b> PO<sub>4</sub><sup>3−</sup> ions are nucleating an ultra-insoluble <b>Pb<sub>5</sub>(PO<sub>4</sub>)<sub>3</sub>OH</b> (hydroxylpyromorphite) passivation barrier on the inner pipe wall!`);
@@ -177,6 +192,7 @@
     ov.classList.remove("hidden");
     if (passed) {
       CorrAudio.sfxDone();
+      if (window.CorrAudio) CorrAudio.speak("sherlock_flint_win");
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--teal);letter-spacing:0.12em;">EPA LEAD &amp; COPPER RULE PASSED // FLINT WATER STABILIZED</div>
         <h2>MUNICIPAL WATER <span>SAFE &amp; PASSIVATED!</span></h2>
@@ -218,8 +234,9 @@
         causeText = `Even with orthophosphate, <b>CSMR = ${ch.csmr.toFixed(2)}</b> (target &lt; 0.5) or <b>pH ${F.pH.toFixed(1)}</b> (target 7.4–7.8) destabilized the protective scale, leaving tap water at <b>${F.pbPpb.toFixed(0)} ppb Pb<sup>2+</sup></b>!`;
         fixEq = `CSMR = [Cl⁻]/[SO₄²⁻] = ${ch.csmr.toFixed(2)}<br>Fix: Lake Huron + Alum coagulant + pH 7.5 + ≥ 2.5 mg/L PO₄³⁻!`;
       }
+      if (window.CorrAudio) CorrAudio.speak("sherlock_flint_fail");
       if (window.CorrChars) {
-        CorrChars.show("gremlin", "<b>MWAHAHA!</b> No orthophosphate + high chloride = stripped lead pipes! Better call Sherlock Holmes!", "panic", 5200);
+        CorrChars.show("sherlock", "<b>A preventable tragedy of electrochemistry!</b> Look at the Solubility Curve in the bottom-right scope: below pH 7.2, H<sup>+</sup> dissolves lead scale; without ≥ 2.5 mg/L PO<sub>4</sub><sup>3−</sup>, bare Pb leaches straight into the tap!", "idle", 0);
       }
       document.getElementById("end-modal-body").innerHTML = `
         <div style="font-family:var(--mono);font-size:11px;color:var(--danger);letter-spacing:0.12em;">FORENSIC WATER AUDIT FAILURE // TAP Pb²⁺ = ${F.pbPpb.toFixed(0)} ppb (EPA LIMIT 15 ppb)</div>
@@ -374,29 +391,32 @@
     const bCol = Math.round(235 - F.ironRust * 195);
     const waterCol = `rgb(${rCol},${gCol},${bCol})`;
 
-    // Source Tank
-    ctx.fillStyle = "#1e293b"; ctx.fillRect(42, 118, 130, 96);
-    ctx.fillStyle = waterCol; ctx.fillRect(48, 146, 118, 62);
-    ctx.strokeStyle = "#38d6ff"; ctx.lineWidth = 2; ctx.strokeRect(42, 118, 130, 96);
+    // Source Tank (Directly Clickable Valve!)
+    ctx.fillStyle = "#1e293b"; ctx.fillRect(42, 118, 134, 102);
+    ctx.fillStyle = waterCol; ctx.fillRect(48, 146, 122, 68);
+    ctx.strokeStyle = F.source === "lake_huron" ? "#2ee8a5" : "#38d6ff"; ctx.lineWidth = 2.4; ctx.strokeRect(42, 118, 134, 102);
     ctx.fillStyle = "#fff"; ctx.font = "bold 10.5px 'SF Mono', monospace"; ctx.textAlign = "center";
-    ctx.fillText(F.source === "lake_huron" ? "LAKE HURON" : "FLINT RIVER", 107, 137);
-    ctx.fillStyle = "#081224"; ctx.fillText(`Cl⁻: ${ch.cl} mg/L`, 107, 178);
+    ctx.fillText(F.source === "lake_huron" ? "LAKE HURON" : "FLINT RIVER", 109, 137);
+    ctx.fillStyle = "#081224"; ctx.font = "bold 10.5px 'SF Mono', monospace"; ctx.fillText(`Cl⁻: ${ch.cl} mg/L`, 109, 178);
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 8.5px 'SF Mono', monospace"; ctx.fillText("[CLICK TO SWAP]", 109, 206);
 
-    // Coagulant & Orthophosphate Injector Box
-    ctx.fillStyle = "#162444"; ctx.fillRect(216, 118, 172, 96);
-    ctx.strokeStyle = F.po4MgL >= 2.4 ? "#2ee8a5" : "#ff7058"; ctx.strokeRect(216, 118, 172, 96);
-    ctx.fillStyle = "#ffd166"; ctx.fillText("TREATMENT PLANT", 302, 137);
-    ctx.fillStyle = "#e2e8f0"; ctx.font = "10px 'SF Mono', monospace";
-    ctx.fillText(`Coag: ${F.coagulant === "alum" ? "Alum (SO₄²⁻)" : "FeCl₃ (Cl⁻!)"}`, 302, 159);
+    // Coagulant & Orthophosphate Injector Box (Clickable Coagulant + Visual Dosing Bars!)
+    ctx.fillStyle = "#162444"; ctx.fillRect(212, 118, 184, 102);
+    ctx.strokeStyle = F.po4MgL >= 2.4 ? "#2ee8a5" : "#ff7058"; ctx.lineWidth = 2.2; ctx.strokeRect(212, 118, 184, 102);
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 10.5px 'SF Mono', monospace"; ctx.fillText("TREATMENT PLANT", 304, 136);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "bold 9.8px 'SF Mono', monospace";
+    ctx.fillText(`Coag: ${F.coagulant === "alum" ? "Alum (SO₄²⁻)" : "FeCl₃ (Cl⁻!)"} ↻`, 304, 156);
     ctx.fillStyle = F.po4MgL >= 2.4 ? "#2ee8a5" : "#ff4769";
-    ctx.fillText(`PO₄³⁻: ${F.po4MgL.toFixed(1)} mg/L · pH ${F.pH.toFixed(1)}`, 302, 179);
+    ctx.fillText(`PO₄³⁻: ${F.po4MgL.toFixed(1)} mg/L · pH ${F.pH.toFixed(1)}`, 304, 176);
     ctx.fillStyle = ch.csmr > 0.55 ? "#ff7058" : "#2ee8a5";
-    ctx.fillText(`CSMR = ${ch.csmr.toFixed(2)}`, 302, 199);
+    ctx.fillText(`CSMR = ${ch.csmr.toFixed(2)} (${ch.csmr < 0.55 ? "SAFE" : "HIGH!"})`, 304, 196);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "bold 8.5px 'SF Mono', monospace";
+    ctx.fillText("[CLICK TO SWAP COAGULANT]", 304, 213);
 
     // Connecting pipes
     ctx.fillStyle = waterCol;
-    ctx.fillRect(172, 160, 44, 16);
-    ctx.fillRect(388, 160, 62, 16);
+    ctx.fillRect(176, 160, 36, 16);
+    ctx.fillRect(396, 160, 54, 16);
 
     // Residential Home & Drinking Glass!
     ctx.fillStyle = "#1e293b"; ctx.fillRect(450, 118, 158, 152);
@@ -449,8 +469,8 @@
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 16); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = "#ffd166"; ctx.font = "bold 12px 'SF Mono', monospace"; ctx.textAlign = "left";
-    ctx.fillText("300× PIPE INNER-WALL MICROSCOPE // Pb₅(PO₄)₃OH PASSIVATION SCALE", rx + 18, ry + 24);
+    ctx.fillStyle = "#ffd166"; ctx.font = "bold 11.5px 'SF Mono', monospace"; ctx.textAlign = "left";
+    ctx.fillText("300× PIPE MICROSCOPE // Pb₅(PO₄)₃OH SCALE", rx + 18, ry + 24);
 
     // Top Lead Metal Pipe Wall (y = 104 .. 148)
     ctx.fillStyle = F.pipeMode === "full_cu_diel" ? "#b45309" : "#475569";
@@ -494,35 +514,78 @@
       ctx.fillText(p.type === "Pb2+" ? "Pb²⁺" : p.type === "PO4" ? "PO₄" : "Cl⁻", p.x, p.y + 3);
     });
 
-    // Legend inside pipe footer
-    ctx.textAlign = "left"; ctx.font = "bold 10px 'SF Mono', monospace";
-    ctx.fillStyle = "#ff4769"; ctx.fillText("● Pb²⁺ Toxic Lead Ion", rx + 24, 424);
-    ctx.fillStyle = "#2ee8a5"; ctx.fillText("● PO₄³⁻ Orthophosphate Healer", rx + 195, 424);
-    ctx.fillStyle = "#ffd166"; ctx.fillText("● Cl⁻ Corrosive Chloride", rx + 425, 424);
+    // Legend + live pH/PO4 chemistry explanation inside pipe footer!
+    ctx.textAlign = "left"; ctx.font = "bold 9.8px 'SF Mono', monospace";
+    ctx.fillStyle = "#ff4769"; ctx.fillText("● Pb²⁺ Lead", rx + 20, 418);
+    ctx.fillStyle = "#2ee8a5"; ctx.fillText("● PO₄³⁻ Healer", rx + 126, 418);
+    ctx.fillStyle = "#ffd166"; ctx.fillText("● Cl⁻ Chloride", rx + 252, 418);
+    ctx.fillStyle = (F.pH >= 7.3 && F.pH <= 8.0 && F.po4MgL >= 2.4) ? "#6ef7c7" : "#ff9eb0";
+    ctx.fillText(
+      (F.pH < 7.2) ? "WHY pH MATTERS: Acid H⁺ dissolves Pb scale!" :
+      (F.po4MgL < 2.4) ? "NEED PO₄³⁻: Precipitates Pb₅(PO₄)₃OH barrier!" :
+      "✓ pH 7.4–7.8 + PO₄³⁻ locks Pb²⁺ into solid scale!",
+      rx + 20, 436
+    );
   }
+
+  // Direct Canvas Clicks on Flint Plant Valves, Coagulant Drum & Underground Service Line!
+  cv.addEventListener("pointerdown", e => {
+    if (!F.started || F.running) return;
+    const r = cv.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * H;
+    if (x >= 42 && x <= 176 && y >= 118 && y <= 220) {
+      setVal("source", F.source === "flint_river" ? "lake_huron" : "flint_river");
+    } else if (x >= 212 && x <= 396 && y >= 118 && y <= 220) {
+      setVal("coagulant", F.coagulant === "fecl3" ? "alum" : "fecl3");
+    } else if (x >= 42 && x <= 608 && y >= 290 && y <= 424) {
+      const next = F.pipeMode === "old_pb" ? "partial_cu" : (F.pipeMode === "partial_cu" ? "full_cu_diel" : "old_pb");
+      setVal("pipeMode", next);
+    }
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!F.started || F.running) { cv.style.cursor = "default"; return; }
+    const r = cv.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const y = ((e.clientY - r.top) / r.height) * H;
+    const hit = (x >= 42 && x <= 176 && y >= 118 && y <= 220) ||
+                (x >= 212 && x <= 396 && y >= 118 && y <= 220) ||
+                (x >= 42 && x <= 608 && y >= 290 && y <= 424);
+    cv.style.cursor = hit ? "pointer" : "default";
+  });
 
   function drawScope() {
     const sw = sCv.width, sh = sCv.height;
     sctx.clearRect(0, 0, sw, sh);
     sctx.fillStyle = "#041214"; sctx.fillRect(0, 0, sw, sh);
-    const pad = { l: 44, r: 16, t: 22, b: 26 };
+    const pad = { l: 48, r: 16, t: 24, b: 28 };
     const pw = sw - pad.l - pad.r, ph = sh - pad.t - pad.b;
     const ch = calcChemistry();
 
     if (F.scope === "pb_time") {
-      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px 'SF Mono', monospace";
-      sctx.fillText("RESIDENTIAL TAP Pb²⁺ (ppb) vs EPA 15 ppb ACTION LEVEL", pad.l, 14);
+      // Grid & Y-axis ticks (0..180 ppb)
+      for (let ppb = 0; ppb <= 180; ppb += 60) {
+        const yy = pad.t + ph - (ppb / 180) * ph;
+        sctx.strokeStyle = "rgba(130,220,195,0.14)";
+        sctx.beginPath(); sctx.moveTo(pad.l, yy); sctx.lineTo(sw - pad.r, yy); sctx.stroke();
+        sctx.fillStyle = "#9bd4c8"; sctx.font = "bold 9px 'SF Mono', monospace"; sctx.textAlign = "right";
+        sctx.fillText(String(ppb), pad.l - 5, yy + 3);
+      }
+      sctx.strokeStyle = "#52b89a"; sctx.lineWidth = 1.4;
+      sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
+
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px 'SF Mono', monospace"; sctx.textAlign = "left";
+      sctx.fillText("RESIDENTIAL TAP Pb²⁺ (ppb) vs EPA 15 ppb ACTION LEVEL", pad.l, 15);
       // EPA 15 ppb dashed line
       const y15 = pad.t + ph - (15 / 180) * ph;
-      sctx.strokeStyle = "#2ee8a5"; sctx.setLineDash([5, 4]); sctx.lineWidth = 1.6;
+      sctx.strokeStyle = "#2ee8a5"; sctx.setLineDash([5, 4]); sctx.lineWidth = 1.8;
       sctx.beginPath(); sctx.moveTo(pad.l, y15); sctx.lineTo(sw - pad.r, y15); sctx.stroke();
       sctx.setLineDash([]);
-      sctx.fillStyle = "#2ee8a5"; sctx.font = "9px 'SF Mono', monospace";
-      sctx.fillText("EPA 15 ppb", sw - 74, y15 - 4);
+      sctx.fillStyle = "#2ee8a5"; sctx.font = "bold 9.5px 'SF Mono', monospace"; sctx.textAlign = "right";
+      sctx.fillText("EPA SAFE LIMIT: 15 ppb", sw - pad.r - 4, y15 - 5);
 
-      // Plot trace
       if (F.pbLog.length > 1) {
-        sctx.strokeStyle = F.pbPpb <= 15 ? "#2ee8a5" : "#ff4769"; sctx.lineWidth = 2.4;
+        sctx.strokeStyle = F.pbPpb <= 15 ? "#2ee8a5" : "#ff4769"; sctx.lineWidth = 2.6;
         sctx.beginPath();
         F.pbLog.forEach((pt, idx) => {
           const x = pad.l + (pt.t / F.runDur) * pw;
@@ -531,43 +594,105 @@
         });
         sctx.stroke();
       } else {
-        // Preview bar
         const yNow = pad.t + ph - (Math.min(180, F.pbPpb) / 180) * ph;
-        sctx.fillStyle = F.pbPpb <= 15 ? "#2ee8a5" : "#ff4769";
-        sctx.fillRect(pad.l + 10, yNow, pw - 20, pad.t + ph - yNow);
+        sctx.fillStyle = F.pbPpb <= 15 ? "rgba(46,232,165,0.45)" : "rgba(255,71,105,0.45)";
+        sctx.fillRect(pad.l + 18, yNow, pw - 36, pad.t + ph - yNow);
+        sctx.fillStyle = "#fff"; sctx.font = "bold 11px 'SF Mono', monospace"; sctx.textAlign = "center";
+        sctx.fillText(`Current Equilibrium: ${F.pbPpb.toFixed(1)} ppb Pb²⁺`, pad.l + pw / 2, Math.max(pad.t + 16, yNow - 6));
       }
+      sctx.fillStyle = "#9bd4c8"; sctx.font = "bold 9px 'SF Mono', monospace"; sctx.textAlign = "center";
+      sctx.fillText("City-Wide EPA Audit Time (0 → 18 s)", pad.l + pw / 2, sh - 6);
+
     } else if (F.scope === "pourbaix") {
-      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px 'SF Mono', monospace";
-      sctx.fillText("LEAD-PHOSPHATE POURBAIX (E vs pH) — SOLUBILITY WINDOW", pad.l, 14);
-      // Passivation pocket pH 7.3..8.0 when PO4 >= 2.2
-      sctx.fillStyle = F.po4MgL >= 2.2 ? "rgba(46,232,165,0.28)" : "rgba(255,170,51,0.16)";
-      const x1 = pad.l + ((7.3 - 6.0) / 3.0) * pw;
-      const x2 = pad.l + ((8.0 - 6.0) / 3.0) * pw;
-      sctx.fillRect(x1, pad.t + 16, x2 - x1, ph - 26);
-      sctx.fillStyle = "#2ee8a5"; sctx.font = "9px 'SF Mono', monospace";
-      sctx.fillText("Pb₅(PO₄)₃OH", x1 + 4, pad.t + 36);
-      sctx.fillStyle = "#ff7058";
-      sctx.fillText("Pb²⁺(aq)", pad.l + 10, pad.t + 54);
-      // Operating point dot
-      const ox = pad.l + ((F.pH - 6.0) / 3.0) * pw;
-      const oy = pad.t + ph * 0.45;
-      sctx.fillStyle = "#ffd166"; sctx.beginPath(); sctx.arc(ox, oy, 6, 0, Math.PI * 2); sctx.fill();
-      sctx.fillStyle = "#fff"; sctx.fillText(`pH ${F.pH.toFixed(1)}`, ox + 8, oy + 3);
+      // ULTRA-READABLE LEAD SOLUBILITY vs pH CURVE (Shows WHY pH 7.4–7.8 + PO4^3- stops Pb leaching!)
+      const phMin = 6.4, phMax = 8.6;
+      const px = v => pad.l + ((v - phMin) / (phMax - phMin)) * pw;
+      const py = ppb => pad.t + ph - (Math.min(180, Math.max(0, ppb)) / 180) * ph;
+
+      // Grid & ticks
+      for (let v = 6.5; v <= 8.51; v += 0.5) {
+        sctx.strokeStyle = "rgba(130,220,195,0.14)";
+        sctx.beginPath(); sctx.moveTo(px(v), pad.t); sctx.lineTo(px(v), pad.t + ph); sctx.stroke();
+        sctx.fillStyle = "#9bd4c8"; sctx.font = "bold 9px 'SF Mono', monospace"; sctx.textAlign = "center";
+        sctx.fillText(v.toFixed(1), px(v), pad.t + ph + 12);
+      }
+      for (let ppb = 0; ppb <= 180; ppb += 60) {
+        sctx.strokeStyle = "rgba(130,220,195,0.14)";
+        sctx.beginPath(); sctx.moveTo(pad.l, py(ppb)); sctx.lineTo(sw - pad.r, py(ppb)); sctx.stroke();
+        sctx.fillStyle = "#9bd4c8"; sctx.textAlign = "right";
+        sctx.fillText(String(ppb), pad.l - 5, py(ppb) + 3);
+      }
+
+      // Highlighted Green Sweet-Spot Passivation Trough (pH 7.4..7.8)
+      sctx.fillStyle = "rgba(46,232,165,0.16)";
+      sctx.fillRect(px(7.35), pad.t, px(7.95) - px(7.35), ph);
+
+      // EPA 15 ppb safe threshold line
+      sctx.strokeStyle = "#2ee8a5"; sctx.setLineDash([4, 3]); sctx.lineWidth = 1.5;
+      sctx.beginPath(); sctx.moveTo(pad.l, py(15)); sctx.lineTo(sw - pad.r, py(15)); sctx.stroke();
+      sctx.setLineDash([]);
+
+      // Curve 1 (Dashed Coral): NO Orthophosphate (high Pb2+ everywhere!)
+      const solNoPO4 = v => Math.min(176, 52 + Math.pow(Math.max(0, 7.6 - v), 2) * 145 + Math.pow(Math.max(0, v - 7.8), 2) * 75);
+      // Curve 2 (Solid Teal): WITH >= 2.5 mg/L PO4^3- (drops Pb2+ into insoluble Pb5(PO4)3OH trough < 15 ppb!)
+      const solWithPO4 = v => Math.min(165, 7.5 + Math.pow(Math.max(0, 7.45 - v), 2) * 135 + Math.pow(Math.max(0, v - 7.95), 2) * 95);
+
+      sctx.strokeStyle = "#ff7058"; sctx.lineWidth = 2.0; sctx.setLineDash([5, 4]);
+      sctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const v = phMin + (i / 40) * (phMax - phMin);
+        if (i === 0) sctx.moveTo(px(v), py(solNoPO4(v))); else sctx.lineTo(px(v), py(solNoPO4(v)));
+      }
+      sctx.stroke(); sctx.setLineDash([]);
+
+      sctx.strokeStyle = "#2ee8a5"; sctx.lineWidth = 2.4;
+      sctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const v = phMin + (i / 40) * (phMax - phMin);
+        if (i === 0) sctx.moveTo(px(v), py(solWithPO4(v))); else sctx.lineTo(px(v), py(solWithPO4(v)));
+      }
+      sctx.stroke();
+
+      // Current operating point dot!
+      const ox = px(Math.max(phMin, Math.min(phMax, F.pH)));
+      const oy = py(F.pbPpb);
+      sctx.fillStyle = F.pbPpb <= 15 ? "#2ee8a5" : "#ffd166";
+      sctx.beginPath(); sctx.arc(ox, oy, 6, 0, Math.PI * 2); sctx.fill();
+      sctx.strokeStyle = "#fff"; sctx.lineWidth = 2; sctx.stroke();
+
+      // Crisp labels explaining WHY pH 7.4-7.8 works!
+      sctx.strokeStyle = "#52b89a"; sctx.lineWidth = 1.4;
+      sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 9.8px 'SF Mono', monospace"; sctx.textAlign = "left";
+      sctx.fillText("WHY pH 7.4–7.8 + PO₄³⁻ WORKS (Pb SOLUBILITY vs pH)", pad.l, 15);
+      sctx.fillStyle = "#ff9eb0"; sctx.font = "bold 8.8px 'SF Mono', monospace";
+      sctx.fillText("Acid H⁺ eats scale!", pad.l + 6, pad.t + 14);
+      sctx.fillStyle = "#ff7058"; sctx.textAlign = "right";
+      sctx.fillText("No PO₄³⁻ (dashed)", sw - pad.r - 4, pad.t + 26);
+      sctx.fillStyle = "#6ef7c7"; sctx.textAlign = "center";
+      sctx.fillText("Pb₅(PO₄)₃OH", px(7.65), pad.t + ph - 22);
+      sctx.fillStyle = "#9bd4c8"; sctx.fillText("Water pH (Sweet Spot = 7.4–7.8)", pad.l + pw / 2, sh - 4);
     } else {
-      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px 'SF Mono', monospace";
-      sctx.fillText("LARSON-SKOLD CSMR ([Cl⁻]/[SO₄²⁻]) — SAFE THRESHOLD < 0.5", pad.l, 14);
+      sctx.strokeStyle = "#52b89a"; sctx.lineWidth = 1.4;
+      sctx.beginPath(); sctx.moveTo(pad.l, pad.t); sctx.lineTo(pad.l, pad.t + ph); sctx.lineTo(pad.l + pw, pad.t + ph); sctx.stroke();
+      sctx.fillStyle = "#ffd166"; sctx.font = "bold 10px 'SF Mono', monospace"; sctx.textAlign = "left";
+      sctx.fillText("LARSON-SKOLD CSMR ([Cl⁻]/[SO₄²⁻]) — SAFE < 0.50", pad.l, 15);
+      const ySafe = pad.t + ph - (0.5 / 2.2) * (ph - 12);
+      sctx.strokeStyle = "#2ee8a5"; sctx.setLineDash([4, 3]);
+      sctx.beginPath(); sctx.moveTo(pad.l, ySafe); sctx.lineTo(sw - pad.r, ySafe); sctx.stroke();
+      sctx.setLineDash([]);
       const bars = [
         { lbl: "Lake Huron", val: 0.42, col: "#2ee8a5" },
         { lbl: "Your Mix", val: ch.csmr, col: ch.csmr < 0.55 ? "#38d6ff" : "#ff4769" },
         { lbl: "2014 Flint", val: 1.60, col: "#ff7058" }
       ];
       bars.forEach((b, i) => {
-        const bx = pad.l + 24 + i * 115;
-        const bh = Math.min(ph - 12, (b.val / 2.2) * (ph - 12));
-        sctx.fillStyle = b.col; sctx.fillRect(bx, pad.t + ph - bh, 56, bh);
-        sctx.fillStyle = "#fff"; sctx.font = "bold 9px 'SF Mono', monospace";
-        sctx.fillText(b.val.toFixed(2), bx + 12, pad.t + ph - bh - 5);
-        sctx.fillStyle = "#cfe2ff"; sctx.fillText(b.lbl, bx - 4, sh - 7);
+        const bx = pad.l + 32 + i * 124;
+        const bh = Math.min(ph - 14, (b.val / 2.2) * (ph - 14));
+        sctx.fillStyle = b.col; sctx.fillRect(bx, pad.t + ph - bh, 60, bh);
+        sctx.fillStyle = "#fff"; sctx.font = "bold 10px 'SF Mono', monospace"; sctx.textAlign = "center";
+        sctx.fillText(b.val.toFixed(2), bx + 30, pad.t + ph - bh - 5);
+        sctx.fillStyle = "#cfe2ff"; sctx.fillText(b.lbl, bx + 30, sh - 7);
       });
     }
   }

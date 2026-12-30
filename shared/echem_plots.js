@@ -8,6 +8,43 @@ window.EchemPlots = (function () {
   const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
   function sup(n) { return String(n).split("").map(c => SUP[c] || c).join(""); }
 
+  // Renders rich chemical/electrochemical notation with real subscripts (_{...}) & superscripts (^{...})
+  function drawRichText(ctx, text, x, y, align) {
+    const tokens = [];
+    const re = /([_^])\{([^}]+)\}/g;
+    let lastIdx = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > lastIdx) tokens.push({ type: "n", text: text.slice(lastIdx, m.index) });
+      tokens.push({ type: m[1] === "_" ? "sub" : "sup", text: m[2] });
+      lastIdx = re.lastIndex;
+    }
+    if (lastIdx < text.length) tokens.push({ type: "n", text: text.slice(lastIdx) });
+
+    const baseFont = ctx.font;
+    const fm = baseFont.match(/(\d+(?:\.\d+)?)px/);
+    const basePx = fm ? parseFloat(fm[1]) : 11;
+    const smallFont = baseFont.replace(/(\d+(?:\.\d+)?)px/, `${(basePx * 0.72).toFixed(1)}px`);
+
+    let totalW = 0;
+    const widths = tokens.map(t => {
+      ctx.font = t.type === "n" ? baseFont : smallFont;
+      const w = ctx.measureText(t.text).width;
+      totalW += w;
+      return w;
+    });
+    const useAlign = align || ctx.textAlign || "left";
+    let cx = useAlign === "center" ? x - totalW / 2 : (useAlign === "right" ? x - totalW : x);
+    ctx.save();
+    ctx.textAlign = "left";
+    tokens.forEach((t, idx) => {
+      ctx.font = t.type === "n" ? baseFont : smallFont;
+      const dy = t.type === "sub" ? basePx * 0.27 : (t.type === "sup" ? -basePx * 0.36 : 0);
+      ctx.fillText(t.text, cx, y + dy);
+      cx += widths[idx];
+    });
+    ctx.restore();
+  }
+
   function setupHiDPI(canvas) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const box = canvas.parentElement || canvas;
@@ -187,7 +224,7 @@ window.EchemPlots = (function () {
       ctx.fillStyle = "#ffaa77"; ctx.fillText("Fe²⁺", px(2.0), py(-0.1));
       ctx.fillStyle = "#9bf7d7"; ctx.fillText("IMMUNITY", px(7.0), py(-1.1));
     } else {
-      ctx.fillStyle = "#ff9eb0"; ctx.fillText("TRANSPASSIVE / E_pit", px(7.0), py(Math.min(1.55, ePit + 0.30)));
+      ctx.fillStyle = "#ff9eb0"; drawRichText(ctx, "TRANSPASSIVE / E_{pit}", px(7.0), py(Math.min(1.55, ePit + 0.30)), "center");
       ctx.fillStyle = "#6ef7c7"; ctx.fillText(alloy === "c276" ? "PASSIVE Cr₂O₃·MoO₃" : "PASSIVE TiO₂ FILM", px(7.6), py(0.28));
       ctx.fillStyle = "#d8b4fe"; ctx.fillText("HYDRIDE / H₂ EMBRITTLEMENT", px(6.5), py(-1.25));
     }
@@ -360,10 +397,10 @@ window.EchemPlots = (function () {
 
     // E_pp, E_pit, E_rp annotations
     ctx.font = `bold ${compact ? 9 : 11}px SF Mono, monospace`;
-    ctx.fillStyle = "#ff9eb0"; ctx.textAlign = "right";
-    ctx.fillText(`E_pit = ${ePit >= 0 ? "+" : ""}${ePit.toFixed(2)}V`, pad.l + pw - 6, py(ePit) - 4);
+    ctx.fillStyle = "#ff9eb0";
+    drawRichText(ctx, `E_{pit} = ${ePit >= 0 ? "+" : ""}${ePit.toFixed(2)}V`, pad.l + pw - 6, py(ePit) - 4, "right");
     ctx.fillStyle = "#ffd166";
-    ctx.fillText(`E_rp = ${eRp >= 0 ? "+" : ""}${eRp.toFixed(2)}V`, pad.l + pw - 6, py(eRp) + 12);
+    drawRichText(ctx, `E_{rp} = ${eRp >= 0 ? "+" : ""}${eRp.toFixed(2)}V`, pad.l + pw - 6, py(eRp) + 12, "right");
     ctx.fillStyle = "#6ef7c7"; ctx.textAlign = "left";
     ctx.fillText("PASSIVE WINDOW", pad.l + 8, py((ePit + ePP) / 2) + 3);
 
@@ -389,7 +426,7 @@ window.EchemPlots = (function () {
     for (let d = logMin; d <= logMax; d++) {
       ctx.fillText(`10${sup(d)}`, ix(d), pad.t + ph + (compact ? 13 : 17));
     }
-    ctx.fillText("Current Density i (A/cm²) — Drag Vertically to Move E_op", pad.l + pw / 2, h - (compact ? 4 : 8));
+    drawRichText(ctx, "Current Density i (A/cm²) — Drag Vertically to Move E_{op}", pad.l + pw / 2, h - (compact ? 4 : 8), "center");
 
     ctx.textAlign = "right";
     for (let e = -0.8; e <= 1.21; e += 0.4) ctx.fillText(`${e >= 0 ? "+" : ""}${e.toFixed(1)}`, pad.l - 6, py(e) + 3.5);
@@ -468,11 +505,11 @@ window.EchemPlots = (function () {
     ctx.font = `bold ${compact ? 9 : 11}px SF Mono, monospace`;
     ctx.fillStyle = "#6ef7c7"; ctx.textAlign = "center";
     ctx.fillText("IMMUNE", kx(kIscc * 0.5), ly(-8.2));
-    ctx.fillText(`K_ISCC=${kIscc.toFixed(0)}`, kx(kIscc), pad.t + 12);
+    drawRichText(ctx, `K_{ISCC}=${kIscc.toFixed(0)}`, kx(kIscc), pad.t + 12, "center");
     ctx.fillStyle = "#38d6ff";
     ctx.fillText("STAGE II PLATEAU", kx((kIscc + kIc) * 0.5), ly(s2) - 7);
     ctx.fillStyle = "#ff9eb0";
-    ctx.fillText(`K_IC=${kIc.toFixed(0)}`, kx(kIc), pad.t + 12);
+    drawRichText(ctx, `K_{IC}=${kIc.toFixed(0)}`, kx(kIc), pad.t + 12, "center");
 
     // Live operating dot
     const curK = cfg.kApplied || 25;
@@ -489,9 +526,10 @@ window.EchemPlots = (function () {
     ctx.fillStyle = "#d8c4ff"; ctx.font = `bold ${compact ? 8.8 : 11}px SF Mono, monospace`;
     ctx.textAlign = "center";
     for (let k = 0; k <= kMax; k += 15) ctx.fillText(String(k), kx(k), pad.t + ph + (compact ? 12 : 17));
-    ctx.fillText(
-      compact ? "K_I = Mode-I Stress Intensity (MPa√m)" : "K_I = Mode-I Crack-Tip Stress Intensity Factor (MPa√m) · Keep K_I < K_ISCC",
-      pad.l + pw / 2, h - (compact ? 4 : 8)
+    drawRichText(
+      ctx,
+      compact ? "K_{I} = Mode-I Stress Intensity (MPa√m)" : "K_{I} = Mode-I Crack-Tip Stress Intensity Factor (MPa√m) · Keep K_{I} < K_{ISCC}",
+      pad.l + pw / 2, h - (compact ? 4 : 8), "center"
     );
 
     ctx.textAlign = "right";
@@ -501,11 +539,12 @@ window.EchemPlots = (function () {
     ctx.textAlign = "center"; ctx.fillText("da/dt (m/s)", 0, 0);
     ctx.restore();
 
-    ctx.fillStyle = "#ffd166"; ctx.textAlign = "left";
+    ctx.fillStyle = "#ffd166";
     ctx.font = `bold ${compact ? 9.2 : 12}px SF Mono, monospace`;
-    ctx.fillText(
-      compact ? "SCC (STRESS CORROSION CRACKING): K_I vs K_ISCC" : "STRESS CORROSION CRACKING (SCC): Crack-Tip Stress K_I vs Threshold K_ISCC",
-      pad.l + 4, pad.t - (compact ? 7 : 11)
+    drawRichText(
+      ctx,
+      compact ? "SCC (STRESS CORROSION CRACKING): K_{I} vs K_{ISCC}" : "STRESS CORROSION CRACKING (SCC): Crack-Tip Stress K_{I} vs Threshold K_{ISCC}",
+      pad.l + 4, pad.t - (compact ? 7 : 11), "left"
     );
   }
 

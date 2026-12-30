@@ -215,15 +215,20 @@ window.CorrVHSTV = (function () {
   // Active Chalkboard Live-Writing Derivation state (Pourbaix / Sato / Franklin!)
   let boardAnim = { active: false, t: 0, dur: 2.5, topic: "pourbaix", variant: "fe", done: false };
 
-  // Active 3-Step Interactive Vis-a-Vis Overhead Lesson state (Dr. Fontana!)
+  // Active 3-Step Interactive Vis-a-Vis Overhead Lesson state (Fontana, Easley, Blodgett, Hawkins!)
+  const ACTIVE_OVH_IDS = new Set(["uniform", "crevice", "erosion", "scc"]);
+  const OVH_QUIZ_ANSWERS = { uniform: "A", crevice: "B", erosion: "A", scc: "C" };
   let ovhLesson = {
-    step: 1,                // 1 = Live Marker + Paper Reveal | 2 = Faraday + Inhibitor Acetate Lab | 3 = On-Screen Concept Check
+    step: 1,                // 1 = Live Marker + Paper Reveal | 2 = Interactive Slider + Green Fix Acetate | 3 = On-Screen Concept Check
     stepTime: 0,
     sheetDropT: 1.0,        // 0 -> 1 acetate drop-and-straighten animation!
-    revealY: 0.56,          // paper reveal mask y-fraction (0.56 -> 0.80 -> 1.15 off-sheet)
-    icorr: 45,              // uA/cm^2 live interactive uniform corrosion rate
-    inhibitorOn: false,
-    inhibDropT: 1.0,        // 0 -> 1 green inhibitor acetate drop animation!
+    revealY: 0.56,          // paper reveal mask y-fraction (0.56 -> 0.765 -> 1.15 off-sheet)
+    icorr: 45,              // uA/cm^2 (Fontana Form 1)
+    gapMm: 0.15,            // mm crevice gap (Easley Form 3)
+    velMs: 3.4,             // m/s fluid velocity (Blodgett Form 7)
+    kApplied: 34,           // MPa*sqrt(m) stress intensity (Hawkins Form 8)
+    inhibitorOn: false,     // Generic "Drop Green Fix Acetate" toggle for active overhead sheet!
+    inhibDropT: 1.0,        // 0 -> 1 green fix acetate drop animation!
     quizChoice: null        // null | 'A' | 'B' | 'C'
   };
 
@@ -354,43 +359,43 @@ window.CorrVHSTV = (function () {
       code: "TAPE 03", short: "3: Pourbaix",
       label: "Pourbaix Diagrams (E–pH) & Amphoteric Al",
       subHtml: "ΔG = −nFE · Lines (a) &amp; (b)",
-      mp4: `${BASE}/assets/vhs_tape03_pourbaix.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape03_pourbaix.mp4?v=20261229j`
     },
     tafel: {
       code: "TAPE 04", short: "4: Tafel & LPR",
       label: "Mixed-Potential, Tafel & Stern–Geary LPR",
       subHtml: "i<sub>corr</sub> = B / R<sub>p</sub>",
-      mp4: `${BASE}/assets/vhs_tape04_tafel_lpr.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape04_tafel_lpr.mp4?v=20261229j`
     },
     faraday: {
       code: "TAPE 05", short: "5: Faraday",
       label: "Faraday's Law: Current to mm/yr",
       subHtml: "m = (I·t·M) / (n·F)",
-      mp4: `${BASE}/assets/vhs_tape05_faraday.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape05_faraday.mp4?v=20261229j`
     },
     passivity: {
       code: "TAPE 06", short: "6: Passivity",
       label: "Active-Passive Flade Nose & Cl⁻ Breakdown",
       subHtml: "E<sub>pp</sub> &lt; E &lt; E<sub>pit</sub>",
-      mp4: `${BASE}/assets/vhs_tape06_passivity.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape06_passivity.mp4?v=20261229j`
     },
     cp_ir: {
       code: "TAPE 07", short: "7: CP & IR Drop",
       label: "Cathodic Protection (SACP/ICCP) & IR Drop",
       subHtml: "−0.85 V to −1.20 V CSE",
-      mp4: `${BASE}/assets/vhs_tape07_cp_ir.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape07_cp_ir.mp4?v=20261229j`
     },
     scc_he: {
       code: "TAPE 08", short: "8: SCC & H₂",
       label: "Stress Corrosion Cracking & Hydrogen",
       subHtml: "K<sub>I</sub> vs K<sub>ISCC</sub>",
-      mp4: `${BASE}/assets/vhs_tape08_scc_he.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape08_scc_he.mp4?v=20261229j`
     },
     pbr: {
       code: "TAPE 09", short: "9: High-T PBR",
       label: "High-Temp Oxidation & Pilling–Bedworth",
       subHtml: "1 &lt; PBR &lt; 2 · x² = k<sub>p</sub>t",
-      mp4: `${BASE}/assets/vhs_tape09_pbr_oxidation.mp4?v=1`
+      mp4: `${BASE}/assets/vhs_tape09_pbr_oxidation.mp4?v=20261229j`
     }
   };
 
@@ -2387,6 +2392,7 @@ window.CorrVHSTV = (function () {
       ovhLesson.step = 1;
       ovhLesson.stepTime = 0;
       ovhLesson.revealY = 0.56;
+      ovhLesson.inhibitorOn = false;
       ovhLesson.quizChoice = null;
       const ovhVid = document.getElementById("ovh-manim-video");
       const shCv = document.getElementById("ovh-sheet-cv");
@@ -2423,24 +2429,34 @@ window.CorrVHSTV = (function () {
     setOvhIcorr(val) {
       ovhLesson.icorr = Number(val);
       renderOvhControls();
+      updateClassroomPresenter();
+    },
+    setOvhParam(key, val) {
+      ovhLesson[key] = Number(val);
+      renderOvhControls();
+      updateClassroomPresenter();
     },
     toggleInhibitorAcetate() {
       ovhLesson.inhibitorOn = !ovhLesson.inhibitorOn;
       ovhLesson.inhibDropT = 0;
       playFoley("tap", 0.55);
-      if (actorState.fontana && actorState.fontana.mode === "presenting") {
-        actorState.fontana.mode = "acting";
-        actorState.fontana.actionTimer = 1.05;
+      const actSp = activeSpeakerId && actorState[activeSpeakerId];
+      if (actSp && actSp.mode === "presenting") {
+        actSp.mode = "acting";
+        actSp.actionTimer = 1.05;
       }
       renderOvhControls();
       updateClassroomPresenter();
     },
     answerOvhQuiz(choice) {
+      const shId = (OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0]).id;
+      const right = OVH_QUIZ_ANSWERS[shId] || "A";
       ovhLesson.quizChoice = choice;
-      playFoley(choice === "A" ? "tap" : "chalkWipe", 0.55);
-      if (actorState.fontana && actorState.fontana.mode === "presenting") {
-        actorState.fontana.mode = "acting";
-        actorState.fontana.actionTimer = 0.85;
+      playFoley(choice === right ? "tap" : "chalkWipe", 0.55);
+      const actSp = activeSpeakerId && actorState[activeSpeakerId];
+      if (actSp && actSp.mode === "presenting") {
+        actSp.mode = "acting";
+        actSp.actionTimer = 0.85;
       }
       renderOvhControls();
       updateClassroomPresenter();
@@ -3226,6 +3242,81 @@ window.CorrVHSTV = (function () {
                 <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('C')">C) Same</button>
                 <button class="sp-btn ghost" onclick="CorrVHSTV.setOvhStep(1)">↺ Step 1</button>`;
       }
+    } else if (sh.id === "crevice") {
+      const localPH = ovhLesson.inhibitorOn ? 7.1 : Math.max(1.6, Math.min(7.0, 1.5 + ovhLesson.gapMm * 5.2));
+      if (ovhLesson.step === 1) {
+        msg = `<b>Step 1 — Occluded Gap Starvation:</b> Watch dissolved O<sub>2</sub> vanish inside the tight gasket gap. Metal ions draw Cl<sup>−</sup> inward and hydrolyze water into HCl — turning the seam acidic!`;
+        acts = `<button class="sp-btn gold" onclick="CorrVHSTV.setOvhStep(2)">⬇ Slide Reveal: Gap &amp; pH Lab →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else if (ovhLesson.step === 2) {
+        msg = `<b>Step 2 — Eliminate the Occluded Gap!</b> At gap <b>${ovhLesson.gapMm.toFixed(2)} mm</b>, stagnant crevice pH drops to <b>${localPH.toFixed(1)}</b>${localPH < 3.5 ? " (ACTIVE ACID TRAP!)" : " (flushed)"}. Drop my green <b>Seal-Weld / PTFE Acetate</b> to block water entry!`;
+        acts = `<button class="sp-btn ${ovhLesson.inhibitorOn?'green':'gold'}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn ? '✓ Remove Seal-Weld Acetate' : '🛡 Drop Seal-Weld + PTFE Acetate'}</button>
+                <button class="sp-btn" onclick="CorrVHSTV.setOvhStep(3)">⬇ Step 3: Quick Check →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else {
+        if (!ovhLesson.quizChoice) {
+          msg = `<b>Step 3 — Quick Check:</b> Why does pH plunge below 2 inside a stagnant steel crevice? Click your answer below or right on the screen!`;
+        } else if (ovhLesson.quizChoice === "B") {
+          msg = `<b>✓ Exactly right!</b> Dissolved metal ions hydrolyze water (<b>M<sup>+</sup> + H<sub>2</sub>O → MOH + H<sup>+</sup></b>) while Cl<sup>−</sup> migrates in to keep charge balance — creating hot HCl right inside the gap!`;
+        } else {
+          msg = `<b>Look at the reaction on the acetate!</b> Oxygen is actually <i>depleted</i> inside the crevice; <b>metal-ion hydrolysis + Cl<sup>−</sup> migration (B)</b> generates H<sup>+</sup> acid!`;
+        }
+        acts = `<button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('A')">A) O₂ builds up</button>
+                <button class="sp-btn ${ovhLesson.quizChoice==='B'?'green':''}" onclick="CorrVHSTV.answerOvhQuiz('B')">B) Hydrolysis + Cl⁻</button>
+                <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('C')">C) Fast flow</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.setOvhStep(1)">↺ Step 1</button>`;
+      }
+    } else if (sh.id === "erosion") {
+      const vCrit = ovhLesson.inhibitorOn ? 4.6 : 2.0;
+      const stripped = ovhLesson.velMs > vCrit;
+      if (ovhLesson.step === 1) {
+        msg = `<b>Step 1 — Film Shear Stripping:</b> Protective Cu<sub>2</sub>O and thin inhibitor monolayers only work while intact. Watch turbulent flow rip surface flakes downstream once fluid velocity exceeds <b>v<sub>crit</sub></b>!`;
+        acts = `<button class="sp-btn gold" onclick="CorrVHSTV.setOvhStep(2)">⬇ Slide Reveal: Velocity Lab →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else if (ovhLesson.step === 2) {
+        msg = `<b>Step 2 — Test Fluid Velocity vs. Alloy Upgrade!</b> At <b>v = ${ovhLesson.velMs.toFixed(1)} m/s</b> (limit v<sub>crit</sub> = <b>${vCrit.toFixed(1)} m/s</b>), the protective film is <b>${stripped ? "RIPPED OFF!" : "INTACT ✓"}</b>. Drop my green <b>90-10 Cu-Ni Acetate</b> to more than double v<sub>crit</sub>!`;
+        acts = `<button class="sp-btn ${ovhLesson.inhibitorOn?'green':'gold'}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn ? '✓ Remove 90-10 Cu-Ni Acetate' : '🛡 Drop 90-10 Cu-Ni Upgrade Acetate'}</button>
+                <button class="sp-btn" onclick="CorrVHSTV.setOvhStep(3)">⬇ Step 3: Quick Check →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else {
+        if (!ovhLesson.quizChoice) {
+          msg = `<b>Step 3 — Quick Check:</b> What happens when turbulent flow exceeds critical velocity <b>v<sub>crit</sub></b>?`;
+        } else if (ovhLesson.quizChoice === "A") {
+          msg = `<b>✓ Brilliant!</b> Fluid wall shear physically tears off the protective oxide/monolayer faster than it can repassivate — carving directional horseshoe pits!`;
+        } else {
+          msg = `<b>Check the velocity diagram!</b> Above <b>v<sub>crit</sub></b>, mechanical shear strips the protective film right off bare metal (<b>A</b>)!`;
+        }
+        acts = `<button class="sp-btn ${ovhLesson.quizChoice==='A'?'green':''}" onclick="CorrVHSTV.answerOvhQuiz('A')">A) Shear strips film</button>
+                <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('B')">B) Film thickens</button>
+                <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('C')">C) Zero effect</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.setOvhStep(1)">↺ Step 1</button>`;
+      }
+    } else if (sh.id === "scc") {
+      const effK = ovhLesson.inhibitorOn ? ovhLesson.kApplied * 0.42 : ovhLesson.kApplied;
+      const kThresh = ovhLesson.inhibitorOn ? 38 : 22;
+      const cracking = effK > kThresh;
+      if (ovhLesson.step === 1) {
+        msg = `<b>Step 1 — The Deadly SCC Triad:</b> Brittle branching cracks race through ductile alloys only when <b>Tensile Stress (σ)</b>, a <b>Susceptible Alloy</b>, and a <b>Specific Corrosive Ion</b> act together!`;
+        acts = `<button class="sp-btn gold" onclick="CorrVHSTV.setOvhStep(2)">⬇ Slide Reveal: K<sub>I</sub> &amp; Fix Lab →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else if (ovhLesson.step === 2) {
+        msg = `<b>Step 2 — Break a Leg of the Triad!</b> Effective <b>K<sub>I</sub> = ${effK.toFixed(0)} MPa√m</b> vs threshold <b>K<sub>ISCC</sub> = ${kThresh} MPa√m</b> → <b>${cracking ? "CRACK PROPAGATING!" : "CRACK ARRESTED ✓"}</b>. Drop my green <b>Shot Peen + T73 Acetate</b> to put the surface in compression!`;
+        acts = `<button class="sp-btn ${ovhLesson.inhibitorOn?'green':'gold'}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn ? '✓ Remove Shot-Peen + T73 Acetate' : '🛡 Drop Shot-Peen + T73 Acetate'}</button>
+                <button class="sp-btn" onclick="CorrVHSTV.setOvhStep(3)">⬇ Step 3: Quick Check →</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Sit Down</button>`;
+      } else {
+        if (!ovhLesson.quizChoice) {
+          msg = `<b>Step 3 — Quick Check:</b> How many legs of the SCC Triad must an engineer remove to arrest stress corrosion cracking?`;
+        } else if (ovhLesson.quizChoice === "C") {
+          msg = `<b>✓ Spot on!</b> Because SCC requires ALL THREE simultaneously, removing <b>any 1 leg</b> (compressive shot peening, T73 temper, or blocking Cl<sup>−</sup>/H<sub>2</sub>S) completely halts cracking!`;
+        } else {
+          msg = `<b>Think about the Triad!</b> SCC collapses the moment you break <b>any 1 of the 3 legs (C)</b> — you don't need to remove all three!`;
+        }
+        acts = `<button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('A')">A) All 3 legs</button>
+                <button class="sp-btn" onclick="CorrVHSTV.answerOvhQuiz('B')">B) Exactly 2</button>
+                <button class="sp-btn ${ovhLesson.quizChoice==='C'?'green':''}" onclick="CorrVHSTV.answerOvhQuiz('C')">C) Any 1 leg</button>
+                <button class="sp-btn ghost" onclick="CorrVHSTV.setOvhStep(1)">↺ Step 1</button>`;
+      }
     } else {
       acts = `<button class="sp-btn gold" onclick="CorrVHSTV.toggleOvhZoom()">⤢ Zoom Screen</button>
               <button class="sp-btn ghost" onclick="CorrVHSTV.returnSpeakerToSeat()">🪑 Return to Seat</button>`;
@@ -3241,19 +3332,26 @@ window.CorrVHSTV = (function () {
     const bar = document.getElementById("vhs-ovh-bar");
     if (!bar) return;
     const sh = OVH_SHEETS[ovhSheetIdx] || OVH_SHEETS[0];
-    const uniformRow = sh.id === "uniform" && ovhSubMode === "sheet"
-      ? `<div class="ovh-sheet-row" style="font-size:11px;color:#ffd166;font-weight:800;">
+    let uniformRow = "";
+    if (ACTIVE_OVH_IDS.has(sh.id) && ovhSubMode === "sheet") {
+      const cfg = {
+        uniform: { s2: "2. Faraday + Inhibitor", pLbl: `i<sub>corr</sub>: ${ovhLesson.icorr} μA/cm²`, min: 10, max: 120, step: 5, val: ovhLesson.icorr, key: "icorr", fixOn: "✓ Inhibitor On", fixOff: "+ Drop Inhibitor Sheet" },
+        crevice: { s2: "2. Gap pH + Seal", pLbl: `Gap: ${ovhLesson.gapMm.toFixed(2)} mm`, min: 0.05, max: 1.5, step: 0.05, val: ovhLesson.gapMm, key: "gapMm", fixOn: "✓ Seal-Weld On", fixOff: "+ Drop Seal-Weld Sheet" },
+        erosion: { s2: "2. Flow v + Cu-Ni", pLbl: `Flow v: ${ovhLesson.velMs.toFixed(1)} m/s`, min: 0.5, max: 6.0, step: 0.2, val: ovhLesson.velMs, key: "velMs", fixOn: "✓ 90-10 Cu-Ni On", fixOff: "+ Drop Cu-Ni Upgrade" },
+        scc:     { s2: "2. K<sub>I</sub> + Peen/T73", pLbl: `K<sub>I</sub>: ${ovhLesson.kApplied} MPa√m`, min: 10, max: 56, step: 2, val: ovhLesson.kApplied, key: "kApplied", fixOn: "✓ Peen+T73 On", fixOff: "+ Drop Peen+T73 Sheet" }
+      }[sh.id];
+      uniformRow = `<div class="ovh-sheet-row" style="font-size:11px;color:#ffd166;font-weight:800;">
            <span>ACTIVE LESSON:</span>
            <button class="ovh-chip ${ovhLesson.step===1?'active':''}" onclick="CorrVHSTV.setOvhStep(1)">1. Live Trace</button>
-           <button class="ovh-chip ${ovhLesson.step===2?'active':''}" onclick="CorrVHSTV.setOvhStep(2)">2. Faraday + Inhibitor</button>
+           <button class="ovh-chip ${ovhLesson.step===2?'active':''}" onclick="CorrVHSTV.setOvhStep(2)">${cfg.s2}</button>
            <button class="ovh-chip ${ovhLesson.step===3?'active':''}" onclick="CorrVHSTV.setOvhStep(3)">3. Concept Check</button>
            ${ovhLesson.step >= 2 ? `
-             <span style="margin-left:6px;color:#7be6ff;">i<sub>corr</sub>: ${ovhLesson.icorr} μA/cm²</span>
-             <input type="range" min="10" max="120" step="5" value="${ovhLesson.icorr}" oninput="CorrVHSTV.setOvhIcorr(this.value)" style="width:95px;accent-color:#ffd166;" />
-             <button class="ovh-chip ${ovhLesson.inhibitorOn?'active':''}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn?'✓ Inhibitor On':'+ Drop Inhibitor Sheet'}</button>
+             <span style="margin-left:6px;color:#7be6ff;">${cfg.pLbl}</span>
+             <input type="range" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${cfg.val}" oninput="CorrVHSTV.setOvhParam('${cfg.key}', this.value)" style="width:95px;accent-color:#ffd166;" />
+             <button class="ovh-chip ${ovhLesson.inhibitorOn?'active':''}" onclick="CorrVHSTV.toggleInhibitorAcetate()">${ovhLesson.inhibitorOn?cfg.fixOn:cfg.fixOff}</button>
            ` : ""}
-         </div>`
-      : "";
+         </div>`;
+    }
     const pbRow = sh.id === "pourbaix" && ovhSubMode === "sheet"
       ? `<div class="ovh-sheet-row" style="font-size:11px;color:#ffd166;font-weight:800;">
            <span>STACK CLEAR ACETATES:</span>
@@ -3296,8 +3394,8 @@ window.CorrVHSTV = (function () {
     cv.addEventListener("pointerdown", ev => {
       if (!ovhOpen || ovhSubMode === "manim") return;
       const p = pt(ev);
-      // Clicking directly on Step 3 A/B/C answers on the projected screen selects them cleanly!
-      if (OVH_SHEETS[ovhSheetIdx]?.id === "uniform" && ovhLesson.step === 3 && p.y >= 384 && p.y <= 436) {
+      // Clicking directly on Step 3 A/B/C answers on ANY active overhead lesson selects them cleanly!
+      if (ACTIVE_OVH_IDS.has(OVH_SHEETS[ovhSheetIdx]?.id) && ovhLesson.step === 3 && p.y >= 380 && p.y <= 440) {
         if (p.x < 260) CorrVHSTV.answerOvhQuiz("A");
         else if (p.x < 460) CorrVHSTV.answerOvhQuiz("B");
         else CorrVHSTV.answerOvhQuiz("C");
@@ -3498,19 +3596,62 @@ window.CorrVHSTV = (function () {
       ctx.fillStyle = "#dc2626"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("SMALL ANODE", 102, 336);
       ctx.fillStyle = "#b45309"; ctx.fillText("LARGE BRONZE CATHODE (O₂ + 2H₂O + 4e⁻ → 4OH⁻)", 285, 336);
     } else if (sh.id === "crevice") {
-      // Occluded gasket lap joint with H+ & Cl- concentrating inside!
-      ctx.fillStyle = "rgba(100,116,139,0.25)"; ctx.fillRect(85, 250, 550, 85);
-      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(85, 250, 550, 85);
-      ctx.fillStyle = "rgba(51,65,85,0.45)"; ctx.fillRect(210, 175, 290, 52);
-      ctx.strokeRect(210, 175, 290, 52);
-      ctx.fillStyle = "#fff"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("GASKET / WASHER (BLOCKS O₂)", 230, 206);
-      // Acidic occluded crevice gap (y=227..250)
-      const pulse = 0.25 + 0.2 * Math.sin(t * 4);
-      ctx.fillStyle = `rgba(220,38,38,${pulse})`; ctx.fillRect(215, 227, 280, 23);
-      ctx.fillStyle = "#dc2626"; ctx.font = "bold 13px 'SF Mono', monospace";
-      ctx.fillText("O₂ DEPLETED!  M⁺ + Cl⁻ + H⁺ (pH < 2!)", 222, 244);
-      ctx.fillStyle = "#15803d"; ctx.font = "bold 14px Georgia, serif";
-      ctx.fillText("O₂ Rich Cathode", 92, 165); ctx.fillText("O₂ Rich Cathode", 518, 165);
+      // DR. ANNIE EASLEY — ACTIVE 3-STEP INTERACTIVE CREVICE LESSON!
+      const localPH = ovhLesson.inhibitorOn ? 7.1 : Math.max(1.6, Math.min(7.0, 1.5 + ovhLesson.gapMm * 5.2));
+      const gapPx = Math.round(12 + Math.min(1.5, ovhLesson.gapMm) * 20);
+      const metalY = 165 + gapPx;
+      ctx.fillStyle = "rgba(100,116,139,0.28)"; ctx.fillRect(72, metalY, 576, 232 - metalY);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.8; ctx.strokeRect(72, metalY, 576, 232 - metalY);
+      ctx.fillStyle = "rgba(51,65,85,0.48)"; ctx.fillRect(205, 118, 310, 47);
+      ctx.strokeRect(205, 118, 310, 47);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 14px Georgia, serif"; ctx.fillText("GASKET / WASHER (BLOCKS O₂)", 238, 146);
+      const acidPulse = localPH < 4.0 ? (0.32 + 0.18 * Math.sin(t * 4)) : 0.12;
+      ctx.fillStyle = ovhLesson.inhibitorOn ? "rgba(22,163,74,0.28)" : `rgba(220,38,38,${acidPulse})`;
+      ctx.fillRect(208, 165, 304, gapPx);
+      if (!ovhLesson.inhibitorOn) {
+        ctx.fillStyle = "#b91c1c";
+        ctx.font = "bold 12px 'SF Mono', monospace";
+        ctx.fillText(`pH = ${localPH.toFixed(1)}  ·  Cl⁻ + H⁺ ACID TRAP`, 222, 165 + gapPx * 0.72);
+      }
+      ctx.fillStyle = "#15803d"; ctx.font = "bold 13px Georgia, serif";
+      ctx.fillText("O₂ Cathode", 84, 148); ctx.fillText("O₂ Cathode", 542, 148);
+
+      // Step 2 box: Hydrolysis & Live pH Readout
+      ctx.fillStyle = "rgba(30, 58, 138, 0.08)"; ctx.fillRect(36, 248, w - 72, 86);
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2; ctx.strokeRect(36, 248, w - 72, 86);
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 15px 'SF Mono', monospace";
+      ctx.fillText("HYDROLYSIS:  M⁺ + H₂O → MOH + H⁺  (Cl⁻ migrates in!)", 52, 278);
+      ctx.fillStyle = localPH < 4.0 ? "#b91c1c" : "#15803d"; ctx.font = "bold 16px 'SF Mono', monospace";
+      ctx.fillText(`Gap = ${ovhLesson.gapMm.toFixed(2)} mm  →  Local pH = ${localPH.toFixed(1)}  (${ovhLesson.inhibitorOn ? "SEALED SAFE ✓" : localPH < 4.0 ? "SELF-ACCELERATING!" : "Flushed"})`, 52, 314);
+
+      // Step 3 Concept Check
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 14.5px Georgia, serif";
+      ctx.fillText("CONCEPT CHECK: Why does pH plunge below 2 inside a stagnant steel crevice?", 44, 376);
+      [{ k: "A", lbl: "A) O₂ builds up", x: 56 }, { k: "B", lbl: "B) Hydrolysis + Cl⁻", x: 256 }, { k: "C", lbl: "C) Fast flow", x: 500 }].forEach(o => {
+        ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14.5px Georgia, serif"; ctx.fillText(o.lbl, o.x, 414);
+        if (ovhLesson.quizChoice === o.k) {
+          ctx.strokeStyle = o.k === "B" ? "#15803d" : "#dc2626"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.ellipse(o.x + 76, 408, 86, 18, -0.03, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+
+      if (ovhLesson.inhibitorOn) {
+        const ie = 1 - Math.pow(1 - ovhLesson.inhibDropT, 3);
+        ctx.save(); ctx.translate(w / 2 + (1 - ie) * -75, 172 + (1 - ie) * -28); ctx.rotate((1 - ie) * 0.08);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.24)"; ctx.fillRect(-290, -18, 580, 36);
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.6; ctx.strokeRect(-290, -18, 580, 36);
+        ctx.fillStyle = "#14532d"; ctx.font = "bold 13.5px 'SF Mono', monospace"; ctx.textAlign = "center";
+        ctx.fillText("OVERLAY ACETATE #2: CONTINUOUS SEAL-WELD + PTFE GASKET!", 0, 5);
+        ctx.restore(); ctx.textAlign = "left";
+      }
+      const maskTop = Math.round(h * ovhLesson.revealY);
+      if (maskTop < h - 18) {
+        ctx.fillStyle = "#3f382e"; ctx.fillRect(16, maskTop, w - 32, h - maskTop - 14);
+        ctx.fillStyle = "#5c5346"; ctx.fillRect(16, maskTop, w - 32, 6);
+        ctx.fillStyle = "rgba(255,244,214,0.72)"; ctx.font = "bold 14px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("▲ PAPER REVEAL CARD — Click 'Slide Reveal' below to uncover next step! ▲", w / 2, Math.min(h - 32, maskTop + 36));
+        ctx.textAlign = "left";
+      }
     } else if (sh.id === "pitting") {
       // Passive Cr2O3 film broken by Cl- into deep undercut pit
       ctx.fillStyle = "rgba(100,116,139,0.24)"; ctx.fillRect(90, 205, 540, 130);
@@ -3561,42 +3702,127 @@ window.CorrVHSTV = (function () {
       ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 14px 'SF Mono', monospace";
       ctx.fillText("Zn²⁺ →", 500 + (t * 35) % 90, 145);
     } else if (sh.id === "erosion") {
-      // Turbulent flow tearing thin film off tube wall!
-      ctx.fillStyle = "rgba(180,83,9,0.28)"; ctx.fillRect(85, 255, 550, 75);
-      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 3; ctx.strokeRect(85, 255, 550, 75);
-      // Protective film intact on left, stripped into flying flakes on right!
-      ctx.fillStyle = "#15803d"; ctx.fillRect(85, 241, 210, 14);
-      ctx.fillStyle = "#dc2626";
-      for (let f = 0; f < 6; f++) {
-        const fx = 300 + ((t * 130 + f * 52) % 310);
-        const fy = 236 - Math.sin((fx - 300) * 0.03) * 44;
-        ctx.fillRect(fx, fy, 16, 7);
+      // DR. KATHARINE BURR BLODGETT — ACTIVE 3-STEP INTERACTIVE EROSION-CORROSION LESSON!
+      const vCrit = ovhLesson.inhibitorOn ? 4.6 : 2.0;
+      const stripped = ovhLesson.velMs > vCrit;
+      ctx.fillStyle = "rgba(180,83,9,0.28)"; ctx.fillRect(72, 185, 576, 48);
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.8; ctx.strokeRect(72, 185, 576, 48);
+      // Protective Cu2O / monolayer film (intact across entire wall if v <= v_crit, torn into flakes if v > v_crit!)
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(72, 173, stripped ? 205 : 576, 12);
+      if (stripped) {
+        ctx.fillStyle = "#dc2626";
+        for (let f = 0; f < 7; f++) {
+          const fx = 285 + ((t * (70 + ovhLesson.velMs * 26) + f * 48) % 340);
+          const fy = 168 - Math.sin((fx - 285) * 0.03) * 38;
+          ctx.fillRect(fx, fy, 15, 6);
+        }
       }
-      // Flow streamlines
-      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2.4;
       for (let r = 0; r < 3; r++) {
-        const y = 132 + r * 32;
-        ctx.beginPath(); ctx.moveTo(95, y); ctx.bezierCurveTo(280, y, 360, y + 32, 620, y - 10); ctx.stroke();
+        const y = 96 + r * 22;
+        ctx.beginPath(); ctx.moveTo(80, y); ctx.bezierCurveTo(260, y, 360, y + (stripped ? 24 : 6), 636, y - 4); ctx.stroke();
       }
-      ctx.fillStyle = "#1d4ed8"; ctx.font = "bold 15px Georgia, serif"; ctx.fillText("Turbulent Fluid Velocity v > v_crit → Tears off oxide & monolayer film!", 115, 112);
+      drawSubText(ctx, "Turbulent Flow v vs Critical Limit v", "crit", stripped ? " → SHEAR STRIPS FILM!" : " → FILM INTACT ✓", 76, 84, 14, stripped ? "#b91c1c" : "#15803d", "left");
+
+      // Step 2 box: Velocity vs Critical Limit
+      ctx.fillStyle = "rgba(30, 58, 138, 0.08)"; ctx.fillRect(36, 248, w - 72, 86);
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2; ctx.strokeRect(36, 248, w - 72, 86);
+      drawSubText(ctx, "CRITERION:  Keep fluid velocity v < v", "crit", " (Cu = 2.0 m/s · 90-10 Cu-Ni = 4.6 m/s)", 52, 278, 14.5, "#1e3a8a", "left");
+      drawSubText(ctx, `Flow v = ${ovhLesson.velMs.toFixed(1)} m/s  |  v`, "crit", ` = ${vCrit.toFixed(1)} m/s  →  ${stripped ? "HORSESHOE PITTING!" : "PROTECTED FILM ✓"}`, 52, 314, 16, stripped ? "#b91c1c" : "#15803d", "left");
+
+      // Step 3 Concept Check
+      drawSubText(ctx, "CONCEPT CHECK: What happens when fluid velocity exceeds v", "crit", "?", 44, 376, 14.5, "#0f172a", "left");
+      [{ k: "A", lbl: "A) Shear strips film", x: 52 }, { k: "B", lbl: "B) Film thickens", x: 274 }, { k: "C", lbl: "C) Zero effect", x: 492 }].forEach(o => {
+        ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14.5px Georgia, serif"; ctx.fillText(o.lbl, o.x, 414);
+        if (ovhLesson.quizChoice === o.k) {
+          ctx.strokeStyle = o.k === "A" ? "#15803d" : "#dc2626"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.ellipse(o.x + 76, 408, 86, 18, -0.03, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+
+      if (ovhLesson.inhibitorOn) {
+        const ie = 1 - Math.pow(1 - ovhLesson.inhibDropT, 3);
+        ctx.save(); ctx.translate(w / 2 + (1 - ie) * -75, 178 + (1 - ie) * -28); ctx.rotate((1 - ie) * 0.08);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.24)"; ctx.fillRect(-290, -18, 580, 36);
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.6; ctx.strokeRect(-290, -18, 580, 36);
+        drawSubText(ctx, "OVERLAY ACETATE #2: 90-10 Cu-Ni ALLOY UPGRADE (v", "crit", " = 4.6 m/s!)", 0, 5, 13.5, "#14532d", "center");
+        ctx.restore(); ctx.textAlign = "left";
+      }
+      const maskTop = Math.round(h * ovhLesson.revealY);
+      if (maskTop < h - 18) {
+        ctx.fillStyle = "#3f382e"; ctx.fillRect(16, maskTop, w - 32, h - maskTop - 14);
+        ctx.fillStyle = "#5c5346"; ctx.fillRect(16, maskTop, w - 32, 6);
+        ctx.fillStyle = "rgba(255,244,214,0.72)"; ctx.font = "bold 14px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("▲ PAPER REVEAL CARD — Click 'Slide Reveal' below to uncover next step! ▲", w / 2, Math.min(h - 32, maskTop + 36));
+        ctx.textAlign = "left";
+      }
     } else if (sh.id === "scc") {
-      // Classic SCC Triad + branching transgranular/intergranular crack under tensile pull!
-      ctx.fillStyle = "rgba(100,116,139,0.22)"; ctx.fillRect(150, 185, 420, 130);
-      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 3; ctx.strokeRect(150, 185, 420, 130);
-      // Tensile stress pull arrows left & right
-      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(140, 250); ctx.lineTo(70, 250); ctx.moveTo(580, 250); ctx.lineTo(650, 250); ctx.stroke();
-      ctx.fillStyle = "#dc2626"; ctx.font = "bold 16px Georgia, serif"; ctx.fillText("← σ", 68, 238); ctx.fillText("σ →", 615, 238);
-      // Branching lightning crack growing downward
-      const prog = 0.55 + 0.45 * Math.sin(t * 2.2);
-      ctx.strokeStyle = "#991b1b"; ctx.lineWidth = 3.5;
+      // DR. WALTER LINCOLN HAWKINS — ACTIVE 3-STEP INTERACTIVE SCC TRIAD LESSON!
+      const effK = ovhLesson.inhibitorOn ? ovhLesson.kApplied * 0.42 : ovhLesson.kApplied;
+      const kThresh = ovhLesson.inhibitorOn ? 38 : 22;
+      const cracking = effK > kThresh;
+      ctx.fillStyle = "rgba(100,116,139,0.24)"; ctx.fillRect(156, 118, 408, 114);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.8; ctx.strokeRect(156, 118, 408, 114);
+      // Tensile stress pull arrows (turn green compressive arrows when Shot-Peen Acetate drops!)
+      ctx.strokeStyle = ovhLesson.inhibitorOn ? "#15803d" : "#dc2626"; ctx.lineWidth = 3.8;
+      ctx.beginPath(); ctx.moveTo(146, 175); ctx.lineTo(74, 175); ctx.moveTo(574, 175); ctx.lineTo(646, 175); ctx.stroke();
+      ctx.fillStyle = ovhLesson.inhibitorOn ? "#15803d" : "#dc2626"; ctx.font = "bold 15px Georgia, serif";
+      if (ovhLesson.inhibitorOn) {
+        drawSubText(ctx, "→ σ", "c", "", 76, 162, 15, "#15803d", "left");
+        drawSubText(ctx, "σ", "c", " ←", 602, 162, 15, "#15803d", "left");
+      } else {
+        ctx.fillText("← σ", 76, 162);
+        ctx.fillText("σ →", 602, 162);
+      }
+      // Branching lightning crack (arrests completely when effK <= kThresh!)
+      const prog = cracking ? (0.45 + 0.52 * (0.5 + 0.5 * Math.sin(t * 2.4))) : 0.14;
+      ctx.strokeStyle = cracking ? "#991b1b" : "#15803d"; ctx.lineWidth = 3.4;
       ctx.beginPath();
-      ctx.moveTo(360, 185); ctx.lineTo(352, 185 + 45 * prog); ctx.lineTo(372, 185 + 85 * prog); ctx.lineTo(355, 185 + 118 * prog);
-      ctx.moveTo(352, 185 + 45 * prog); ctx.lineTo(324, 185 + 82 * prog);
-      ctx.moveTo(372, 185 + 85 * prog); ctx.lineTo(405, 185 + 110 * prog);
+      ctx.moveTo(360, 118); ctx.lineTo(352, 118 + 38 * prog); ctx.lineTo(372, 118 + 74 * prog); ctx.lineTo(356, 118 + 104 * prog);
+      if (cracking) {
+        ctx.moveTo(352, 118 + 38 * prog); ctx.lineTo(322, 118 + 70 * prog);
+        ctx.moveTo(372, 118 + 74 * prog); ctx.lineTo(404, 118 + 98 * prog);
+      }
       ctx.stroke();
-      ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14px Georgia, serif";
-      ctx.fillText("SCC TRIAD: Tensile Stress (σ) + Susceptible Alloy + Specific Ion (Cl⁻/H₂S)", 112, 145);
+      ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 13.5px Georgia, serif";
+      ctx.fillText("SCC TRIAD: Tensile Stress (σ) + Susceptible Alloy + Specific Ion (Cl⁻ / H₂S)", 106, 98);
+
+      // Step 2 box: Fracture Mechanics K_I vs K_ISCC
+      ctx.fillStyle = "rgba(30, 58, 138, 0.08)"; ctx.fillRect(36, 248, w - 72, 86);
+      ctx.strokeStyle = "#1d4ed8"; ctx.lineWidth = 2; ctx.strokeRect(36, 248, w - 72, 86);
+      drawSubText(ctx, "FRACTURE CRITERION:  Cracks grow when K", "I", " > ", 52, 278, 15, "#1e3a8a", "left");
+      drawSubText(ctx, "K", "ISCC", "  (Stage II Plateau)", 424, 278, 15, "#1e3a8a", "left");
+      drawSubText(ctx, `Effective K`, "I", ` = ${effK.toFixed(0)} MPa√m  vs  Threshold ${kThresh} MPa√m  →  ${cracking ? "CRACKING!" : "ARRESTED ✓"}`, 52, 314, 15.5, cracking ? "#b91c1c" : "#15803d", "left");
+
+      // Step 3 Concept Check
+      ctx.fillStyle = "#0f172a"; ctx.font = "bold 14.5px Georgia, serif";
+      ctx.fillText("CONCEPT CHECK: How many legs of the SCC Triad must you break to stop cracking?", 42, 376);
+      [{ k: "A", lbl: "A) All 3 legs", x: 64 }, { k: "B", lbl: "B) Exactly 2", x: 280 }, { k: "C", lbl: "C) Any 1 leg", x: 492 }].forEach(o => {
+        ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14.5px Georgia, serif"; ctx.fillText(o.lbl, o.x, 414);
+        if (ovhLesson.quizChoice === o.k) {
+          ctx.strokeStyle = o.k === "C" ? "#15803d" : "#dc2626"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.ellipse(o.x + 64, 408, 74, 18, -0.03, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+
+      if (ovhLesson.inhibitorOn) {
+        const ie = 1 - Math.pow(1 - ovhLesson.inhibDropT, 3);
+        ctx.save(); ctx.translate(w / 2 + (1 - ie) * -75, 175 + (1 - ie) * -28); ctx.rotate((1 - ie) * 0.08);
+        ctx.fillStyle = "rgba(22, 163, 74, 0.24)"; ctx.fillRect(-290, -18, 580, 36);
+        ctx.strokeStyle = "#15803d"; ctx.lineWidth = 2.6; ctx.strokeRect(-290, -18, 580, 36);
+        ctx.fillStyle = "#14532d"; ctx.font = "bold 13.5px 'SF Mono', monospace"; ctx.textAlign = "center";
+        ctx.fillText("OVERLAY ACETATE #2: SHOT PEENING (COMPRESSIVE) + 7075-T73!", 0, 5);
+        ctx.restore(); ctx.textAlign = "left";
+      }
+      const maskTop = Math.round(h * ovhLesson.revealY);
+      if (maskTop < h - 18) {
+        ctx.fillStyle = "#3f382e"; ctx.fillRect(16, maskTop, w - 32, h - maskTop - 14);
+        ctx.fillStyle = "#5c5346"; ctx.fillRect(16, maskTop, w - 32, 6);
+        ctx.fillStyle = "rgba(255,244,214,0.72)"; ctx.font = "bold 14px Georgia, serif"; ctx.textAlign = "center";
+        ctx.fillText("▲ PAPER REVEAL CARD — Click 'Slide Reveal' below to uncover next step! ▲", w / 2, Math.min(h - 32, maskTop + 36));
+        ctx.textAlign = "left";
+      }
     } else if (sh.id === "pourbaix") {
       // STACKABLE CLEAR ACETATE POURBAIX SHEETS!
       const ox = 95, oy = 355, pw = 545, ph = 265;
@@ -3630,8 +3856,8 @@ window.CorrVHSTV = (function () {
     }
     ctx.restore();
 
-    // Bottom Vis-a-Vis Equation Band (only on non-uniform sheets; uniform shows live Faraday + Check above!)
-    if (sh.id !== "uniform") {
+    // Bottom Vis-a-Vis Equation Band (only on non-active sheets; active 3-step lessons show live lab + Check above!)
+    if (!ACTIVE_OVH_IDS.has(sh.id)) {
       ctx.fillStyle = "rgba(30, 58, 138, 0.10)"; ctx.fillRect(26, h - 56, w - 52, 34);
       ctx.fillStyle = "#1e3a8a"; ctx.font = "bold 14px 'SF Mono', monospace"; ctx.textAlign = "center";
       ctx.fillText(sh.eq, w / 2, h - 34);
