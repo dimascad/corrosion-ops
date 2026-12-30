@@ -127,7 +127,7 @@ window.CorrAudio = (function () {
         currentVoice.pause();
         currentVoice.currentTime = 0;
       }
-      const a = new Audio(`${BASE}/voices/${clipId}.mp3?v=20261229j`);
+      const a = new Audio(`${BASE}/voices/${clipId}.mp3?v=20261229k`);
       a.volume = speaker === "mentor" ? 0.94 : (clipId.startsWith("sherlock_") ? 0.92 : 0.84);
       a.onplay = () => { isSpeaking = true; };
       a.onended = () => { isSpeaking = false; };
