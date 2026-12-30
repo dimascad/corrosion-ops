@@ -359,43 +359,43 @@ window.CorrVHSTV = (function () {
       code: "TAPE 03", short: "3: Pourbaix",
       label: "Pourbaix Diagrams (E–pH) & Amphoteric Al",
       subHtml: "ΔG = −nFE · Lines (a) &amp; (b)",
-      mp4: `${BASE}/assets/vhs_tape03_pourbaix.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape03_pourbaix.mp4?v=20261229m`
     },
     tafel: {
       code: "TAPE 04", short: "4: Tafel & LPR",
       label: "Mixed-Potential, Tafel & Stern–Geary LPR",
       subHtml: "i<sub>corr</sub> = B / R<sub>p</sub>",
-      mp4: `${BASE}/assets/vhs_tape04_tafel_lpr.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape04_tafel_lpr.mp4?v=20261229m`
     },
     faraday: {
       code: "TAPE 05", short: "5: Faraday",
       label: "Faraday's Law: Current to mm/yr",
       subHtml: "m = (I·t·M) / (n·F)",
-      mp4: `${BASE}/assets/vhs_tape05_faraday.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape05_faraday.mp4?v=20261229m`
     },
     passivity: {
       code: "TAPE 06", short: "6: Passivity",
       label: "Active-Passive Flade Nose & Cl⁻ Breakdown",
       subHtml: "E<sub>pp</sub> &lt; E &lt; E<sub>pit</sub>",
-      mp4: `${BASE}/assets/vhs_tape06_passivity.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape06_passivity.mp4?v=20261229m`
     },
     cp_ir: {
       code: "TAPE 07", short: "7: CP & IR Drop",
       label: "Cathodic Protection (SACP/ICCP) & IR Drop",
       subHtml: "−0.85 V to −1.20 V CSE",
-      mp4: `${BASE}/assets/vhs_tape07_cp_ir.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape07_cp_ir.mp4?v=20261229m`
     },
     scc_he: {
       code: "TAPE 08", short: "8: SCC & H₂",
       label: "Stress Corrosion Cracking & Hydrogen",
       subHtml: "K<sub>I</sub> vs K<sub>ISCC</sub>",
-      mp4: `${BASE}/assets/vhs_tape08_scc_he.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape08_scc_he.mp4?v=20261229m`
     },
     pbr: {
       code: "TAPE 09", short: "9: High-T PBR",
       label: "High-Temp Oxidation & Pilling–Bedworth",
       subHtml: "1 &lt; PBR &lt; 2 · x² = k<sub>p</sub>t",
-      mp4: `${BASE}/assets/vhs_tape09_pbr_oxidation.mp4?v=20261229j`
+      mp4: `${BASE}/assets/vhs_tape09_pbr_oxidation.mp4?v=20261229m`
     }
   };
 

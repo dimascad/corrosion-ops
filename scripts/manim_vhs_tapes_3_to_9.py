@@ -93,6 +93,25 @@ class VHSTapeBase(Scene):
             self.wait(dt)
             self.cur_t = target_t
 
+    def hold_beat(self, key, show_hint=True):
+        """Hold completed visuals across the quiet teaching pause with a subtle non-overlapping cue."""
+        b = self.beats[key]
+        self.wait_to(b["speech_end"])
+        hold_dt = b["end"] - self.cur_t
+        if show_hint and hold_dt >= 2.6:
+            hint = make_pill(
+                "<b>·  Quiet hold — absorb  ·</b>",
+                12, "#CBD5E1", bg_color="#0A1628", border_color="#38BDF8",
+                pad_x=0.16, pad_y=0.07
+            ).move_to((4.95, 2.64, 0))
+            self.wait_to(self.cur_t + 0.30)
+            self.play_for([FadeIn(hint)], 0.35)
+            self.wait_to(b["end"] - 0.45)
+            self.play_for([FadeOut(hint)], 0.35)
+            self.wait_to(b["end"])
+        else:
+            self.wait_to(b["end"])
+
 
 class Tape03Pourbaix(VHSTapeBase):
     tape_key = "tape03_pourbaix"
@@ -111,7 +130,7 @@ class Tape03Pourbaix(VHSTapeBase):
         xl = MarkupText("<b>pH  (0 → 14)</b>", font_size=20, color=CYAN).move_to((0.3, -3.15, 0))
         yl = MarkupText("<b>E (V vs SHE)</b>", font_size=20, color=GOLD).move_to((-5.35, -0.3, 0)).rotate(PI / 2)
         self.play_for([FadeIn(ax), Write(xl), Write(yl)], 1.5)
-        self.wait_to(self.beats["b1"]["end"])
+        self.hold_beat("b1", show_hint=False)
 
         # Water stability lines (b) O2/H2O and (a) H+/H2
         db = DashedLine(c2p(0, 1.23), c2p(14, 1.23 - 0.059 * 14), color=GOLD, stroke_width=3.0, dash_length=0.16)
@@ -119,7 +138,7 @@ class Tape03Pourbaix(VHSTapeBase):
         lb = make_pill("<b>(b) O₂ / H₂O  (−59 mV/pH)</b>", 15, GOLD, border_color=GOLD).move_to(c2p(10.6, 1.28))
         la = make_pill("<b>(a) H⁺ / H₂</b>", 15, CYAN, border_color=CYAN).move_to(c2p(3.0, -0.42))
         self.play_for([Create(db), Create(da), FadeIn(lb, la)], 2.0)
-        self.wait_to(self.beats["b2"]["end"])
+        self.hold_beat("b2")
 
         # Iron thermodynamic regions — clean non-overlapping boxes!
         def rect_box(x0, x1, y0, y1, col, op):
@@ -136,7 +155,7 @@ class Tape03Pourbaix(VHSTapeBase):
         t_cor = MarkupText("<b>Fe²⁺ CORROSION</b>", font_size=19, color=ORANGE).move_to(c2p(3.8, 0.48))
         t_pas = MarkupText("<b>Fe PASSIVE\nFe₂O₃ / Fe₃O₄</b>", font_size=18, color=TEAL).move_to(c2p(10.8, 0.28))
         self.play_for([FadeIn(fe_imm, fe_cor, fe_pas, t_imm, t_cor, t_pas)], 2.0)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         # Amphoteric Al Trap at pH > 8.5: smoothly fade out Fe PASSIVE text so ZERO overlap occurs!
         al_trap = rect_box(8.5, 14, -0.65, 1.55, RED_HI, 0.36)
@@ -144,7 +163,7 @@ class Tape03Pourbaix(VHSTapeBase):
         t_al = make_pill("<b>AMPHOTERIC TRAP!\nAl → AlO₂⁻  (pH &gt; 8.5)</b>", 16, WHITE, bg_color="#3A0B18", border_color=RED_HI).move_to(c2p(11.25, 0.15))
         self.play_for([FadeOut(t_pas), fe_pas.animate.set_opacity(0.08), FadeIn(al_trap), FadeIn(t_al)], 1.8)
         self.play_for([Wiggle(t_al)], 1.1)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
 
 
 class Tape04TafelLPR(VHSTapeBase):
@@ -165,7 +184,7 @@ class Tape04TafelLPR(VHSTapeBase):
         xl = MarkupText("<b>Current Density i  (A/cm²)</b>", font_size=18, color=CYAN).move_to((-2.3, -2.78, 0))
         yl = MarkupText("<b>E (V vs SHE)</b>", font_size=18, color=GOLD).move_to((-6.52, -0.1, 0)).rotate(PI / 2)
         self.play_for([FadeIn(ax), Write(xl), Write(yl)], 1.5)
-        self.wait_to(self.beats["b1"]["end"])
+        self.hold_beat("b1", show_hint=False)
 
         # Anodic & Cathodic Tafel straight lines meeting cleanly at (-3.8, -0.42)
         an = Line(c2p(-6.4, -0.84), c2p(-1.6, -0.07), color=ORANGE, stroke_width=4.2)
@@ -178,7 +197,7 @@ class Tape04TafelLPR(VHSTapeBase):
         dlbl = make_pill("<b>(E<sub>corr</sub>, i<sub>corr</sub>)</b>", 16, GOLD, border_color=GOLD).move_to(c2p(-2.45, -0.42))
         self.play_for([Create(an), Create(ca), FadeIn(an_lbl, ca_lbl)], 2.0)
         self.play_for([Create(d_x), Create(d_y), FadeIn(dot, scale=1.5), FadeIn(dlbl)], 1.2)
-        self.wait_to(self.beats["b2"]["end"])
+        self.hold_beat("b2")
 
         # Right-hand ±20 mV LPR inset card (completely clear of main plot!)
         box = RoundedRectangle(
@@ -191,12 +210,12 @@ class Tape04TafelLPR(VHSTapeBase):
         slope = Line((2.75, -0.92, 0), (5.55, 0.62, 0), color=GOLD, stroke_width=4.4)
         rp_lbl = MarkupText("<b>Slope = R<sub>p</sub> = ΔE / Δi</b>", font_size=18, color=WHITE).move_to((4.15, -1.48, 0))
         self.play_for([FadeIn(box, lpr_ax_x, lpr_ax_y), Write(lpr_t), Create(slope), Write(rp_lbl)], 2.2)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         eq = make_pill("<b>Stern–Geary:   i<sub>corr</sub> = B / R<sub>p</sub>    (Higher R<sub>p</sub> → Slower Rust!)</b>", 21, GOLD, border_color=GOLD).to_edge(DOWN, buff=0.22)
         self.play_for([FadeIn(eq)], 1.4)
         self.play_for([Wiggle(eq)], 1.0)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
 
 
 class Tape05Faraday(VHSTapeBase):
@@ -217,12 +236,12 @@ class Tape05Faraday(VHSTapeBase):
             for i in range(6)
         ])
         self.play_for([FadeIn(bar, bar_lbl), FadeIn(ions)], 1.5)
-        self.wait_to(self.beats["b1"]["end"])
+        self.hold_beat("b1", show_hint=False)
 
         # Equations cleanly stacked in the UPPER HALF (y = +1.85 and y = +0.75) -> ZERO OVERLAP!
         eq1 = make_pill("<b>Faraday's Law:   m = (I · t · M) / (n · F)</b>", 26, GOLD, border_color=GOLD).move_to((0.0, 1.82, 0))
-        self.play_for([FadeIn(eq1)], 1.8)
-        self.wait_to(self.beats["b2"]["end"])
+        self.play_for([FadeIn(eq1)], 2.2)
+        self.hold_beat("b2")
 
         eq2 = make_pill("<b>CR (mm/yr) = 0.00327 · (i<sub>corr</sub> · EW) / ρ</b>", 25, CYAN, border_color=CYAN).move_to((0.0, 0.72, 0))
         # Steel wall visibly thins downward while Fe2+ ions drift upward cleanly BELOW y = -0.35!
@@ -234,12 +253,12 @@ class Tape05Faraday(VHSTapeBase):
             ions.animate.shift(UP * 0.36),
             FadeIn(caliper)
         ], 2.5)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         callout = make_pill("<b>Steel Rule of Thumb:   100 µA/cm²  ≈  1.16 mm/yr wall loss!</b>", 21, TEAL, border_color=TEAL).to_edge(DOWN, buff=0.28)
         self.play_for([FadeIn(callout)], 1.4)
         self.play_for([Wiggle(callout)], 0.9)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
 
 
 class Tape06Passivity(VHSTapeBase):
@@ -260,7 +279,7 @@ class Tape06Passivity(VHSTapeBase):
         xl = MarkupText("<b>Current Density i  (A/cm²)</b>", font_size=19, color=CYAN).move_to((0.2, -3.10, 0))
         yl = MarkupText("<b>Potential E (V vs SHE)</b>", font_size=19, color=GOLD).move_to((-5.32, -0.25, 0)).rotate(PI / 2)
         self.play_for([FadeIn(ax), Write(xl), Write(yl)], 1.5)
-        self.wait_to(self.beats["b1"]["end"])
+        self.hold_beat("b1", show_hint=False)
 
         # Smooth S-shaped active-passive anodic curve!
         es = np.linspace(-0.70, 1.12, 90)
@@ -279,7 +298,7 @@ class Tape06Passivity(VHSTapeBase):
         curve = VMobject(color=ORANGE, stroke_width=4.4).set_points_smoothly(pts)
         epp = make_pill("<b>E<sub>pp</sub> (Flade Nose)</b>", 16, GOLD, border_color=GOLD).move_to(c2p(-1.95, -0.35))
         self.play_for([Create(curve), FadeIn(epp)], 2.2)
-        self.wait_to(self.beats["b2"]["end"])
+        self.hold_beat("b2")
 
         # Dynamic green passive window between E=0.05 and E_pit (starts at 0.78, shrinks to 0.34!)
         p0, p1 = c2p(-5.95, 0.05), c2p(-1.05, 0.78)
@@ -289,7 +308,7 @@ class Tape06Passivity(VHSTapeBase):
         ).move_to((p0 + p1) / 2)
         plbl = MarkupText("<b>PASSIVE WINDOW  (1,000× Lower i<sub>pass</sub>!)</b>", font_size=19, color=TEAL).move_to(c2p(-3.2, 0.42))
         self.play_for([FadeIn(band), Write(plbl)], 1.7)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         epit = DashedLine(c2p(-6.0, 0.78), c2p(-1.0, 0.78), color=RED_HI, stroke_width=3.5)
         elbl = make_pill("<b>Cl⁻ &amp; Heat Drop E<sub>pit</sub>!</b>", 17, RED_HI, bg_color="#280914", border_color=RED_HI).move_to(c2p(-2.55, 1.00))
@@ -306,7 +325,7 @@ class Tape06Passivity(VHSTapeBase):
             band.animate.stretch_to_fit_height(new_h).move_to(new_center),
             plbl.animate.scale(0.84).move_to(c2p(-3.1, 0.20))
         ], 2.0)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
 
 
 class Tape07CPIR(VHSTapeBase):
@@ -323,7 +342,7 @@ class Tape07CPIR(VHSTapeBase):
         rlbl = MarkupText("<b>ICCP DC</b>", font_size=17, color=BG).move_to(rect)
         lead = Line((-3.6, 1.88, 0), (-3.6, 1.64, 0), color=GOLD, stroke_width=3.5)
         self.play_for([FadeIn(pipe, plbl, rect, rlbl, lead)], 1.5)
-        self.wait_to(self.beats["b1"]["end"])
+        self.hold_beat("b1", show_hint=False)
 
         # True bottom-left L-axes below pipe!
         ax, c2p = make_l_axes(
@@ -337,20 +356,20 @@ class Tape07CPIR(VHSTapeBase):
         safe = DashedLine(c2p(0, -0.85), c2p(120, -0.85), color=TEAL, stroke_width=3.0)
         slbl = make_pill("<b>−0.85 V CSE Safe Target</b>", 15, TEAL, border_color=TEAL).move_to(c2p(26, -0.70))
         self.play_for([FadeIn(ax), Write(yl), Create(safe), FadeIn(slbl)], 2.0)
-        self.wait_to(self.beats["b2"]["end"])
+        self.hold_beat("b2")
 
         # IR-drop attenuation curve along 120 km pipe
         xs = np.linspace(0, 120, 60)
         atten = VMobject(color=CYAN, stroke_width=4.4).set_points_smoothly([c2p(x, -0.68 - 0.44 * np.exp(-x / 62.0)) for x in xs])
         albl = make_pill("<b>IR-Drop Attenuation Along Pipe</b>", 15, CYAN, border_color=CYAN).move_to(c2p(84, -1.02))
         self.play_for([Create(atten), FadeIn(albl)], 2.1)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         h2 = DashedLine(c2p(0, -1.20), c2p(120, -1.20), color=RED_HI, stroke_width=3.2)
         hlbl = make_pill("<b>&lt; −1.20 V: H₂ Blistering &amp; Overprotection!</b>", 15, RED_HI, bg_color="#280914", border_color=RED_HI).move_to(c2p(62, -1.32))
         self.play_for([Create(h2), FadeIn(hlbl)], 1.4)
         self.play_for([Wiggle(hlbl)], 0.9)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
 
 
 class Tape08SCCHE(VHSTapeBase):
@@ -360,7 +379,23 @@ class Tape08SCCHE(VHSTapeBase):
 
     def construct(self):
         self.init_tape()
-        # Left: SCC Triad with generous margins
+        # Beat 1 Hook: Stressed metal strut snapping with almost zero visible rust!
+        strut = Rectangle(width=6.6, height=1.15, fill_color="#64748B", fill_opacity=0.92, stroke_color="#E2E8F0", stroke_width=2.4).move_to((0.0, 0.1, 0))
+        s_lbl = MarkupText("<b>7075-T6 WING SPAR / LANDING GEAR STRUT</b>", font_size=17, color="#F8FAFC").move_to((0.0, 0.1, 0))
+        arr_l = Arrow((-4.7, 0.1, 0), (-3.45, 0.1, 0), buff=0, color=GOLD, stroke_width=5)
+        arr_r = Arrow((4.7, 0.1, 0), (3.45, 0.1, 0), buff=0, color=GOLD, stroke_width=5)
+        arr_l.rotate(PI)
+        arr_r.rotate(PI)
+        crack = VMobject(color=RED_HI, stroke_width=4.2).set_points_as_corners([
+            (0.0, 0.68, 0), (-0.12, 0.35, 0), (0.14, 0.05, 0), (-0.08, -0.25, 0), (0.06, -0.52, 0)
+        ])
+        hook_pill = make_pill("<b>Gleaming Surface · Sudden Brittle Fracture!</b>", 18, RED_HI, bg_color="#280914", border_color=RED_HI).move_to((0.0, -1.25, 0))
+        self.play_for([FadeIn(strut, s_lbl), Create(arr_l), Create(arr_r)], 1.4)
+        self.play_for([Create(crack), FadeIn(hook_pill)], 1.3)
+        self.hold_beat("b1", show_hint=False)
+
+        # Beat 2: Clear hook smoothly and draw SCC Triad on the left
+        self.play_for([FadeOut(strut, s_lbl, arr_l, arr_r, crack, hook_pill)], 0.7)
         tri = Polygon(
             [-3.5, 1.35, 0], [-5.45, -1.35, 0], [-1.55, -1.35, 0],
             color=RED_HI, stroke_width=4, fill_color=RED_HI, fill_opacity=0.18
@@ -370,7 +405,7 @@ class Tape08SCCHE(VHSTapeBase):
         n2 = MarkupText("<b>Susceptible Alloy</b>", font_size=17, color=ORANGE).next_to(tri.get_vertices()[1], DOWN, buff=0.18)
         n3 = MarkupText("<b>Cl⁻ / H₂S Ion</b>", font_size=17, color=CYAN).next_to(tri.get_vertices()[2], DOWN, buff=0.18)
         self.play_for([Create(tri), FadeIn(t_mid, n1, n2, n3)], 2.0)
-        self.wait_to(self.beats["b2"]["end"])
+        self.hold_beat("b2")
 
         # Right: True bottom-left L-axes for 3-Stage da/dt vs K_I!
         sup_y = {-10: "10⁻¹⁰", -8: "10⁻⁸", -6: "10⁻⁶", -4: "10⁻⁴"}
@@ -389,12 +424,12 @@ class Tape08SCCHE(VHSTapeBase):
         klbl = make_pill("<b>K<sub>ISCC</sub></b>", 15, GOLD, border_color=GOLD).move_to(c2p(7.5, -5.2))
         s2_lbl = MarkupText("<b>Stage II Plateau</b>", font_size=14, color=CYAN).move_to(c2p(27, -5.45))
         self.play_for([FadeIn(ax), Write(xl), Write(yl), Create(crv), Create(kth), FadeIn(klbl, s2_lbl)], 2.5)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         fix = make_pill("<b>Break Any 1 Leg:  7075-T73  ·  Shot Peening  ·  190 °C H₂ Bake-Out!</b>", 20, TEAL, border_color=TEAL).to_edge(DOWN, buff=0.24)
         self.play_for([FadeIn(fix)], 1.3)
         self.play_for([Wiggle(fix)], 0.9)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
 
 
 class Tape09PBROxidation(VHSTapeBase):
@@ -406,7 +441,7 @@ class Tape09PBROxidation(VHSTapeBase):
         self.init_tape()
         eq_pbr = make_pill("<b>PBR  =  V<sub>oxide</sub> / V<sub>metal</sub></b>", 27, GOLD, border_color=GOLD).move_to((0.0, 2.02, 0))
         self.play_for([FadeIn(eq_pbr)], 1.6)
-        self.wait_to(self.beats["b1"]["end"])
+        self.hold_beat("b1", show_hint=False)
 
         def make_card(cx, col, fill_c, title, eq_s):
             box = RoundedRectangle(width=3.85, height=3.65, corner_radius=0.16, stroke_color=col, stroke_width=3, fill_color=fill_c, fill_opacity=0.92).move_to((cx, -0.58, 0))
@@ -423,7 +458,7 @@ class Tape09PBROxidation(VHSTapeBase):
         ])
         o2_1 = VGroup(*[Arrow((-4.87 + i * 1.15, -0.05, 0), (-4.87 + i * 1.15, -0.88, 0), buff=0, color=RED_HI, stroke_width=3) for i in range(2)])
         self.play_for([FadeIn(b1, h1, f1, m1), FadeIn(islands), Create(o2_1)], 1.8)
-        self.wait_to(self.beats["b2"]["end"])
+        self.hold_beat("b2")
 
         # Card 3: PBR > 2 (Buckled spalling Nb2O5 flakes lifting off!)
         b3, h3, f3, m3 = make_card(4.3, PURPLE, "#1D0E1D", "<b>PBR &gt; 2  ·  Nb₂O₅ (2.68)</b>", "<b>SPALLING FLAKES!</b>")
@@ -434,7 +469,7 @@ class Tape09PBROxidation(VHSTapeBase):
         )
         self.play_for([FadeIn(b3, h3, f3, m3), FadeIn(flakes)], 1.4)
         self.play_for([flakes.animate.shift(UP * 0.24)], 0.7)
-        self.wait_to(self.beats["b3"]["end"])
+        self.hold_beat("b3")
 
         # Card 2: 1 < PBR < 2 (Dense protective α-Al2O3 film thickening parabolically!)
         b2, h2, f2, m2 = make_card(0.0, TEAL, "#071F1A", "<b>1 &lt; PBR &lt; 2  ·  α-Al₂O₃ (1.28)</b>", "<b>PARABOLIC: x² = k<sub>p</sub>t</b>")
@@ -442,4 +477,4 @@ class Tape09PBROxidation(VHSTapeBase):
         o2_2 = Arrow((0.0, 0.12, 0), (0.0, -0.45, 0), buff=0, color=CYAN, stroke_width=3.2)
         self.play_for([FadeIn(b2, h2, f2, m2, film), Create(o2_2)], 1.3)
         self.play_for([film.animate.stretch_to_fit_height(0.46).move_to((0.0, -0.66, 0)), Wiggle(b2)], 1.1)
-        self.wait_to(self.total_t)
+        self.hold_beat("b4")
