@@ -62,6 +62,18 @@ window.CorrVHSTV = (function () {
   let ovhLast = null;
   const ovhPb = { water: true, fe: true, al: false };
 
+  // ── PIXEL-EXACT NATIVE 3/4 SEATED PATCHES (184.5 KB TOTAL WEBP — ZERO MASKS, ZERO FLOATING SHOES!) ──
+  const NATIVE_SEAT_BOXES = {
+    easley:   { z: 4, file: "easley_seated.webp",   left: 12.426, top: 42.063, width: 6.176,  height: 14.021 },
+    pourbaix: { z: 4, file: "pourbaix_seated.webp", left: 22.098, top: 42.989, width: 10.491, height: 43.783 },
+    anthony:  { z: 6, file: "anthony_seated.webp",  left: 14.211, top: 44.841, width: 12.574, height: 49.339 },
+    franklin: { z: 8, file: "franklin_seated.webp", left: 0.0,    top: 48.148, width: 17.783, height: 51.852 },
+    blodgett: { z: 4, file: "blodgett_seated.webp", left: 80.432, top: 41.402, width: 8.259,  height: 18.122 },
+    sato:     { z: 4, file: "sato_seated.webp",     left: 67.188, top: 42.857, width: 10.342, height: 44.18  },
+    fontana:  { z: 6, file: "fontana_seated.webp",  left: 72.991, top: 44.18,  width: 11.235, height: 50.661 },
+    hawkins:  { z: 8, file: "hawkins_seated.webp",  left: 82.068, top: 46.296, width: 17.932, height: 53.704 }
+  };
+
   // ── FULL 8-PERSON 2.5D MULTI-ANGLE CLASSROOM CAST ──
   // 4-Tier Depth-Sorted Real Wooden Chair Occlusion (z=4/5, 6/7, 8/9) + Strict Open-Aisle Zero-Float Physics!
   // Roles:
@@ -72,7 +84,7 @@ window.CorrVHSTV = (function () {
     {
       id: "anthony", name: "Anthony DiMascio", meta: "OSU MSE · Classroom Host",
       side: "left", seatZ: 6, clearX: 26.8,
-      seatX: 18.5, seatB: 10.5, seatH: 39.0,
+      seatX: 18.7, seatB: 6.3, seatH: 42.8,
       floorRowB: 11.8, exitX: 35.0, aisleX: 35.0,
       actionSpot: { x: 35.2, b: 11.8 },
       presentSpot: { x: 35.2, b: 11.8 },
@@ -88,7 +100,7 @@ window.CorrVHSTV = (function () {
     {
       id: "fontana", name: "Dr. Mars G. Fontana", meta: "OSU Fontana Center (1910–1988)",
       side: "right", seatZ: 6, clearX: 73.2,
-      seatX: 81.3, seatB: 10.5, seatH: 39.0,
+      seatX: 81.3, seatB: 6.3, seatH: 42.8,
       floorRowB: 12.0, exitX: 65.0, aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -104,7 +116,7 @@ window.CorrVHSTV = (function () {
     {
       id: "pourbaix", name: "Dr. Marcel Pourbaix", meta: "Brussels · E–pH Diagrams (1904–1998)",
       side: "left", seatZ: 4, clearX: 30.8,
-      seatX: 25.5, seatB: 19.0, seatH: 34.0,
+      seatX: 25.5, seatB: 15.6, seatH: 36.2,
       floorRowB: 19.2, exitX: 37.5, aisleX: 43.5,
       actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge (39.8%) -> ZERO floating!
@@ -120,7 +132,7 @@ window.CorrVHSTV = (function () {
     {
       id: "sato", name: "Dr. Norio Sato", meta: "Hokkaido Univ. · Passive Films (1927–2023)",
       side: "right", seatZ: 4, clearX: 69.2,
-      seatX: 74.4, seatB: 19.0, seatH: 34.0,
+      seatX: 74.5, seatB: 15.6, seatH: 36.2,
       floorRowB: 19.2, exitX: 62.5, aisleX: 57.5,
       actionSpot: { x: 52.5, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 58.0, b: 34.0 },  // 5.5% CLEAR of right back desks -> ZERO floating!
@@ -136,7 +148,7 @@ window.CorrVHSTV = (function () {
     {
       id: "franklin", name: "Dr. Ursula Franklin", meta: "Univ. of Toronto · Metallurgist (1921–2016)",
       side: "left", seatZ: 8, clearX: 13.8,
-      seatX: 6.6, seatB: -0.4, seatH: 39.2,
+      seatX: 6.75, seatB: -8.4, seatH: 51.5,
       floorRowB: 3.5, exitX: 35.0, aisleX: 43.5,
       actionSpot: { x: 48.2, b: 34.8 },   // 100% open floor tiles in front of chalkboard!
       presentSpot: { x: 43.8, b: 34.0 },  // 4% PAST Teacher's Desk edge -> ZERO floating!
@@ -152,7 +164,7 @@ window.CorrVHSTV = (function () {
     {
       id: "easley", name: "Dr. Annie Easley", meta: "NASA Glenn, Cleveland OH (1933–2011)",
       side: "left", seatZ: 4, clearX: 30.8,
-      seatX: 7.2, seatB: 19.0, seatH: 34.0,
+      seatX: 7.1, seatB: 15.6, seatH: 36.2,
       floorRowB: 19.2, exitX: 37.5, aisleX: 55.0,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -168,7 +180,7 @@ window.CorrVHSTV = (function () {
     {
       id: "blodgett", name: "Dr. Katharine Burr Blodgett", meta: "GE Research · Thin Films (1898–1979)",
       side: "right", seatZ: 4, clearX: 69.2,
-      seatX: 92.8, seatB: 19.0, seatH: 34.0,
+      seatX: 92.9, seatB: 15.6, seatH: 36.2,
       floorRowB: 19.2, exitX: 62.5, aisleX: 63.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -184,7 +196,7 @@ window.CorrVHSTV = (function () {
     {
       id: "hawkins", name: "Dr. Walter Lincoln Hawkins", meta: "Bell Labs · Degradation Protection (1911–1992)",
       side: "right", seatZ: 8, clearX: 86.2,
-      seatX: 93.4, seatB: -0.4, seatH: 39.2,
+      seatX: 93.25, seatB: -8.4, seatH: 51.5,
       floorRowB: 3.5, exitX: 65.0, aisleX: 64.5,
       actionSpot: { x: 71.8, b: 18.6 },
       presentSpot: { x: 72.4, b: 19.8 },
@@ -619,15 +631,54 @@ window.CorrVHSTV = (function () {
         z-index: 2; pointer-events: none;
       }
       .chair-fg-mask {
-        position: absolute; inset: 0; width: 100%; height: 100%;
+        position: absolute;
         z-index: 7; pointer-events: none; user-select: none;
       }
+      /* Smooth Classroom Load-Hiding Curtain (prevents black/gray flash on iOS & desktop!) */
+      .classroom-load-curtain {
+        position: fixed; inset: 0; z-index: 95;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        background: radial-gradient(circle at 50% 42%, #1d352a 0%, #0b1614 78%);
+        color: #f8fafc; pointer-events: auto; padding: 24px; text-align: center;
+        transition: opacity 0.34s cubic-bezier(.22,.61,.36,1), visibility 0.34s ease;
+      }
+      .classroom-load-curtain.ready { opacity: 0; visibility: hidden; pointer-events: none; }
+      .clc-title { font-family: Georgia, serif; font-size: clamp(20px, 3vw, 28px); font-weight: 700; color: #fde68a; letter-spacing: 0.04em; }
+      .clc-sub { font-size: 13px; color: #cbd5e1; letter-spacing: 0.06em; }
+      .clc-bar { width: min(260px, 68vw); height: 6px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; }
+      .clc-fill { height: 100%; width: 14%; border-radius: 99px; background: linear-gradient(90deg, #38d6ff, #ffd166, #2ee8a5); transition: width 0.22s ease; }
       #room-light-cv {
         position: absolute; inset: 0; width: 100%; height: 100%;
         z-index: 15; pointer-events: none;
       }
 
-      /* ── LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (REAL SEATED BACK -> HOVER GLANCE -> WALK -> ACTION!) ── */
+      /* ── NATIVE 3/4 SEATED SCIENTIST PATCHES (SEAMLESS EMPTY-CHAIR SWAP ON STAND-UP!) ── */
+      .native-seat {
+        position: absolute; cursor: pointer; pointer-events: auto; user-select: none;
+        transition: opacity 0.20s ease, filter 0.18s ease;
+      }
+      .native-seat img {
+        display: block; width: 100%; height: 100%; pointer-events: none;
+      }
+      .native-seat:hover {
+        filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)) brightness(1.06);
+      }
+      .native-seat.vacated {
+        opacity: 0; pointer-events: none;
+      }
+      .native-seat .seat-tag {
+        position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
+        background: rgba(11, 18, 34, 0.94); color: #ffd166;
+        border: 1.5px solid #ffaa33; border-radius: 99px;
+        padding: 3px 10px; font-size: 10.5px; font-weight: 800; white-space: nowrap;
+        opacity: 0; pointer-events: none; transition: opacity 0.16s ease;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.6); z-index: 25;
+      }
+      .native-seat:hover .seat-tag { opacity: 1; }
+      .native-seat.edge-left .seat-tag { left: 4px; transform: none; }
+      .native-seat.edge-right .seat-tag { left: auto; right: 4px; transform: none; }
+
+      /* ── LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (WALK -> ACTION -> PRESENT IN OPEN AISLE!) ── */
       .class-actor {
         position: absolute;
         transform-origin: 50% 100%;
@@ -635,8 +686,9 @@ window.CorrVHSTV = (function () {
         cursor: pointer;
         user-select: none;
         will-change: left, bottom, transform;
-        transition: filter 0.18s;
+        transition: filter 0.18s, opacity 0.20s ease;
       }
+      .class-actor.is-seated { opacity: 0; pointer-events: none; }
       .class-actor:hover { filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)); }
       .class-actor img {
         display: block; height: 100%; width: auto;
@@ -935,14 +987,16 @@ window.CorrVHSTV = (function () {
       /* FLOATING TOP & BOTTOM CONTROLS — READABLE & CLEAN */
       .vhs-hud-top {
         position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
-        display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+        flex-wrap: nowrap; box-sizing: border-box;
         pointer-events: none;
       }
-      .vhs-hud-top > * { pointer-events: auto; }
+      .vhs-hud-top > * { pointer-events: auto; box-sizing: border-box; }
       .vhs-badge {
         background: rgba(15, 22, 38, 0.92);
         border: 2px solid #ffaa33; border-left: 7px solid #ee7733;
         border-radius: 14px; padding: 9px 16px; color: #fff;
+        max-width: 44%;
         backdrop-filter: blur(8px); box-shadow: 0 10px 26px rgba(0,0,0,0.52);
       }
       .vhs-badge strong { display: block; font-size: 15px; color: #ffd166; letter-spacing: 0.02em; }
@@ -950,14 +1004,25 @@ window.CorrVHSTV = (function () {
 
       .vhs-dock {
         position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
-        z-index: 20;
+        z-index: 20; box-sizing: border-box;
         background: rgba(12, 19, 36, 0.95);
         border: 2px solid rgba(255, 170, 51, 0.78);
         border-radius: 18px; padding: 9px 15px;
         display: flex; flex-direction: column; gap: 8px;
-        width: min(1020px, 96vw);
+        width: min(1020px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
         backdrop-filter: blur(10px);
         box-shadow: 0 18px 46px rgba(0,0,0,0.72);
+      }
+      @media (max-width: 960px) {
+        .vhs-hud-top { flex-wrap: wrap; top: 8px; left: 8px; right: 8px; gap: 6px; width: auto; }
+        .vhs-badge { padding: 6px 10px; border-left-width: 5px; width: 100%; max-width: 100%; }
+        .vhs-badge strong { font-size: 13px; }
+        .vhs-badge span { font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .vhs-hud-top > div:last-child { width: 100%; justify-content: flex-start !important; gap: 5px !important; }
+        .vhs-hud-top .v-btn { font-size: 11px; padding: 5px 9px; }
+        .vhs-dock { bottom: 6px; left: 8px; right: 8px; transform: none; width: auto; max-width: none; padding: 7px 9px; gap: 6px; border-radius: 14px; }
+        .vhs-dock-row { justify-content: flex-start !important; gap: 4px !important; }
+        .vhs-dock .v-btn { font-size: 10.5px; padding: 5px 7px; }
       }
       .vhs-dock-row {
         display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -1088,15 +1153,23 @@ window.CorrVHSTV = (function () {
     const el = document.createElement("div");
     el.id = "vhs-stage";
     el.className = "vhs-stage";
+    const isMobileGPU = (window.innerWidth < 900) || /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const cvW = isMobileGPU ? 672 : 1344;
+    const cvH = isMobileGPU ? 378 : 756;
     el.innerHTML = `
+      <div class="classroom-load-curtain" id="classroom-load-curtain">
+        <div class="clc-title">Stepping Into the Corrosion Lab…</div>
+        <div class="clc-bar"><div class="clc-fill" id="clc-fill"></div></div>
+        <div class="clc-sub" id="clc-sub">Setting up the chalkboard, desks &amp; AV cart</div>
+      </div>
       <div class="vhs-camera" id="vhs-camera">
-        <img class="classroom-bg" src="${BASE}/assets/classroom_90s_bg.jpg" alt="Sunlit Science Classroom" />
-        <canvas id="dust-cv" width="1280" height="720"></canvas>
+        <img class="classroom-bg" id="classroom-bg-img" decoding="async" fetchpriority="high" src="${BASE}/assets/classroom_90s_bg.webp?v=20261230a" alt="Sunlit Science Classroom" />
+        <canvas id="dust-cv" width="${isMobileGPU ? 640 : 1280}" height="${isMobileGPU ? 360 : 720}"></canvas>
 
         <!-- PIXEL-LOCKED 16:9 FRAME: PROPS + SHADES + CHAIR MASKS + 2.5D ACTORS + ROOM LIGHTING! -->
         <div class="prop-layer" id="prop-layer">
           <!-- LEFT-WALL PERSPECTIVE PULL-DOWN ROLLER SHADES -->
-          <canvas id="window-shades-cv" width="1344" height="756"></canvas>
+          <canvas id="window-shades-cv" width="${cvW}" height="${cvH}"></canvas>
 
           <div class="c-hotspot" style="left:47.42%;top:10.78%;width:5.10%;height:9.08%;border-radius:50%;" onclick="CorrVHSTV._clickClock()">
             <canvas id="wall-clock-cv" width="140" height="140"></canvas>
@@ -1134,22 +1207,14 @@ window.CorrVHSTV = (function () {
           <!-- ROLLING 3M OVERHEAD TRANSPARENCY PROJECTOR CART (FLOOR-LOCKED!) -->
           <div class="ovh-cart" id="ovh-cart" onclick="CorrVHSTV.toggleOvhZoom()" title="Click to Zoom Into Projected Transparency">
             <div class="cart-floor-shadow"></div>
-            <img src="${BASE}/assets/overhead_projector.png" alt="Rolling 3M Overhead Transparency Projector Cart" />
+            <img decoding="async" src="${BASE}/assets/overhead_projector.webp?v=20261230a" alt="Rolling 3M Overhead Transparency Projector Cart" />
           </div>
 
-          <!-- LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (SEATED BEHIND REAL WOODEN CHAIR BACKS!) -->
+          <!-- LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS + NATIVE 3/4 SEATED PATCHES! -->
           <div id="class-cast-layer"></div>
 
-          <!-- PIXEL-EXACT 4-TIER HOLLOW WOODEN CHAIR BACKRESTS & STEEL FRAMES (SHOWS REAL HIPS ON SEATS & FEET UNDER DESKS!) -->
-          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_left_fg.png?v=3" alt="" />
-          <img class="chair-fg-mask" style="z-index:5;" src="${BASE}/assets/classroom_masks/row3_right_fg.png?v=3" alt="" />
-          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/left_chair_fg.png?v=3" alt="" />
-          <img class="chair-fg-mask" style="z-index:7;" src="${BASE}/assets/classroom_masks/right_chair_fg.png?v=3" alt="" />
-          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_left_fg.png?v=3" alt="" />
-          <img class="chair-fg-mask" style="z-index:9;" src="${BASE}/assets/classroom_masks/row1_right_fg.png?v=3" alt="" />
-
           <!-- DYNAMIC CLASSROOM LIGHTING / DARKENED PROJECTOR TWILIGHT + GLOWING BEAM DUST MOTES -->
-          <canvas id="room-light-cv" width="1344" height="756"></canvas>
+          <canvas id="room-light-cv" width="${cvW}" height="${cvH}"></canvas>
 
           <!-- IN-ROOM COMIC SPEECH BUBBLE OVER THE PRESENTER AT THE FRONT! -->
           <div class="inroom-speech" id="inroom-speech">
@@ -1199,7 +1264,7 @@ window.CorrVHSTV = (function () {
               <div class="crt-osd" id="crt-osd">▶ PLAY  SP  TAPE 01</div>
               <div class="crt-glass-fx"></div>
             </div>
-            <img class="cart-art" src="${BASE}/assets/av_cart_crt.png" alt="Classroom AV Cart and CRT TV" />
+            <img class="cart-art" decoding="async" src="${BASE}/assets/av_cart_crt.webp?v=20261230a" alt="Classroom AV Cart and CRT TV" />
             <div class="cart-push-zone" onclick="CorrVHSTV.togglePark()" title="Click AV cart to push back or pull forward">
               <span class="cart-push-tip" id="cart-push-tip">↕ Click Cart to Push Back</span>
             </div>
@@ -1714,8 +1779,48 @@ window.CorrVHSTV = (function () {
     rafId = requestAnimationFrame(loop);
   }
 
+  let classroomAssetsReady = false;
+  function ensureClassroomReady() {
+    const curtain = document.getElementById("classroom-load-curtain");
+    const fill = document.getElementById("clc-fill");
+    if (!curtain) return Promise.resolve();
+    if (classroomAssetsReady) {
+      curtain.classList.add("ready");
+      return Promise.resolve();
+    }
+    curtain.classList.remove("ready");
+    const imgs = Array.from(document.querySelectorAll("#vhs-stage .classroom-bg, #class-cast-layer .native-seat img, #vhs-stage .cart-art"));
+    let done = 0;
+    const total = Math.max(1, imgs.length);
+    const tick = () => {
+      done++;
+      if (fill) fill.style.width = `${Math.min(100, Math.round(14 + 86 * (done / total)))}%`;
+    };
+    const waits = imgs.map(im => {
+      if (im.complete && im.naturalWidth > 0) { tick(); return Promise.resolve(); }
+      return new Promise(res => {
+        const fin = () => { tick(); res(); };
+        if (typeof im.decode === "function") im.decode().then(fin).catch(fin);
+        else { im.addEventListener("load", fin, { once: true }); im.addEventListener("error", fin, { once: true }); }
+      });
+    });
+    // Safety timeout (max 1.8s) so curtain never blocks on a flaky mobile cell connection
+    return Promise.race([
+      Promise.all(waits),
+      new Promise(res => setTimeout(res, 1800))
+    ]).then(() => {
+      classroomAssetsReady = true;
+      if (fill) fill.style.width = "100%";
+      requestAnimationFrame(() => {
+        curtain.classList.add("ready");
+        setTimeout(() => { curtain.style.display = "none"; }, 380);
+      });
+    });
+  }
+
   function openTV(initialTape = "area") {
     mount();
+    initClassroomActors();
     syncPropLayerRect();
     drawGlobe3D();
     tape = TAPES[initialTape] ? initialTape : "area";
@@ -1727,7 +1832,6 @@ window.CorrVHSTV = (function () {
 
     depthZ = 0.0;
     lastFrameMs = performance.now();
-    startRollTo(1.0, 750, 2100);
 
     document.getElementById("vhs-camera").classList.remove("zoomed");
     syncZoomBtnUI();
@@ -1743,7 +1847,11 @@ window.CorrVHSTV = (function () {
     updateTapeButtons();
 
     if (insertTimer) clearTimeout(insertTimer);
-    insertTimer = setTimeout(() => { if (open && !cartParked) triggerTapeInsertAnimation(tape); }, 2950);
+    ensureClassroomReady().then(() => {
+      if (!open) return;
+      startRollTo(1.0, 450, 2000);
+      insertTimer = setTimeout(() => { if (open && !cartParked) triggerTapeInsertAnimation(tape); }, 2600);
+    });
 
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
@@ -2658,8 +2766,19 @@ window.CorrVHSTV = (function () {
     }
   }
 
+  const preloadedActors = new Set();
   function spriteUrl(actor, key) {
-    return `${BASE}/assets/sprites/v2/${actor.sprites[key]}?v=4`;
+    const webpFn = actor.sprites[key].replace(/\.png$/i, ".webp");
+    return `${BASE}/assets/sprites/v2/${webpFn}?v=20261230a`;
+  }
+  function preloadActorWalkPoses(actor) {
+    if (!actor || preloadedActors.has(actor.id)) return;
+    preloadedActors.add(actor.id);
+    Object.keys(actor.sprites).forEach(k => {
+      if (k === "seated_back") return;
+      const pre = new Image();
+      pre.src = spriteUrl(actor, k);
+    });
   }
 
   function initClassroomActors() {
@@ -2667,20 +2786,14 @@ window.CorrVHSTV = (function () {
     if (!layer || actorsMounted) return;
     actorsMounted = true;
     layer.innerHTML = "";
-    // Preload ALL 14 multi-angle turnaround sprites so pose transitions never blink!
-    CLASS_ACTORS.forEach(a => {
-      Object.values(a.sprites).forEach(fn => {
-        const pre = new Image();
-        pre.src = `${BASE}/assets/sprites/v2/${fn}?v=4`;
-      });
-    });
+    // ZERO 64-file preload stampede! Only the 8 visible seated_back WebPs load on room entry (~282 KB total!).
 
     CLASS_ACTORS.forEach((a, idx) => {
       actorState[a.id] = {
         mode: "seated",   // "seated" | "walk_to_action" | "acting" | "walk_to_present" | "presenting" | "walk_to_seat"
-        x: a.seatX, b: a.seatB, h: a.seatH,
+        x: a.exitX, b: a.floorRowB, h: perspectiveHeight(a.floorRowB),
         hovered: false,
-        poseKey: "seated_back",
+        poseKey: "walk_away_1",
         flipX: false,
         waypoints: [],
         wpIdx: 0,
@@ -2688,24 +2801,44 @@ window.CorrVHSTV = (function () {
         actionTimer: 0,
         pendingSpeech: null
       };
+
+      // 1. Seamless Native 3/4 Seated Patch (swaps cleanly to empty chair when actor stands up!)
+      const nb = NATIVE_SEAT_BOXES[a.id];
+      if (nb) {
+        const seatEl = document.createElement("div");
+        seatEl.className = "native-seat" + (nb.left < 5 ? " edge-left" : "") + (nb.left + nb.width > 95 ? " edge-right" : "");
+        seatEl.id = `seat-${a.id}`;
+        seatEl.style.left = `${nb.left}%`;
+        seatEl.style.top = `${nb.top}%`;
+        seatEl.style.width = `${nb.width}%`;
+        seatEl.style.height = `${nb.height}%`;
+        seatEl.style.zIndex = String(nb.z);
+        seatEl.onclick = (e) => { e.stopPropagation(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
+        seatEl.onmouseenter = () => {
+          actorState[a.id].hovered = true;
+          preloadActorWalkPoses(a);
+          if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
+        };
+        seatEl.onmouseleave = () => { actorState[a.id].hovered = false; };
+        seatEl.innerHTML = `
+          <div class="seat-tag">${a.hoverTip}</div>
+          <img decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261230c" alt="${a.name}" />
+        `;
+        layer.appendChild(seatEl);
+      }
+
+      // 2. Open-Aisle Walking / Chalkboard / Overhead Presenting Sprite (hidden until called!)
       const el = document.createElement("div");
       el.className = "class-actor is-seated";
       el.id = `actor-${a.id}`;
-      el.onclick = (e) => { e.stopPropagation(); CorrVHSTV.callActor(a.id); };
-      el.onmouseenter = () => {
-        actorState[a.id].hovered = true;
-        if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
-      };
-      el.onmouseleave = () => { actorState[a.id].hovered = false; };
+      el.onclick = (e) => { e.stopPropagation(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
       el.innerHTML = `
         <div class="actor-shadow"></div>
-        <div class="actor-tag">${a.hoverTip}</div>
-        <img src="${spriteUrl(a, "seated_back")}" alt="${a.name}" />
+        <div class="actor-tag">${a.name}</div>
+        <img decoding="async" alt="${a.name}" />
       `;
       layer.appendChild(el);
     });
-    // Start cleanly with BOTH Anthony & Fontana SEATED in their wooden chairs facing the board!
-    // User can hover over either seat to see them turn & grin back, then click to send them up!
   }
 
   function sendActorToSeat(id) {
@@ -2714,10 +2847,9 @@ window.CorrVHSTV = (function () {
     if (!a || !st || st.mode === "seated" || st.mode === "walk_to_seat") return;
     st.mode = "walk_to_seat";
     st.pendingSpeech = null;
-    // Stay strictly on the real floor plane (floorRowB) all the way back behind the front desk before sitting!
+    // Walk back down the open sunlit aisle directly beside their chair row, then smoothly sit back in!
     st.waypoints = [
-      { x: a.exitX, b: a.floorRowB, walkDir: "toward" },
-      { x: a.seatX, b: a.floorRowB, walkDir: "seat" }
+      { x: a.exitX, b: a.floorRowB, walkDir: "toward" }
     ];
     st.wpIdx = 0;
   }
@@ -2755,13 +2887,13 @@ window.CorrVHSTV = (function () {
       showInRoomSpeech(name, meta, quote, actionsHtml);
       return;
     }
-    // Stand up IN PLACE on the real Row-2 floor plane (strictly BEHIND front desk z=6!)
-    // then step horizontally out into the open sunlit aisle -> walk up aisle to Action Spot!
+    // Vacate native seat patch (cleanly reveals empty chair!) and step out directly into open sunlit aisle!
+    preloadActorWalkPoses(a);
+    st.x = a.exitX;
     st.b = a.floorRowB;
     st.h = perspectiveHeight(a.floorRowB);
     st.mode = "walk_to_action";
     st.waypoints = [
-      { x: a.exitX,        b: a.floorRowB,    walkDir: "away" },
       { x: a.aisleX,       b: a.actionSpot.b, walkDir: "away" },
       { x: a.actionSpot.x, b: a.actionSpot.b, walkDir: "away" }
     ];
@@ -2874,37 +3006,34 @@ window.CorrVHSTV = (function () {
       }
 
       const isSeated = st.mode === "seated";
+      const seatEl = document.getElementById(`seat-${a.id}`);
+      if (seatEl) seatEl.classList.toggle("vacated", !isSeated);
       el.classList.toggle("is-seated", isSeated);
       el.classList.toggle("is-acting", st.mode === "acting");
       el.classList.toggle("is-presenting", st.mode === "presenting");
-      el.classList.toggle("edge-left", isSeated && a.seatX < 15);
-      el.classList.toggle("edge-right", isSeated && a.seatX > 85);
+      if (isSeated) return;
+
       el.style.left = `${st.x.toFixed(2)}%`;
       el.style.bottom = `${st.b.toFixed(2)}%`;
       el.style.height = `${st.h.toFixed(2)}%`;
-
-      // True 4-Tier 3D Depth Sorting (ZERO floating in front of ANY desk row or Teacher's Desk!):
-      // While seated OR while stepping horizontally inside their desk row (left x < clearX or right x > clearX),
-      // actor keeps their row's seatZ (4, 6, or 8) — strictly BEHIND their row's sliced wooden desk/chair mask (5, 7, or 9)!
-      // Once cleared past the desk edge onto open sunlit linoleum tiles, z shifts seamlessly to open-aisle depth (10..14)!
-      const behindOwnDesk = (a.side === "left" && st.x < a.clearX) || (a.side === "right" && st.x > a.clearX);
-      const z = (isSeated || behindOwnDesk) ? a.seatZ : Math.max(10, Math.min(14, Math.round(14 - (st.b - 4) * 0.12)));
+      const z = Math.max(10, Math.min(14, Math.round(14 - (st.b - 4) * 0.12)));
       el.style.zIndex = String(z);
       const shEl = el.querySelector(".actor-shadow");
-      if (shEl) shEl.style.opacity = (isSeated || behindOwnDesk) ? "0" : "1";
+      if (shEl) shEl.style.opacity = "1";
       el.style.transform = `translateX(-50%) translateY(${bobPx.toFixed(1)}px) rotate(${tiltDeg.toFixed(2)}deg)`;
 
       const img = el.querySelector("img");
       if (img) {
-        if (st.poseKey !== targetPose) {
+        const wantSrc = spriteUrl(a, targetPose);
+        if (st.poseKey !== targetPose || !img.getAttribute("src")) {
           st.poseKey = targetPose;
-          img.src = spriteUrl(a, targetPose);
+          img.src = wantSrc;
         }
         img.style.transform = flipX ? "scaleX(-1)" : "scaleX(1)";
       }
       const tag = el.querySelector(".actor-tag");
       if (tag) {
-        tag.textContent = isSeated ? a.hoverTip : (st.mode === "acting" ? (a.actionKind === "chalkboard" ? "🖍 Writing Derivation…" : "📄 Aligning Acetate…") : a.name);
+        tag.textContent = st.mode === "acting" ? (a.actionKind === "chalkboard" ? "🖍 Writing Derivation…" : "📄 Aligning Acetate…") : a.name;
       }
     });
   }
@@ -3071,6 +3200,8 @@ window.CorrVHSTV = (function () {
       const ctx = scv.getContext("2d");
       ctx.clearRect(0, 0, scv.width, scv.height);
       if (shadeDrop > 0.01) {
+        ctx.save();
+        ctx.scale(scv.width / 1344, scv.height / 756);
         // Exact perspective polygons traced from /tmp/left_windows_grid.jpg (1344x756)
         const wins = [
           { tl: [0, 0],   tr: [88, 22],  bl: [0, 404],  br: [88, 386] },   // Near-left window
@@ -3122,6 +3253,7 @@ window.CorrVHSTV = (function () {
           ctx.beginPath(); ctx.arc(mx + sway, my + 29, 4.5, 0, Math.PI * 2); ctx.stroke();
           ctx.restore();
         });
+        ctx.restore();
       }
     }
 

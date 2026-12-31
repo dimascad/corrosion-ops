@@ -1,0 +1,90 @@
+{
+  "easley": {
+    "z": 4,
+    "file": "easley_seated.webp",
+    "left": 12.426,
+    "top": 42.063,
+    "width": 6.176,
+    "height": 14.021,
+    "cx": 15.51,
+    "cy": 49.07,
+    "kb": 4.4
+  },
+  "pourbaix": {
+    "z": 4,
+    "file": "pourbaix_seated.webp",
+    "left": 22.098,
+    "top": 42.989,
+    "width": 10.491,
+    "height": 43.783,
+    "cx": 27.34,
+    "cy": 64.88,
+    "kb": 20.4
+  },
+  "anthony": {
+    "z": 6,
+    "file": "anthony_seated.webp",
+    "left": 14.211,
+    "top": 44.841,
+    "width": 12.574,
+    "height": 49.339,
+    "cx": 20.5,
+    "cy": 69.51,
+    "kb": 27.5
+  },
+  "franklin": {
+    "z": 8,
+    "file": "franklin_seated.webp",
+    "left": 0.0,
+    "top": 48.148,
+    "width": 17.783,
+    "height": 51.852,
+    "cx": 8.89,
+    "cy": 74.07,
+    "kb": 41.7
+  },
+  "blodgett": {
+    "z": 4,
+    "file": "blodgett_seated.webp",
+    "left": 80.432,
+    "top": 41.402,
+    "width": 8.259,
+    "height": 18.122,
+    "cx": 84.56,
+    "cy": 50.46,
+    "kb": 6.8
+  },
+  "sato": {
+    "z": 4,
+    "file": "sato_seated.webp",
+    "left": 67.188,
+    "top": 42.857,
+    "width": 10.342,
+    "height": 44.18,
+    "cx": 72.36,
+    "cy": 64.95,
+    "kb": 17.7
+  },
+  "fontana": {
+    "z": 6,
+    "file": "fontana_seated.webp",
+    "left": 72.991,
+    "top": 44.18,
+    "width": 11.235,
+    "height": 50.661,
+    "cx": 78.61,
+    "cy": 69.51,
+    "kb": 25.8
+  },
+  "hawkins": {
+    "z": 8,
+    "file": "hawkins_seated.webp",
+    "left": 82.068,
+    "top": 46.296,
+    "width": 17.932,
+    "height": 53.704,
+    "cx": 91.03,
+    "cy": 73.15,
+    "kb": 40.2
+  }
+}
