@@ -212,4 +212,29 @@
 ### FB-026 · `Z8TDPuelw4CnkHx8BNbl` (2026-12-29 02:49 UTC)
 - **Page / Part:** `mission09_jailbreak` (Electrochemical Escape) · Gameplay & Controls (4/5)
 - **Critique:** *"When this mission is finished, the voice cadence isn't really that good. It needs work. It needs better pacing and improvement."*
-- **Status:** `LOGGED & QUEUED (Re-record M09 victory narration with crisp natural cadence & pauses!)`
+- **Status:** `RESOLVED (07de919 — re-recorded & A/B ear-audited m09_win.mp3)`
+
+### FB-027 · `fWGDdl9tTET377ZEoRuw` (2026-12-31)
+- **Page / Part:** `mission04_submersible` (RV Nernst Submersible) · Gameplay & Controls (4/5)
+- **Critique:** *"Also watch some of the cadence here (and in general) of the speech. Make sure it's smooth and conversational and matches a proper rate of speech with proper pauses and everything logically give the content"*
+- **Status:** `LOGGED & QUEUED`
+
+### FB-028 · `v0KqOxmgVdWcQhyIc9vo` (2026-12-31)
+- **Page / Part:** `mission04_submersible` (RV Nernst Submersible) · Gameplay & Controls (4/5)
+- **Critique:** *"it says run a cyclic potentiodynamic polarization scan to verify hysteresis? Why? How do you even do that?"*
+- **Status:** `LOGGED & QUEUED (Add clear onboarding & visual prompt explaining WHY/HOW to trigger CPP hysteresis scan!)`
+
+### FB-029 · `FlvsTGpPZnBfkVVlYWYJ` (2026-12-31)
+- **Page / Part:** `mission15_flint` (Flint Water Pipes) · Gameplay & Controls (4/5)
+- **Critique:** *"Needs more audio feedback, as well. Look at electrochemical escape and make sure that you have AT LEAST that level of feedback here to explain what's happening."*
+- **Status:** `LOGGED & QUEUED (Add rich M09-level spoken/audio feedback explaining each action & chemistry change in real time!)`
+
+### FB-030 · `EKcHXpr563UrQUr9pZnF` (2026-12-31)
+- **Page / Part:** `mission05_pipeline` (Buried Pipeline CP) · Gameplay & Controls (4/5)
+- **Critique:** *"Needs more interactive feedback, especially in terms of what we're doing, what's happening, why is it happening? What even is this scenario? The prison situation was explained, but why isn't this?"*
+- **Status:** `LOGGED & QUEUED (Clear opening scenario brief + human stakes + M09-level live interactive explanation!)`
+
+### FB-031 · `QiK19aT6BvpQYiqsJg05` (2026-12-31)
+- **Page / Part:** `mission01_bridge` (Coastal Suspension Bridge) · Gameplay & Controls (4/5)
+- **Critique:** *"What exactly is happening here? It doesn't explain the scenario. It's not clear what's happening. It's not clear what we're doing. It's also not that much fun besides sliding these sliders. It should be more interactive in the top part, more like the electrochemical escape."*
+- **Status:** `LOGGED & QUEUED (Clear scenario brief + direct hands-on canvas interaction in top scene, M09-inspired!)`

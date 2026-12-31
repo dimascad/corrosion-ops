@@ -62,16 +62,16 @@ window.CorrVHSTV = (function () {
   let ovhLast = null;
   const ovhPb = { water: true, fe: true, al: false };
 
-  // ── PIXEL-EXACT NATIVE 3/4 SEATED PATCHES (184.5 KB TOTAL WEBP — ZERO MASKS, ZERO FLOATING SHOES!) ──
+  // ── PIXEL-EXACT NATIVE 3/4 SEATED + HOVER-GLANCE PATCH PAIRS (187 KB SEATED + 200 KB GLANCE!) ──
   const NATIVE_SEAT_BOXES = {
-    easley:   { z: 4, file: "easley_seated.webp",   left: 12.426, top: 42.063, width: 6.176,  height: 14.021 },
-    pourbaix: { z: 4, file: "pourbaix_seated.webp", left: 22.098, top: 42.989, width: 10.491, height: 43.783 },
-    anthony:  { z: 6, file: "anthony_seated.webp",  left: 14.211, top: 44.841, width: 12.574, height: 49.339 },
-    franklin: { z: 8, file: "franklin_seated.webp", left: 0.0,    top: 48.148, width: 17.783, height: 51.852 },
-    blodgett: { z: 4, file: "blodgett_seated.webp", left: 80.432, top: 41.402, width: 8.259,  height: 18.122 },
-    sato:     { z: 4, file: "sato_seated.webp",     left: 67.188, top: 42.857, width: 10.342, height: 44.18  },
-    fontana:  { z: 6, file: "fontana_seated.webp",  left: 72.991, top: 44.18,  width: 11.235, height: 50.661 },
-    hawkins:  { z: 8, file: "hawkins_seated.webp",  left: 82.068, top: 46.296, width: 17.932, height: 53.704 }
+    easley:   { z: 4, file: "easley_seated.webp",   glance: "easley_glance.webp",   left: 12.202, top: 41.534, width: 6.399,  height: 14.55  },
+    pourbaix: { z: 4, file: "pourbaix_seated.webp", glance: "pourbaix_glance.webp", left: 22.098, top: 42.46,  width: 10.64,  height: 44.312 },
+    anthony:  { z: 6, file: "anthony_seated.webp",  glance: "anthony_glance.webp",  left: 14.211, top: 44.048, width: 12.574, height: 50.132 },
+    franklin: { z: 8, file: "franklin_seated.webp", glance: "franklin_glance.webp", left: 0.0,    top: 47.354, width: 17.783, height: 52.646 },
+    blodgett: { z: 4, file: "blodgett_seated.webp", glance: "blodgett_glance.webp", left: 80.432, top: 40.873, width: 8.408,  height: 18.651 },
+    sato:     { z: 4, file: "sato_seated.webp",     glance: "sato_glance.webp",     left: 67.188, top: 42.196, width: 10.342, height: 44.841 },
+    fontana:  { z: 6, file: "fontana_seated.webp",  glance: "fontana_glance.webp",  left: 72.991, top: 43.651, width: 11.235, height: 51.323 },
+    hawkins:  { z: 8, file: "hawkins_seated.webp",  glance: "hawkins_glance.webp",  left: 82.068, top: 45.37,  width: 17.932, height: 54.63  }
   };
 
   // ── FULL 8-PERSON 2.5D MULTI-ANGLE CLASSROOM CAST ──
@@ -217,6 +217,7 @@ window.CorrVHSTV = (function () {
   let actorsMounted = false;
   let activeSpeakerId = null;
   const actorState = {};
+  const preloadedActors = new Set();
 
   // Darkened Projector Room + Left-Window Pull-Down Roller Shades state!
   let roomLightsOff = false;
@@ -634,13 +635,13 @@ window.CorrVHSTV = (function () {
         position: absolute;
         z-index: 7; pointer-events: none; user-select: none;
       }
-      /* Smooth Classroom Load-Hiding Curtain (prevents black/gray flash on iOS & desktop!) */
+      /* Smooth Classroom Load-Hiding Curtain (prevents black/gray flash on iOS & desktop — never blocks clicks!) */
       .classroom-load-curtain {
         position: fixed; inset: 0; z-index: 95;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
         background: radial-gradient(circle at 50% 42%, #1d352a 0%, #0b1614 78%);
-        color: #f8fafc; pointer-events: auto; padding: 24px; text-align: center;
-        transition: opacity 0.34s cubic-bezier(.22,.61,.36,1), visibility 0.34s ease;
+        color: #f8fafc; pointer-events: none; padding: 24px; text-align: center;
+        transition: opacity 0.30s cubic-bezier(.22,.61,.36,1), visibility 0.30s ease;
       }
       .classroom-load-curtain.ready { opacity: 0; visibility: hidden; pointer-events: none; }
       .clc-title { font-family: Georgia, serif; font-size: clamp(20px, 3vw, 28px); font-weight: 700; color: #fde68a; letter-spacing: 0.04em; }
@@ -652,16 +653,22 @@ window.CorrVHSTV = (function () {
         z-index: 15; pointer-events: none;
       }
 
-      /* ── NATIVE 3/4 SEATED SCIENTIST PATCHES (SEAMLESS EMPTY-CHAIR SWAP ON STAND-UP!) ── */
+      /* ── NATIVE 3/4 SEATED + OVER-THE-SHOULDER HOVER GLANCE PATCHES (SEAMLESS EMPTY-CHAIR SWAP!) ── */
       .native-seat {
         position: absolute; cursor: pointer; pointer-events: auto; user-select: none;
         transition: opacity 0.20s ease, filter 0.18s ease;
       }
       .native-seat img {
-        display: block; width: 100%; height: 100%; pointer-events: none;
+        position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+        pointer-events: none; transition: opacity 0.14s ease;
       }
+      .native-seat img.seat-glance { opacity: 0; }
+      .native-seat:hover img.seat-glance,
+      .native-seat.glancing img.seat-glance { opacity: 1; }
+      .native-seat:hover img.seat-back,
+      .native-seat.glancing img.seat-back { opacity: 0; }
       .native-seat:hover {
-        filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)) brightness(1.06);
+        filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)) brightness(1.04);
       }
       .native-seat.vacated {
         opacity: 0; pointer-events: none;
@@ -677,6 +684,11 @@ window.CorrVHSTV = (function () {
       .native-seat:hover .seat-tag { opacity: 1; }
       .native-seat.edge-left .seat-tag { left: 4px; transform: none; }
       .native-seat.edge-right .seat-tag { left: auto; right: 4px; transform: none; }
+      /* Trim empty transparent top-outer corners so ALL 8 seats (including Easley & Blodgett) hit-test 8/8! */
+      #seat-anthony  { clip-path: polygon(28% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 24%); }
+      #seat-fontana  { clip-path: polygon(0% 0%, 72% 0%, 100% 24%, 100% 100%, 0% 100%); }
+      #seat-franklin { clip-path: polygon(0% 0%, 78% 0%, 100% 26%, 100% 100%, 0% 100%); }
+      #seat-hawkins  { clip-path: polygon(22% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 26%); }
 
       /* ── LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (WALK -> ACTION -> PRESENT IN OPEN AISLE!) ── */
       .class-actor {
@@ -1789,7 +1801,7 @@ window.CorrVHSTV = (function () {
       return Promise.resolve();
     }
     curtain.classList.remove("ready");
-    const imgs = Array.from(document.querySelectorAll("#vhs-stage .classroom-bg, #class-cast-layer .native-seat img, #vhs-stage .cart-art"));
+    const imgs = Array.from(document.querySelectorAll("#vhs-stage .classroom-bg, #class-cast-layer .native-seat img.seat-back, #vhs-stage .cart-art"));
     let done = 0;
     const total = Math.max(1, imgs.length);
     const tick = () => {
@@ -1804,17 +1816,24 @@ window.CorrVHSTV = (function () {
         else { im.addEventListener("load", fin, { once: true }); im.addEventListener("error", fin, { once: true }); }
       });
     });
-    // Safety timeout (max 1.8s) so curtain never blocks on a flaky mobile cell connection
+    // Safety timeout (max 1.1s) so curtain never lingers on a flaky mobile connection
     return Promise.race([
       Promise.all(waits),
-      new Promise(res => setTimeout(res, 1800))
+      new Promise(res => setTimeout(res, 1100))
     ]).then(() => {
       classroomAssetsReady = true;
       if (fill) fill.style.width = "100%";
-      requestAnimationFrame(() => {
-        curtain.classList.add("ready");
-        setTimeout(() => { curtain.style.display = "none"; }, 380);
-      });
+      curtain.classList.add("ready");
+      setTimeout(() => { curtain.style.display = "none"; }, 340);
+      // Warm all 8 smiling hover-glance WebPs (~200 KB total) gently in the background right after first paint!
+      setTimeout(() => {
+        Object.keys(NATIVE_SEAT_BOXES).forEach(id => {
+          const gImg = document.querySelector(`#seat-${id} img.seat-glance`);
+          if (gImg && !gImg.getAttribute("src")) {
+            gImg.src = `${BASE}/assets/classroom_seats/${NATIVE_SEAT_BOXES[id].glance}?v=20261231a`;
+          }
+        });
+      }, 450);
     });
   }
 
@@ -2766,7 +2785,6 @@ window.CorrVHSTV = (function () {
     }
   }
 
-  const preloadedActors = new Set();
   function spriteUrl(actor, key) {
     const webpFn = actor.sprites[key].replace(/\.png$/i, ".webp");
     return `${BASE}/assets/sprites/v2/${webpFn}?v=20261230a`;
@@ -2816,13 +2834,20 @@ window.CorrVHSTV = (function () {
         seatEl.onclick = (e) => { e.stopPropagation(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
         seatEl.onmouseenter = () => {
           actorState[a.id].hovered = true;
+          seatEl.classList.add("glancing");
+          const gImg = seatEl.querySelector("img.seat-glance");
+          if (gImg && !gImg.getAttribute("src")) gImg.src = `${BASE}/assets/classroom_seats/${nb.glance}?v=20261231a`;
           preloadActorWalkPoses(a);
           if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
         };
-        seatEl.onmouseleave = () => { actorState[a.id].hovered = false; };
+        seatEl.onmouseleave = () => {
+          actorState[a.id].hovered = false;
+          seatEl.classList.remove("glancing");
+        };
         seatEl.innerHTML = `
           <div class="seat-tag">${a.hoverTip}</div>
-          <img decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261230c" alt="${a.name}" />
+          <img class="seat-back" decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261231a" alt="${a.name}" />
+          <img class="seat-glance" decoding="async" alt="" />
         `;
         layer.appendChild(seatEl);
       }
