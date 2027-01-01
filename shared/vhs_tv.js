@@ -62,17 +62,16 @@ window.CorrVHSTV = (function () {
   let ovhLast = null;
   const ovhPb = { water: true, fe: true, al: false };
 
-  // ── PIXEL-EXACT NATIVE 3/4 SEATED + HOVER-GLANCE PATCH PAIRS (187 KB SEATED + 200 KB GLANCE!) ──
-  // Easley & Blodgett use tiny non-overlapping head/collar patches at z:9 so all 8/8 seats hit-test cleanly with ZERO clip-path!
+  // ── PIXEL-EXACT NATIVE 3/4 SEATED + HEAD-ONLY ZERO-DISTORTION GLANCE PATCHES + TIGHT SILHOUETTE HIT POLYGONS ──
   const NATIVE_SEAT_BOXES = {
-    easley:   { z: 9, file: "easley_seated.webp",   glance: "easley_glance.webp",   left: 11.905, top: 41.534, width: 6.548,  height: 14.815, tipX: 15.2, tipY: 40.5 },
-    pourbaix: { z: 4, file: "pourbaix_seated.webp", glance: "pourbaix_glance.webp", left: 23.065, top: 42.46,  width: 9.673,  height: 44.312, tipX: 27.6, tipY: 41.5 },
-    anthony:  { z: 6, file: "anthony_seated.webp",  glance: "anthony_glance.webp",  left: 14.211, top: 44.048, width: 12.574, height: 50.132, tipX: 20.6, tipY: 43.0 },
-    franklin: { z: 8, file: "franklin_seated.webp", glance: "franklin_glance.webp", left: 0.0,    top: 47.354, width: 17.783, height: 52.646, tipX: 9.2,  tipY: 46.5 },
-    blodgett: { z: 9, file: "blodgett_seated.webp", glance: "blodgett_glance.webp", left: 80.58,  top: 40.873, width: 7.292,  height: 17.328, tipX: 84.2, tipY: 39.8 },
-    sato:     { z: 4, file: "sato_seated.webp",     glance: "sato_glance.webp",     left: 67.188, top: 42.196, width: 9.598,  height: 44.841, tipX: 72.0, tipY: 41.2 },
-    fontana:  { z: 6, file: "fontana_seated.webp",  glance: "fontana_glance.webp",  left: 72.991, top: 44.048, width: 11.086, height: 50.926, tipX: 78.5, tipY: 43.0 },
-    hawkins:  { z: 8, file: "hawkins_seated.webp",  glance: "hawkins_glance.webp",  left: 82.068, top: 44.841, width: 17.932, height: 55.159, tipX: 90.2, tipY: 43.8 }
+    easley:   { z: 9, file: "easley_seated.webp",   glance: "easley_glance.webp",   left: 11.979, top: 41.667, width: 6.473,  height: 14.55,  tipX: 15.2, tipY: 40.5, hitPoly: "21.8,13.6 83.9,13.6 88.5,82.7 14.9,90.0 14.9,62.7" },
+    pourbaix: { z: 4, file: "pourbaix_seated.webp", glance: "pourbaix_glance.webp", left: 23.14,  top: 42.593, width: 9.524,  height: 44.048, tipX: 27.2, tipY: 41.5, hitPoly: "8.6,3.6 46.1,3.6 43.0,18.6 71.1,30.6 82.0,46.2 83.6,94.3 38.3,94.3 35.2,46.2 5.5,27.0" },
+    anthony:  { z: 6, file: "anthony_seated.webp",  glance: "anthony_glance.webp",  left: 14.286, top: 44.18,  width: 12.426, height: 49.868, tipX: 20.6, tipY: 43.0, hitPoly: "31.1,2.7 69.5,2.7 71.9,20.2 93.4,37.7 92.2,95.5 28.7,95.5 26.3,40.8 4.8,35.5 6.0,24.4 31.1,20.2" },
+    franklin: { z: 8, file: "franklin_seated.webp", glance: "franklin_glance.webp", left: 0.0,    top: 47.487, width: 17.708, height: 52.513, tipX: 9.2,  tipY: 46.5, hitPoly: "31.1,2.3 68.9,2.3 73.9,24.4 91.6,39.0 90.8,98.5 12.6,98.5 13.4,40.6 20.2,24.9" },
+    blodgett: { z: 9, file: "blodgett_seated.webp", glance: "blodgett_glance.webp", left: 81.473, top: 41.005, width: 6.324,  height: 17.063, tipX: 84.4, tipY: 39.8, hitPoly: "5.9,12.4 69.4,12.4 85.9,83.7 0,79.1 0,57.4" },
+    sato:     { z: 4, file: "sato_seated.webp",     glance: "sato_glance.webp",     left: 67.262, top: 42.328, width: 9.449,  height: 44.577, tipX: 72.2, tipY: 41.2, hitPoly: "31.5,4.2 74.0,4.2 89.8,29.1 63.0,43.3 59.8,95.0 15.7,95.0 14.2,33.8" },
+    fontana:  { z: 6, file: "fontana_seated.webp",  glance: "fontana_glance.webp",  left: 72.991, top: 44.312, width: 11.086, height: 50.529, tipX: 78.5, tipY: 43.2, hitPoly: "23.5,1.3 62.4,1.3 71.8,21.2 93.3,31.2 81.2,96.6 7.4,96.6 7.4,34.3 30.2,22.8" },
+    hawkins:  { z: 8, file: "hawkins_seated.webp",  glance: "hawkins_glance.webp",  left: 82.068, top: 44.974, width: 17.932, height: 55.026, tipX: 90.2, tipY: 43.8, hitPoly: "30.3,2.9 63.5,2.9 85.1,30.8 92.5,98.6 7.1,98.6 5.4,41.3 27.0,25.0" }
   };
 
   // ── FULL 8-PERSON 2.5D MULTI-ANGLE CLASSROOM CAST ──
@@ -654,25 +653,30 @@ window.CorrVHSTV = (function () {
         z-index: 15; pointer-events: none;
       }
 
-      /* ── NATIVE 3/4 SEATED + OVER-THE-SHOULDER HOVER GLANCE PATCHES (ZERO CLIP-PATH, ZERO BLINK!) ── */
+      /* ── NATIVE 3/4 SEATED + HEAD-ONLY GLANCE PATCHES (TIGHT SILHOUETTE SVG HIT-TARGETS, ZERO MUDDY HALO!) ── */
       .native-seat {
-        position: absolute; cursor: pointer; pointer-events: auto; user-select: none;
-        transition: opacity 0.20s ease, filter 0.18s ease;
+        position: absolute; pointer-events: none; user-select: none;
+        transition: opacity 0.20s ease, filter 0.16s ease;
       }
       .native-seat img {
         position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-        pointer-events: none; transition: opacity 0.14s ease;
+        pointer-events: none; transition: opacity 0.12s ease;
       }
       .native-seat img.seat-glance { opacity: 0; }
-      .native-seat.glance-loaded:hover img.seat-glance,
       .native-seat.glance-loaded.glancing img.seat-glance { opacity: 1; }
-      .native-seat.glance-loaded:hover img.seat-back,
       .native-seat.glance-loaded.glancing img.seat-back { opacity: 0; }
-      .native-seat:hover,
       .native-seat.glancing {
-        filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)) brightness(1.04);
+        filter: brightness(1.06) contrast(1.03);
       }
-      .native-seat.vacated {
+      .native-seat .seat-hit-svg {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; overflow: visible; z-index: 3;
+      }
+      .native-seat .seat-hit-poly {
+        fill: transparent; pointer-events: all; cursor: pointer;
+      }
+      .native-seat.vacated,
+      .native-seat.vacated .seat-hit-poly {
         opacity: 0; pointer-events: none;
       }
       /* Dedicated top-level floating scientist name tooltip (NEVER clipped by any seat box!) */
@@ -745,11 +749,11 @@ window.CorrVHSTV = (function () {
         border: 2.5px solid #2b241c; border-radius: 16px;
         padding: 9px 12px; color: #1c1917;
         box-shadow: 0 12px 28px rgba(15, 10, 4, 0.45);
-        z-index: 18; pointer-events: auto;
+        z-index: 18; pointer-events: none; visibility: hidden;
         opacity: 0; transform: translateY(8px) scale(0.95);
-        transition: opacity 0.28s ease, transform 0.28s ease;
+        transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
       }
-      .inroom-speech.show { opacity: 1; transform: translateY(0) scale(1); }
+      .inroom-speech.show { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
       .inroom-speech::after {
         content: ""; position: absolute; right: 12%; bottom: -13px;
         border-width: 13px 10px 0 10px; border-style: solid;
@@ -884,14 +888,14 @@ window.CorrVHSTV = (function () {
         height: 76%;
         aspect-ratio: 532 / 864;
         z-index: 12;
-        pointer-events: auto;
+        pointer-events: none;
         will-change: transform, bottom, left, opacity;
         transform-origin: 50% 100%;
         transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
       }
       .cart-push-zone {
         position: absolute;
-        left: 8%; top: 34%; width: 84%; height: 64%;
+        left: 15%; top: 34%; width: 70%; height: 64%;
         z-index: 8; cursor: pointer; pointer-events: auto;
         border-radius: 10px;
       }
@@ -923,6 +927,7 @@ window.CorrVHSTV = (function () {
         border-radius: 9% / 14%;
         overflow: hidden;
         z-index: 2;
+        pointer-events: auto;
       }
       #vhs-video {
         width: 100%; height: 100%; object-fit: contain; display: block;
@@ -1182,7 +1187,7 @@ window.CorrVHSTV = (function () {
           <!-- LEFT-WALL PERSPECTIVE PULL-DOWN ROLLER SHADES -->
           <canvas id="window-shades-cv" width="${cvW}" height="${cvH}"></canvas>
 
-          <div class="c-hotspot" style="left:47.42%;top:10.78%;width:5.10%;height:9.08%;border-radius:50%;" onclick="CorrVHSTV._clickClock()">
+          <div class="c-hotspot" style="left:47.42%;top:10.78%;width:5.10%;height:9.08%;border-radius:50%;z-index:12;" onclick="CorrVHSTV._clickClock()">
             <canvas id="wall-clock-cv" width="140" height="140"></canvas>
             <span class="c-tip">🕒 Live Local Time</span>
           </div>
@@ -1236,32 +1241,32 @@ window.CorrVHSTV = (function () {
             <div class="sp-txt" id="sp-txt"></div>
             <div class="sp-actions" id="sp-actions"></div>
           </div>
-          <div class="c-hotspot" style="left:27.5%;top:7.8%;width:57.5%;height:12.8%;pointer-events:auto;" onclick="CorrVHSTV._clickIntlBanner()">
-            <canvas id="intl-banner-cv" width="900" height="150"></canvas>
+          <div class="c-hotspot" style="left:30.2%;top:7.6%;width:54.8%;height:8.8%;z-index:5;pointer-events:auto;" onclick="CorrVHSTV._clickIntlBanner()">
+            <canvas id="intl-banner-cv" width="900" height="110"></canvas>
             <span class="prop-ping"></span>
             <span class="c-tip">🌍🏳️‍🌈 20-Flag Global &amp; Pride Classroom Banner</span>
           </div>
-          <div class="c-hotspot" style="left:64.2%;top:44.5%;width:4.0%;height:8.0%;z-index:3;" onclick="CorrVHSTV._clickSharpener()">
-            <canvas id="sharpener-cv" width="110" height="140"></canvas>
+          <div class="c-hotspot" style="left:66.4%;top:45.8%;width:3.1%;height:6.2%;z-index:10;" onclick="CorrVHSTV._clickSharpener()">
+            <canvas id="sharpener-cv" width="110" height="130"></canvas>
             <span class="prop-ping"></span>
-            <span class="c-tip">✏️ Crank Pencil Sharpener (Under Periodic Table)</span>
+            <span class="c-tip">✏️ Crank Pencil Sharpener</span>
           </div>
           <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;z-index:3;" onclick="CorrVHSTV._clickGlobe()">
             <canvas id="globe-spin-cv" width="140" height="140"></canvas>
             <span class="prop-ping"></span>
             <span class="c-tip">🌍 Spin World Globe</span>
           </div>
-          <div class="c-hotspot" style="left:26.0%;top:48.2%;width:2.8%;height:5.0%;border-radius:50%;" onclick="CorrVHSTV._openProp('apple')">
+          <div class="c-hotspot" style="left:26.8%;top:48.8%;width:2.3%;height:4.4%;border-radius:50%;z-index:10;" onclick="CorrVHSTV._openProp('apple')">
             <span class="c-tip">🍎 Organic Acid Corrosion</span>
           </div>
-          <div class="c-hotspot" style="left:20.0%;top:11.5%;width:10.5%;height:28.5%;" onclick="CorrVHSTV._openProp('flag')">
+          <div class="c-hotspot" style="left:20.0%;top:11.5%;width:9.8%;height:28.5%;z-index:5;" onclick="CorrVHSTV._openProp('flag')">
             <span class="c-tip">🇺🇸 Statue of Liberty Case Study</span>
           </div>
-          <div class="c-hotspot" style="left:67.2%;top:24.8%;width:15.6%;height:20.8%;" onclick="CorrVHSTV._openProp('periodic')">
+          <div class="c-hotspot" style="left:67.2%;top:24.8%;width:15.6%;height:20.8%;z-index:5;" onclick="CorrVHSTV._openProp('periodic')">
             <span class="prop-ping"></span>
             <span class="c-tip">⚛️ Interactive Periodic Table</span>
           </div>
-          <div class="c-hotspot" style="left:83.8%;top:23.8%;width:5.2%;height:21.6%;" onclick="CorrVHSTV._openProp('galvanic')">
+          <div class="c-hotspot" style="left:83.8%;top:23.8%;width:5.2%;height:21.6%;z-index:5;" onclick="CorrVHSTV._openProp('galvanic')">
             <span class="prop-ping"></span>
             <span class="c-tip">⚡ Galvanic &amp; EMF Series</span>
           </div>
@@ -1832,7 +1837,7 @@ window.CorrVHSTV = (function () {
           const gImg = seatEl ? seatEl.querySelector("img.seat-glance") : null;
           if (gImg && !gImg.getAttribute("src")) {
             gImg.onload = () => { if (seatEl) seatEl.classList.add("glance-loaded"); };
-            gImg.src = `${BASE}/assets/classroom_seats/${NATIVE_SEAT_BOXES[id].glance}?v=20261231b`;
+            gImg.src = `${BASE}/assets/classroom_seats/${NATIVE_SEAT_BOXES[id].glance}?v=20261231c`;
             if (gImg.complete && gImg.naturalWidth > 0 && seatEl) seatEl.classList.add("glance-loaded");
           }
         });
@@ -2093,8 +2098,8 @@ window.CorrVHSTV = (function () {
     }
 
     // Left swag (between USA flag & wall clock) + Right swag (between wall clock & right corner)
-    renderSwag(leftSwag, 10, 315, 16, 26);
-    renderSwag(rightSwag, 445, w - 10, 16, 30);
+    renderSwag(leftSwag, 10, 278, 12, 20);
+    renderSwag(rightSwag, 412, w - 10, 12, 24);
   }
 
   function drawSharpener(dt) {
@@ -2108,7 +2113,7 @@ window.CorrVHSTV = (function () {
       sharpSpin = Math.max(0, sharpSpin - dt);
       sharpAngle += dt * 19.0;
       if (Math.random() < 0.6) {
-        sharpShavings.push({ x: 42 + (Math.random() - 0.5) * 18, y: 84, vx: (Math.random() - 0.5) * 28, vy: 36 + Math.random() * 28, life: 0.7 });
+        sharpShavings.push({ x: 56 + (Math.random() - 0.5) * 16, y: 88, vx: (Math.random() - 0.5) * 26, vy: 34 + Math.random() * 24, life: 0.7 });
       }
     }
     for (let i = sharpShavings.length - 1; i >= 0; i--) {
@@ -2117,51 +2122,55 @@ window.CorrVHSTV = (function () {
       if (p.life <= 0) sharpShavings.splice(i, 1);
     }
 
-    // Flip horizontally so the wall mount screws onto the RIGHT-side classroom wall
-    // and the #2 yellow pencil inserts cleanly from the left (room side)!
+    // Warm sunlit wall shadow matching the gouache classroom style
     ctx.save();
-    ctx.translate(w, 0);
-    ctx.scale(-1, 1);
+    ctx.fillStyle = "rgba(62, 44, 22, 0.24)";
+    ctx.beginPath(); ctx.ellipse(58, 72, 34, 26, 0.12, 0, Math.PI * 2); ctx.fill();
 
-    // Wall mount plate (anchored to right wall!)
-    ctx.fillStyle = "#475569";
-    ctx.beginPath(); ctx.roundRect(8, 34, 14, 54, 4); ctx.fill();
+    // Vintage wall-mounted brass/aged-tan mounting flange
+    ctx.fillStyle = "#8a7558";
+    ctx.strokeStyle = "#3f3222"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(74, 34, 16, 52, 5); ctx.fill(); ctx.stroke();
 
-    // Classic gray cast-metal vacuum/crank housing
-    const bodyG = ctx.createLinearGradient(20, 32, 20, 88);
-    bodyG.addColorStop(0, "#cbd5e1");
-    bodyG.addColorStop(0.5, "#94a3b8");
-    bodyG.addColorStop(1, "#475569");
+    // Classic Boston schoolhouse vacuum-housing (warm brushed pewter & cream matching sunlit classroom!)
+    const bodyG = ctx.createLinearGradient(26, 32, 26, 86);
+    bodyG.addColorStop(0, "#d8cbb3");
+    bodyG.addColorStop(0.5, "#a99980");
+    bodyG.addColorStop(1, "#6b5d49");
     ctx.fillStyle = bodyG;
-    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.roundRect(18, 34, 52, 52, [6, 22, 22, 6]); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#3b2f21"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.roundRect(24, 36, 54, 48, [20, 7, 7, 20]); ctx.fill(); ctx.stroke();
 
-    // Clear shavings drawer seam
-    ctx.strokeStyle = "rgba(30,41,59,0.5)"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(36, 35); ctx.lineTo(36, 85); ctx.stroke();
+    // Shavings receptacle collar & dial
+    ctx.strokeStyle = "rgba(59,47,33,0.55)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(56, 37); ctx.lineTo(56, 83); ctx.stroke();
+    ctx.fillStyle = "#3b2f21";
+    ctx.beginPath(); ctx.arc(32, 60, 4.5, 0, Math.PI * 2); ctx.fill();
 
-    // Yellow #2 pencil inserted cleanly from room side while sharpening!
+    // Yellow #2 pencil inserting cleanly from the left while sharpening!
     if (sharpSpin > 0) {
-      const vib = Math.sin(sharpAngle * 2.5) * 1.6;
-      ctx.fillStyle = "#f59e0b";
-      ctx.fillRect(64, 55 + vib, 38, 10);
-      ctx.fillStyle = "#f472b6"; // pink eraser
-      ctx.fillRect(97, 55 + vib, 8, 10);
+      const vib = Math.sin(sharpAngle * 2.5) * 1.5;
+      ctx.fillStyle = "#e5a02c";
+      ctx.strokeStyle = "#4d3310"; ctx.lineWidth = 1.4;
+      ctx.fillRect(2, 55 + vib, 30, 10); ctx.strokeRect(2, 55 + vib, 30, 10);
+      ctx.fillStyle = "#d97a8a";
+      ctx.fillRect(0, 55 + vib, 7, 10);
     }
 
-    // Spinning silver crank arm & black knob!
-    const hx = 42, hy = 60;
-    const kx = hx + Math.cos(sharpAngle) * 20;
-    const ky = hy + Math.sin(sharpAngle) * 24;
-    ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 4.5; ctx.lineCap = "round";
+    // Spinning aged-nickel crank arm & dark wooden knob
+    const hx = 64, hy = 60;
+    const kx = hx + Math.cos(sharpAngle) * 18;
+    const ky = hy + Math.sin(sharpAngle) * 22;
+    ctx.strokeStyle = "#e6dfd0"; ctx.lineWidth = 4.2; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
-    ctx.fillStyle = "#1e293b";
-    ctx.beginPath(); ctx.arc(kx, ky, 7.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = "#3b2f21"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "#3b2f21";
+    ctx.beginPath(); ctx.arc(kx, ky, 6.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c9bca5"; ctx.lineWidth = 1.4; ctx.stroke();
 
     // Falling cedar wood shavings
     sharpShavings.forEach(p => {
-      ctx.fillStyle = `rgba(217, 155, 78, ${Math.max(0, p.life / 0.7).toFixed(2)})`;
+      ctx.fillStyle = `rgba(196, 134, 62, ${Math.max(0, p.life / 0.7).toFixed(2)})`;
       ctx.beginPath(); ctx.ellipse(p.x, p.y, 4, 2, p.life * 6, 0, Math.PI * 2); ctx.fill();
     });
     ctx.restore();
@@ -2321,7 +2330,7 @@ window.CorrVHSTV = (function () {
         cartParked = true;
         if (zoomed) { zoomed = false; document.getElementById("vhs-camera").classList.remove("zoomed"); document.getElementById("btn-vhs-zoom").textContent = "⤢ Zoom Into TV"; }
         startRollTo(0.0, 0, 950);
-        document.getElementById("btn-vhs-park").textContent = "▶ Roll Cart Forward";
+        syncCartParkUI();
       }
       initWallChalkboard();
     },
@@ -2367,8 +2376,8 @@ window.CorrVHSTV = (function () {
         ctx.fillText("Faraday:  m = (I·t·M) / (n·F)", 330, 88);
         ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Georgia, serif";
         ctx.fillText("Product Rule: log(I) = log(i) + log(A)", 330, 148);
-        ctx.fillStyle = "#7be6ff"; ctx.font = "bold 16px Georgia, serif";
-        ctx.fillText("Stern-Geary:  R_p = B / i_corr", 330, 208);
+        drawSubText(ctx, "Stern-Geary:  R", "p", " = B / i", 330, 208, 16, "#7be6ff", "left");
+        drawSubText(ctx, "", "corr", "", 542, 208, 16, "#7be6ff", "left");
       }
       ctx.restore();
     },
@@ -2823,7 +2832,7 @@ window.CorrVHSTV = (function () {
         pendingSpeech: null
       };
 
-      // 1. Seamless Native 3/4 Seated Patch + Dedicated Top-Level Tooltip (NEVER clipped!)
+      // 1. Seamless Native 3/4 Seated Patch + Tight Silhouette SVG Hit-Target + Top-Level Tooltip!
       const nb = NATIVE_SEAT_BOXES[a.id];
       if (nb) {
         const seatEl = document.createElement("div");
@@ -2846,30 +2855,36 @@ window.CorrVHSTV = (function () {
           const tip = document.getElementById("classroom-seat-tooltip");
           if (tip) tip.classList.remove("show");
         };
-        seatEl.onclick = (e) => { e.stopPropagation(); hideTip(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
-        seatEl.onmouseenter = () => {
-          actorState[a.id].hovered = true;
-          seatEl.classList.add("glancing");
-          const gImg = seatEl.querySelector("img.seat-glance");
-          if (gImg && !gImg.getAttribute("src")) {
-            gImg.onload = () => seatEl.classList.add("glance-loaded");
-            gImg.src = `${BASE}/assets/classroom_seats/${nb.glance}?v=20261231b`;
-          } else if (gImg && gImg.complete && gImg.naturalWidth > 0) {
-            seatEl.classList.add("glance-loaded");
-          }
-          showTip();
-          preloadActorWalkPoses(a);
-          if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
-        };
-        seatEl.onmouseleave = () => {
-          actorState[a.id].hovered = false;
-          seatEl.classList.remove("glancing");
-          hideTip();
-        };
         seatEl.innerHTML = `
-          <img class="seat-back" decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261231b" alt="${a.name}" />
+          <img class="seat-back" decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261231c" alt="${a.name}" />
           <img class="seat-glance" decoding="async" alt="" />
+          <svg class="seat-hit-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="${a.name}">
+            <polygon class="seat-hit-poly" points="${nb.hitPoly}" />
+          </svg>
         `;
+        const hitPolyEl = seatEl.querySelector(".seat-hit-poly");
+        if (hitPolyEl) {
+          hitPolyEl.onclick = (e) => { e.stopPropagation(); hideTip(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
+          hitPolyEl.onmouseenter = () => {
+            actorState[a.id].hovered = true;
+            seatEl.classList.add("glancing");
+            const gImg = seatEl.querySelector("img.seat-glance");
+            if (gImg && !gImg.getAttribute("src")) {
+              gImg.onload = () => seatEl.classList.add("glance-loaded");
+              gImg.src = `${BASE}/assets/classroom_seats/${nb.glance}?v=20261231c`;
+            } else if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+              seatEl.classList.add("glance-loaded");
+            }
+            showTip();
+            preloadActorWalkPoses(a);
+            if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
+          };
+          hitPolyEl.onmouseleave = () => {
+            actorState[a.id].hovered = false;
+            seatEl.classList.remove("glancing");
+            hideTip();
+          };
+        }
         layer.appendChild(seatEl);
       }
 
