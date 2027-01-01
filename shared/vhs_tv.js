@@ -63,15 +63,16 @@ window.CorrVHSTV = (function () {
   const ovhPb = { water: true, fe: true, al: false };
 
   // ── PIXEL-EXACT NATIVE 3/4 SEATED + HOVER-GLANCE PATCH PAIRS (187 KB SEATED + 200 KB GLANCE!) ──
+  // Easley & Blodgett use tiny non-overlapping head/collar patches at z:9 so all 8/8 seats hit-test cleanly with ZERO clip-path!
   const NATIVE_SEAT_BOXES = {
-    easley:   { z: 4, file: "easley_seated.webp",   glance: "easley_glance.webp",   left: 12.202, top: 41.534, width: 6.399,  height: 14.55  },
-    pourbaix: { z: 4, file: "pourbaix_seated.webp", glance: "pourbaix_glance.webp", left: 22.098, top: 42.46,  width: 10.64,  height: 44.312 },
-    anthony:  { z: 6, file: "anthony_seated.webp",  glance: "anthony_glance.webp",  left: 14.211, top: 44.048, width: 12.574, height: 50.132 },
-    franklin: { z: 8, file: "franklin_seated.webp", glance: "franklin_glance.webp", left: 0.0,    top: 47.354, width: 17.783, height: 52.646 },
-    blodgett: { z: 4, file: "blodgett_seated.webp", glance: "blodgett_glance.webp", left: 80.432, top: 40.873, width: 8.408,  height: 18.651 },
-    sato:     { z: 4, file: "sato_seated.webp",     glance: "sato_glance.webp",     left: 67.188, top: 42.196, width: 10.342, height: 44.841 },
-    fontana:  { z: 6, file: "fontana_seated.webp",  glance: "fontana_glance.webp",  left: 72.991, top: 43.651, width: 11.235, height: 51.323 },
-    hawkins:  { z: 8, file: "hawkins_seated.webp",  glance: "hawkins_glance.webp",  left: 82.068, top: 45.37,  width: 17.932, height: 54.63  }
+    easley:   { z: 9, file: "easley_seated.webp",   glance: "easley_glance.webp",   left: 11.905, top: 41.534, width: 6.548,  height: 14.815, tipX: 15.2, tipY: 40.5 },
+    pourbaix: { z: 4, file: "pourbaix_seated.webp", glance: "pourbaix_glance.webp", left: 23.065, top: 42.46,  width: 9.673,  height: 44.312, tipX: 27.6, tipY: 41.5 },
+    anthony:  { z: 6, file: "anthony_seated.webp",  glance: "anthony_glance.webp",  left: 14.211, top: 44.048, width: 12.574, height: 50.132, tipX: 20.6, tipY: 43.0 },
+    franklin: { z: 8, file: "franklin_seated.webp", glance: "franklin_glance.webp", left: 0.0,    top: 47.354, width: 17.783, height: 52.646, tipX: 9.2,  tipY: 46.5 },
+    blodgett: { z: 9, file: "blodgett_seated.webp", glance: "blodgett_glance.webp", left: 80.58,  top: 40.873, width: 7.292,  height: 17.328, tipX: 84.2, tipY: 39.8 },
+    sato:     { z: 4, file: "sato_seated.webp",     glance: "sato_glance.webp",     left: 67.188, top: 42.196, width: 9.598,  height: 44.841, tipX: 72.0, tipY: 41.2 },
+    fontana:  { z: 6, file: "fontana_seated.webp",  glance: "fontana_glance.webp",  left: 72.991, top: 44.048, width: 11.086, height: 50.926, tipX: 78.5, tipY: 43.0 },
+    hawkins:  { z: 8, file: "hawkins_seated.webp",  glance: "hawkins_glance.webp",  left: 82.068, top: 44.841, width: 17.932, height: 55.159, tipX: 90.2, tipY: 43.8 }
   };
 
   // ── FULL 8-PERSON 2.5D MULTI-ANGLE CLASSROOM CAST ──
@@ -653,7 +654,7 @@ window.CorrVHSTV = (function () {
         z-index: 15; pointer-events: none;
       }
 
-      /* ── NATIVE 3/4 SEATED + OVER-THE-SHOULDER HOVER GLANCE PATCHES (SEAMLESS EMPTY-CHAIR SWAP!) ── */
+      /* ── NATIVE 3/4 SEATED + OVER-THE-SHOULDER HOVER GLANCE PATCHES (ZERO CLIP-PATH, ZERO BLINK!) ── */
       .native-seat {
         position: absolute; cursor: pointer; pointer-events: auto; user-select: none;
         transition: opacity 0.20s ease, filter 0.18s ease;
@@ -663,32 +664,30 @@ window.CorrVHSTV = (function () {
         pointer-events: none; transition: opacity 0.14s ease;
       }
       .native-seat img.seat-glance { opacity: 0; }
-      .native-seat:hover img.seat-glance,
-      .native-seat.glancing img.seat-glance { opacity: 1; }
-      .native-seat:hover img.seat-back,
-      .native-seat.glancing img.seat-back { opacity: 0; }
-      .native-seat:hover {
+      .native-seat.glance-loaded:hover img.seat-glance,
+      .native-seat.glance-loaded.glancing img.seat-glance { opacity: 1; }
+      .native-seat.glance-loaded:hover img.seat-back,
+      .native-seat.glance-loaded.glancing img.seat-back { opacity: 0; }
+      .native-seat:hover,
+      .native-seat.glancing {
         filter: drop-shadow(0 0 11px rgba(255, 214, 102, 0.96)) brightness(1.04);
       }
       .native-seat.vacated {
         opacity: 0; pointer-events: none;
       }
-      .native-seat .seat-tag {
-        position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
-        background: rgba(11, 18, 34, 0.94); color: #ffd166;
+      /* Dedicated top-level floating scientist name tooltip (NEVER clipped by any seat box!) */
+      .classroom-seat-tooltip {
+        position: absolute; z-index: 42; pointer-events: none;
+        transform: translate(-50%, -100%);
+        background: rgba(11, 18, 34, 0.96); color: #ffd166;
         border: 1.5px solid #ffaa33; border-radius: 99px;
-        padding: 3px 10px; font-size: 10.5px; font-weight: 800; white-space: nowrap;
-        opacity: 0; pointer-events: none; transition: opacity 0.16s ease;
-        box-shadow: 0 4px 14px rgba(0,0,0,0.6); z-index: 25;
+        padding: 5px 13px; font-size: 11.5px; font-weight: 800; white-space: nowrap;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+        opacity: 0; transition: opacity 0.14s ease;
       }
-      .native-seat:hover .seat-tag { opacity: 1; }
-      .native-seat.edge-left .seat-tag { left: 4px; transform: none; }
-      .native-seat.edge-right .seat-tag { left: auto; right: 4px; transform: none; }
-      /* Trim empty transparent top-outer corners so ALL 8 seats (including Easley & Blodgett) hit-test 8/8! */
-      #seat-anthony  { clip-path: polygon(28% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 24%); }
-      #seat-fontana  { clip-path: polygon(0% 0%, 72% 0%, 100% 24%, 100% 100%, 0% 100%); }
-      #seat-franklin { clip-path: polygon(0% 0%, 78% 0%, 100% 26%, 100% 100%, 0% 100%); }
-      #seat-hawkins  { clip-path: polygon(22% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 26%); }
+      .classroom-seat-tooltip.show { opacity: 1; }
+      .classroom-seat-tooltip.align-left { transform: translate(0, -100%); }
+      .classroom-seat-tooltip.align-right { transform: translate(-100%, -100%); }
 
       /* ── LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS (WALK -> ACTION -> PRESENT IN OPEN AISLE!) ── */
       .class-actor {
@@ -1224,6 +1223,7 @@ window.CorrVHSTV = (function () {
 
           <!-- LIVING 2.5D MULTI-ANGLE CLASSROOM CHARACTERS + NATIVE 3/4 SEATED PATCHES! -->
           <div id="class-cast-layer"></div>
+          <div id="classroom-seat-tooltip" class="classroom-seat-tooltip"></div>
 
           <!-- DYNAMIC CLASSROOM LIGHTING / DARKENED PROJECTOR TWILIGHT + GLOWING BEAM DUST MOTES -->
           <canvas id="room-light-cv" width="${cvW}" height="${cvH}"></canvas>
@@ -1241,12 +1241,12 @@ window.CorrVHSTV = (function () {
             <span class="prop-ping"></span>
             <span class="c-tip">🌍🏳️‍🌈 20-Flag Global &amp; Pride Classroom Banner</span>
           </div>
-          <div class="c-hotspot" style="left:72.4%;top:46.8%;width:4.4%;height:8.8%;" onclick="CorrVHSTV._clickSharpener()">
+          <div class="c-hotspot" style="left:64.2%;top:44.5%;width:4.0%;height:8.0%;z-index:3;" onclick="CorrVHSTV._clickSharpener()">
             <canvas id="sharpener-cv" width="110" height="140"></canvas>
             <span class="prop-ping"></span>
             <span class="c-tip">✏️ Crank Pencil Sharpener (Under Periodic Table)</span>
           </div>
-          <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;" onclick="CorrVHSTV._clickGlobe()">
+          <div class="c-hotspot" style="left:20.4%;top:40.4%;width:5.7%;height:12.0%;border-radius:50%;z-index:3;" onclick="CorrVHSTV._clickGlobe()">
             <canvas id="globe-spin-cv" width="140" height="140"></canvas>
             <span class="prop-ping"></span>
             <span class="c-tip">🌍 Spin World Globe</span>
@@ -1825,15 +1825,18 @@ window.CorrVHSTV = (function () {
       if (fill) fill.style.width = "100%";
       curtain.classList.add("ready");
       setTimeout(() => { curtain.style.display = "none"; }, 340);
-      // Warm all 8 smiling hover-glance WebPs (~200 KB total) gently in the background right after first paint!
+      // Warm all 8 smiling hover-glance WebPs (~200 KB total) right after first paint with zero-blink onload flag!
       setTimeout(() => {
         Object.keys(NATIVE_SEAT_BOXES).forEach(id => {
-          const gImg = document.querySelector(`#seat-${id} img.seat-glance`);
+          const seatEl = document.getElementById(`seat-${id}`);
+          const gImg = seatEl ? seatEl.querySelector("img.seat-glance") : null;
           if (gImg && !gImg.getAttribute("src")) {
-            gImg.src = `${BASE}/assets/classroom_seats/${NATIVE_SEAT_BOXES[id].glance}?v=20261231a`;
+            gImg.onload = () => { if (seatEl) seatEl.classList.add("glance-loaded"); };
+            gImg.src = `${BASE}/assets/classroom_seats/${NATIVE_SEAT_BOXES[id].glance}?v=20261231b`;
+            if (gImg.complete && gImg.naturalWidth > 0 && seatEl) seatEl.classList.add("glance-loaded");
           }
         });
-      }, 450);
+      }, 250);
     });
   }
 
@@ -2820,33 +2823,51 @@ window.CorrVHSTV = (function () {
         pendingSpeech: null
       };
 
-      // 1. Seamless Native 3/4 Seated Patch (swaps cleanly to empty chair when actor stands up!)
+      // 1. Seamless Native 3/4 Seated Patch + Dedicated Top-Level Tooltip (NEVER clipped!)
       const nb = NATIVE_SEAT_BOXES[a.id];
       if (nb) {
         const seatEl = document.createElement("div");
-        seatEl.className = "native-seat" + (nb.left < 5 ? " edge-left" : "") + (nb.left + nb.width > 95 ? " edge-right" : "");
+        seatEl.className = "native-seat";
         seatEl.id = `seat-${a.id}`;
         seatEl.style.left = `${nb.left}%`;
         seatEl.style.top = `${nb.top}%`;
         seatEl.style.width = `${nb.width}%`;
         seatEl.style.height = `${nb.height}%`;
         seatEl.style.zIndex = String(nb.z);
-        seatEl.onclick = (e) => { e.stopPropagation(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
+        const showTip = () => {
+          const tip = document.getElementById("classroom-seat-tooltip");
+          if (!tip || actorState[a.id].mode !== "seated") return;
+          tip.textContent = a.hoverTip;
+          tip.className = "classroom-seat-tooltip show" + (nb.tipX < 14 ? " align-left" : (nb.tipX > 86 ? " align-right" : ""));
+          tip.style.left = `${nb.tipX < 14 ? Math.max(1.5, nb.left + 1.2) : (nb.tipX > 86 ? Math.min(98.5, nb.left + nb.width - 1.2) : nb.tipX)}%`;
+          tip.style.top = `${nb.tipY}%`;
+        };
+        const hideTip = () => {
+          const tip = document.getElementById("classroom-seat-tooltip");
+          if (tip) tip.classList.remove("show");
+        };
+        seatEl.onclick = (e) => { e.stopPropagation(); hideTip(); preloadActorWalkPoses(a); CorrVHSTV.callActor(a.id); };
         seatEl.onmouseenter = () => {
           actorState[a.id].hovered = true;
           seatEl.classList.add("glancing");
           const gImg = seatEl.querySelector("img.seat-glance");
-          if (gImg && !gImg.getAttribute("src")) gImg.src = `${BASE}/assets/classroom_seats/${nb.glance}?v=20261231a`;
+          if (gImg && !gImg.getAttribute("src")) {
+            gImg.onload = () => seatEl.classList.add("glance-loaded");
+            gImg.src = `${BASE}/assets/classroom_seats/${nb.glance}?v=20261231b`;
+          } else if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+            seatEl.classList.add("glance-loaded");
+          }
+          showTip();
           preloadActorWalkPoses(a);
           if (actorState[a.id].mode === "seated") playFoley("tap", 0.22);
         };
         seatEl.onmouseleave = () => {
           actorState[a.id].hovered = false;
           seatEl.classList.remove("glancing");
+          hideTip();
         };
         seatEl.innerHTML = `
-          <div class="seat-tag">${a.hoverTip}</div>
-          <img class="seat-back" decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261231a" alt="${a.name}" />
+          <img class="seat-back" decoding="async" src="${BASE}/assets/classroom_seats/${nb.file}?v=20261231b" alt="${a.name}" />
           <img class="seat-glance" decoding="async" alt="" />
         `;
         layer.appendChild(seatEl);
